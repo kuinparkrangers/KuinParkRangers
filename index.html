@@ -255,6 +255,7 @@ async function login() {
     try{await api("updateSuperAdminPin",{superAdminPin:currentPin,newSuperAdminPin:v});currentPin=v;sessionStorage.setItem("kpr_pin",v);document.getElementById("newSuperPin").value="";showMessage("PIN Super Admin berhasil diubah. Sesi diperbarui.","success");}
     catch(e){showMessage(e.message,"error");}
   }
+  }
   // Pulihkan sesi tab yang sama. Server tetap memvalidasi PIN di setiap operasi.
   window.addEventListener("load",async()=>{
     const pin=sessionStorage.getItem("kpr_pin");
