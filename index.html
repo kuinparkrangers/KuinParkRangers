@@ -118,15 +118,55 @@
     if(!result.ok) throw new Error(result.error||"Permintaan gagal.");
     return result;
   }
-  async function login(){
-    const pin=document.getElementById("pinInput").value.trim();
-    try{
-      const r=await api("login",{pin});
-      currentPin=pin;currentRole=r.role;
-      sessionStorage.setItem("kpr_pin",pin);sessionStorage.setItem("kpr_role",r.role);
-      enterApp();
-      await loadState();
-    }catch(e){showMessage(e.message,"error","loginMsg");}
+  
+async function login() {
+  const btn = document.querySelector(
+    '#loginView button[type="submit"], #loginView button:not([type])'
+  );
+
+  const pin = document.getElementById("pinInput").value.trim();
+
+  if (!pin) {
+    showMessage("Masukkan PIN terlebih dahulu.", "error", "loginMsg");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "MENGHUBUNGKAN...";
+
+  showMessage("Menghubungkan ke server...", "notice", "loginMsg");
+
+  try {
+    console.log("Mengirim permintaan login...");
+
+    const result = await api("login", { pin });
+
+    console.log("Respons server:", result);
+
+    currentPin = pin;
+    currentRole = result.role;
+
+    sessionStorage.setItem("kpr_pin", pin);
+    sessionStorage.setItem("kpr_role", result.role);
+
+    enterApp();
+
+    await loadState();
+
+  } catch (error) {
+    console.error("LOGIN ERROR:", error);
+
+    showMessage(
+      "LOGIN GAGAL: " + error.message,
+      "error",
+      "loginMsg"
+    );
+
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "MASUK";
+  }
+
   }
   function enterApp(){
     document.getElementById("loginView").classList.add("hidden");
