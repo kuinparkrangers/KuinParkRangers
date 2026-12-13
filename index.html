@@ -136,13 +136,13 @@
 
       <!-- Role Switcher, Data & Backend Sync Actions -->
       <div class="flex items-center gap-2 flex-wrap">
-        <button id="role-switcher-btn" onclick="openRoleModal()" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-extrabold text-amber-300 flex items-center gap-1.5 transition" title="Ganti Mode Akses (Super Admin / Admin / Viewer)">
-          <i id="role-badge-icon" class="fa-solid fa-crown"></i>
-          <span id="role-badge-label">Super Admin</span>
+        <button id="role-switcher-btn" onclick="openRoleModal()" class="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-extrabold text-sky-300 flex items-center gap-1.5 transition" title="Ganti Mode Akses (Super Admin / Admin / Viewer)">
+          <i id="role-badge-icon" class="fa-solid fa-eye"></i>
+          <span id="role-badge-label">Viewer</span>
           <i class="fa-solid fa-chevron-down text-[10px] opacity-75"></i>
         </button>
 
-        <button id="backend-status-btn" onclick="openBackendConfigModal()" class="super-admin-only px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Status & Sinkronisasi Google Sheets (Cloud Storage)">
+        <button id="backend-status-btn" onclick="openBackendConfigModal()" class="super-admin-only hidden px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Status & Sinkronisasi Google Sheets (Cloud Storage)">
           <span id="backend-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span id="backend-status-label" class="hidden sm:inline">Memori</span>
         </button>
@@ -152,18 +152,18 @@
           <span class="hidden sm:inline">Refresh</span>
         </button>
 
-        <button onclick="exportBackupJSON()" class="super-admin-only px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Unduh Backup JSON">
+        <button onclick="exportBackupJSON()" class="super-admin-only hidden px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Unduh Backup JSON">
           <i class="fa-solid fa-download text-pink-400"></i>
           <span class="hidden sm:inline">Backup</span>
         </button>
 
-        <label class="super-admin-only px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 cursor-pointer transition" title="Restore Backup JSON">
+        <label class="super-admin-only hidden px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 cursor-pointer transition" title="Restore Backup JSON">
           <i class="fa-solid fa-upload text-emerald-400"></i>
           <span class="hidden sm:inline">Restore</span>
           <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
         </label>
 
-        <button onclick="confirmResetAllData()" class="super-admin-only px-3 py-2 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-800/50 text-xs font-semibold text-rose-300 flex items-center gap-1.5 transition" title="Reset ke Data Awal">
+        <button onclick="confirmResetAllData()" class="super-admin-only hidden px-3 py-2 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-800/50 text-xs font-semibold text-rose-300 flex items-center gap-1.5 transition" title="Reset ke Data Awal">
           <i class="fa-solid fa-rotate-left"></i>
           <span class="hidden md:inline">Reset</span>
         </button>
@@ -181,7 +181,7 @@
           </span>
           <select id="week-selector" onchange="handleWeekChange(this.value)" class="bg-kpr-elevated border border-kpr-border text-white text-xs sm:text-sm font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
           </select>
-          <button onclick="openNewWeekModal()" class="super-admin-only px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-pink-600/20 transition">
+          <button onclick="openNewWeekModal()" class="super-admin-only hidden px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-pink-600/20 transition">
             <i class="fa-solid fa-plus"></i>
             <span>Pekan Baru</span>
           </button>
@@ -241,13 +241,13 @@
                 <i class="fa-solid fa-chevron-right"></i>
               </button>
             </div>
-            <button type="button" onclick="openNewWeekModal()" class="super-admin-only px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-kpr-border text-pink-400 text-xs font-extrabold flex items-center gap-1.5 transition">
+            <button type="button" onclick="openNewWeekModal()" class="super-admin-only hidden px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-kpr-border text-pink-400 text-xs font-extrabold flex items-center gap-1.5 transition">
               <i class="fa-solid fa-plus"></i>
               <span>Liga Baru</span>
             </button>
           </div>
 
-          <div class="super-admin-only flex flex-wrap items-center gap-2">
+          <div class="super-admin-only hidden flex flex-wrap items-center gap-2">
             <button onclick="openRatingWeightsModal()" class="px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-bold text-amber-400 flex items-center gap-1.5 transition">
               <i class="fa-solid fa-sliders"></i>
               <span>Bobot Rating</span>
@@ -421,7 +421,7 @@
             </p>
           </div>
         </div>
-        <div class="super-admin-only flex flex-wrap items-center gap-2 shrink-0">
+        <div class="super-admin-only hidden flex flex-wrap items-center gap-2 shrink-0">
           <button onclick="syncAllTeamsToWeekMatches(true)" class="px-3.5 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center gap-1.5 transition" title="Pastikan seluruh pemain tim terdaftar di semua match pekan ini">
             <i class="fa-solid fa-arrows-rotate"></i>
             <span>Sinkronkan Skuad ke Match</span>
@@ -458,7 +458,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 
         <!-- Form Tambah / Edit Master Pemain (Super Admin Only) -->
-        <div id="master-player-form-col" class="super-admin-only lg:col-span-1">
+        <div id="master-player-form-col" class="super-admin-only hidden lg:col-span-1">
           <div class="bg-kpr-card rounded-2xl border border-kpr-border p-5 space-y-4">
             <div class="flex items-center justify-between">
               <h2 id="player-form-title" class="text-base font-extrabold text-white flex items-center gap-2">
@@ -635,7 +635,7 @@
           <span class="text-[10px] font-black uppercase tracking-widest text-pink-500">Official Club Partners</span>
           <h3 class="text-base sm:text-lg font-extrabold text-white">Sponsor Resmi KUIN PARK RANGERS</h3>
         </div>
-        <button onclick="openSponsorModal()" class="super-admin-only px-3.5 py-2 rounded-xl bg-kpr-elevated hover:bg-pink-600/20 border border-pink-500/40 text-pink-400 text-xs font-bold flex items-center gap-1.5 transition">
+        <button onclick="openSponsorModal()" class="super-admin-only hidden px-3.5 py-2 rounded-xl bg-kpr-elevated hover:bg-pink-600/20 border border-pink-500/40 text-pink-400 text-xs font-bold flex items-center gap-1.5 transition">
           <i class="fa-solid fa-plus"></i>
           <span>Tambah Sponsor</span>
         </button>
@@ -1215,18 +1215,18 @@
     let currentScoreBannerData = null;
 
     // =========================================================
-    // 1. ROLE ACCESS CONTROL HELPERS
+    // 1. ROLE ACCESS CONTROL HELPERS (DEFAULT: VIEWER TERKUNCI)
     // =========================================================
     function initCurrentRole() {
+      // Selalu paksa mode awal ke 'viewer' agar tidak bisa masuk ke super_admin/admin tanpa PIN
+      currentRole = 'viewer';
       try {
-        const params = new URLSearchParams(window.location.search);
-        const urlRole = params.get('role');
-        if (urlRole && ['super_admin', 'admin', 'viewer'].includes(urlRole)) {
-          currentRole = urlRole;
-          return;
+        const url = new URL(window.location.href);
+        if (url.searchParams.has('role')) {
+          url.searchParams.delete('role');
+          window.history.replaceState({}, document.title, url.toString());
         }
       } catch (e) {}
-      currentRole = 'super_admin';
     }
 
     function isSuperAdmin() {
@@ -2003,7 +2003,7 @@
         return;
       }
       const baseUrl = window.location.href.split('?')[0];
-      const shareUrl = `${baseUrl}?role=${encodeURIComponent(roleTarget)}&api=${encodeURIComponent(apiUrl)}`;
+      const shareUrl = `${baseUrl}?api=${encodeURIComponent(apiUrl)}`;
 
       const tempInput = document.createElement('textarea');
       tempInput.value = shareUrl;
