@@ -142,9 +142,14 @@
           <i class="fa-solid fa-chevron-down text-[10px] opacity-75"></i>
         </button>
 
-        <button id="backend-status-btn" onclick="openBackendConfigModal()" class="super-admin-only px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Status & Sinkronisasi Google Apps Script">
+        <button id="backend-status-btn" onclick="openBackendConfigModal()" class="super-admin-only px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Status & Sinkronisasi Google Sheets (Cloud Storage)">
           <span id="backend-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="backend-status-label" class="hidden sm:inline">Lokal</span>
+          <span id="backend-status-label" class="hidden sm:inline">Memori</span>
+        </button>
+
+        <button onclick="pullFromBackendServer(true)" class="px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition" title="Muat Ulang Data Terbaru dari Google Sheets">
+          <i class="fa-solid fa-arrows-rotate"></i>
+          <span class="hidden sm:inline">Refresh</span>
         </button>
 
         <button onclick="exportBackupJSON()" class="super-admin-only px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Unduh Backup JSON">
@@ -1028,7 +1033,7 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="pullFromBackendServer()" class="py-2 px-3 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-extrabold flex items-center justify-center gap-1.5">
+          <button type="button" onclick="pullFromBackendServer(true)" class="py-2 px-3 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-extrabold flex items-center justify-center gap-1.5">
             <i class="fa-solid fa-cloud-arrow-down"></i>
             <span>Tarik dari Sheets</span>
           </button>
@@ -1038,10 +1043,20 @@
           </button>
         </div>
 
-        <div class="p-3 rounded-xl bg-zinc-950 border border-kpr-border text-[11px] text-zinc-400 space-y-1">
-          <div class="font-bold text-zinc-200">Cara Kerja Google Apps Script (`Kode.gs`):</div>
-          <p>1. Jika file HTML bernama <code class="text-pink-400">index</code> disimpan di proyek GAS yang sama, koneksi aktif otomatis.</p>
-          <p>2. Jika dibuka dari file lokal, tempel URL Web App (<code class="text-zinc-300">.../exec</code>) di kolom atas.</p>
+        <div class="p-3 rounded-xl bg-zinc-950 border border-kpr-border text-[11px] text-zinc-400 space-y-1.5">
+          <div class="font-bold text-zinc-200">Penyimpanan Cloud & Memori (Tanpa localStorage):</div>
+          <p>1. Seluruh data & foto langsung disimpan ke <strong class="text-emerald-400">Google Sheets & Google Drive</strong> melalui <code class="text-pink-400">Kode.gs</code>.</p>
+          <p>2. Untuk permanen di GitHub Pages, tempel URL <code class="text-zinc-300">.../exec</code> pada variabel <code class="text-amber-300">DEFAULT_GAS_WEBAPP_URL</code> di bagian atas skrip <code class="text-pink-400">index.html</code>.</p>
+          <div class="pt-1 flex flex-wrap gap-2">
+            <button type="button" onclick="copyShareableCloudUrl('viewer')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-copy"></i>
+              <span>Salin Link Viewer Terhubung</span>
+            </button>
+            <button type="button" onclick="copyShareableCloudUrl('admin')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-copy"></i>
+              <span>Salin Link Admin Terhubung</span>
+            </button>
+          </div>
         </div>
 
         <div class="flex justify-end gap-2 pt-1">
@@ -1110,7 +1125,7 @@
         <div id="role-pin-input-box" class="space-y-1.5">
           <label for="role-pin-input" class="block text-xs font-bold text-zinc-300">Masukkan PIN Akses *</label>
           <input type="password" id="role-pin-input" inputmode="numeric" maxlength="12" placeholder="Masukkan PIN..." class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3.5 py-2.5 text-sm font-bold text-white tracking-widest focus:outline-none focus:border-pink-500" />
-          <p id="role-pin-hint" class="text-[10px] text-zinc-400">PIN Default — Super Admin: <strong class="text-amber-300">9999</strong> • Admin: <strong class="text-emerald-300">1234</strong></p>
+          <p id="role-pin-hint" class="text-[10px] text-zinc-400">Hubungi Super Admin untuk mendapatkan PIN akses.</p>
         </div>
 
         <div class="flex justify-end gap-2">
@@ -1120,10 +1135,12 @@
       </form>
 
       <!-- Custom PIN Settings (Super Admin Only) -->
-      <div id="super-admin-pin-settings" class="pt-3 border-t border-kpr-border space-y-2.5">
+      <div id="super-admin-pin-settings" class="hidden pt-3 border-t border-kpr-border space-y-2.5">
         <div class="text-[11px] font-extrabold text-amber-400 flex items-center gap-1.5">
           <i class="fa-solid fa-key"></i>
-          <span>Ubah PIN Keamanan (Khusus Super Admin)</span>
+          <span>Info & Pengaturan PIN (Khusus Super Admin)</span>
+        </div>
+        <div id="super-admin-active-pin-display" class="p-2.5 rounded-lg bg-zinc-950 border border-amber-500/30 text-[11px] text-zinc-300 flex items-center justify-between gap-2">
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
@@ -1154,9 +1171,8 @@
   <!-- JAVASCRIPT APPLICATION LOGIC                              -->
   <!-- ========================================================= -->
   <script>
-    const STORAGE_KEY = 'kpr_tactical_league_v5';
-    const BACKEND_URL_KEY = 'kpr_backend_api_url';
-    const ROLE_SESSION_KEY = 'kpr_active_role_v1';
+    // Tempel URL Web App Google Apps Script (.../exec) Anda di bawah ini agar GitHub Pages otomatis tersambung ke Google Sheets & Drive:
+    const DEFAULT_GAS_WEBAPP_URL = '';
 
     const DEFAULT_ROLE_PINS = {
       super_admin: '9999',
@@ -1185,6 +1201,7 @@
     };
 
     let appState = null;
+    let runtimeBackendUrl = '';
     let currentTab = 'match';
     let infografisMode = 'match';
     let matchStatusFilter = 'ALL';
@@ -1206,18 +1223,10 @@
         const urlRole = params.get('role');
         if (urlRole && ['super_admin', 'admin', 'viewer'].includes(urlRole)) {
           currentRole = urlRole;
-          sessionStorage.setItem(ROLE_SESSION_KEY, urlRole);
           return;
         }
-        const saved = sessionStorage.getItem(ROLE_SESSION_KEY);
-        if (saved && ['super_admin', 'admin', 'viewer'].includes(saved)) {
-          currentRole = saved;
-        } else {
-          currentRole = 'super_admin';
-        }
-      } catch (e) {
-        currentRole = 'super_admin';
-      }
+      } catch (e) {}
+      currentRole = 'super_admin';
     }
 
     function isSuperAdmin() {
@@ -1304,14 +1313,33 @@
       selectRoleOption(currentRole);
       document.getElementById('role-pin-input').value = '';
       const pins = (appState && appState.rolePins) || DEFAULT_ROLE_PINS;
-      document.getElementById('cfg-pin-super-admin').value = pins.super_admin || '9999';
-      document.getElementById('cfg-pin-admin').value = pins.admin || '1234';
+      const saPin = pins.super_admin || DEFAULT_ROLE_PINS.super_admin;
+      const adPin = pins.admin || DEFAULT_ROLE_PINS.admin;
 
       const pinSettingsBox = document.getElementById('super-admin-pin-settings');
+      const pinDisplayEl = document.getElementById('super-admin-active-pin-display');
+      const pinHintEl = document.getElementById('role-pin-hint');
+
       if (isSuperAdmin()) {
         pinSettingsBox.classList.remove('hidden');
+        document.getElementById('cfg-pin-super-admin').value = saPin;
+        document.getElementById('cfg-pin-admin').value = adPin;
+        if (pinDisplayEl) {
+          pinDisplayEl.innerHTML = `<span>Super Admin: <strong class="text-amber-300 font-black">${escapeHtml(saPin)}</strong></span><span>Admin Score: <strong class="text-emerald-300 font-black">${escapeHtml(adPin)}</strong></span>`;
+        }
+        if (pinHintEl) {
+          pinHintEl.innerHTML = `PIN Aktif — Super Admin: <strong class="text-amber-300">${escapeHtml(saPin)}</strong> • Admin Score: <strong class="text-emerald-300">${escapeHtml(adPin)}</strong>`;
+        }
       } else {
         pinSettingsBox.classList.add('hidden');
+        document.getElementById('cfg-pin-super-admin').value = '';
+        document.getElementById('cfg-pin-admin').value = '';
+        if (pinDisplayEl) {
+          pinDisplayEl.innerHTML = '';
+        }
+        if (pinHintEl) {
+          pinHintEl.textContent = 'Hubungi Super Admin untuk mendapatkan PIN akses.';
+        }
       }
       openModal('modal-role-access');
     }
@@ -1352,7 +1380,6 @@
       }
 
       currentRole = targetRole;
-      sessionStorage.setItem(ROLE_SESSION_KEY, targetRole);
       closeModal('modal-role-access');
       renderAll();
       const labelMap = { super_admin: 'Super Admin', admin: 'Admin Score', viewer: 'Viewer (Read-Only)' };
@@ -1368,6 +1395,14 @@
         return;
       }
       appState.rolePins = { super_admin: saPin, admin: adPin };
+      const pinDisplayEl = document.getElementById('super-admin-active-pin-display');
+      const pinHintEl = document.getElementById('role-pin-hint');
+      if (pinDisplayEl) {
+        pinDisplayEl.innerHTML = `<span>Super Admin: <strong class="text-amber-300 font-black">${escapeHtml(saPin)}</strong></span><span>Admin Score: <strong class="text-emerald-300 font-black">${escapeHtml(adPin)}</strong></span>`;
+      }
+      if (pinHintEl) {
+        pinHintEl.innerHTML = `PIN Aktif — Super Admin: <strong class="text-amber-300">${escapeHtml(saPin)}</strong> • Admin Score: <strong class="text-emerald-300">${escapeHtml(adPin)}</strong>`;
+      }
       saveState();
       showToast('PIN Super Admin & Admin berhasil diperbarui!');
     }
@@ -1712,17 +1747,7 @@
     }
 
     function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.players) && Array.isArray(parsed.weeks)) {
-            return normalizeState(parsed);
-          }
-        }
-      } catch (err) {
-        console.error('Error loading localStorage:', err);
-      }
+      // Penyimpanan tidak lagi menggunakan localStorage; data awal dimuat di memori lalu disinkronkan dari Google Sheets
       return createSeedData();
     }
 
@@ -1748,58 +1773,82 @@
       });
     }
 
-    function getBackendApiUrl() {
+    function initBackendApiUrl() {
       try {
-        const saved = localStorage.getItem(BACKEND_URL_KEY);
-        if (saved && saved.trim()) return saved.trim();
-        if (window.location && window.location.href && window.location.href.indexOf('script.google.com') !== -1) {
-          return window.location.href.split('?')[0];
+        const params = new URLSearchParams(window.location.search);
+        const urlApi = params.get('api');
+        if (urlApi && urlApi.trim()) {
+          runtimeBackendUrl = urlApi.trim();
+          return;
         }
       } catch (e) {}
-      return '';
+
+      if (DEFAULT_GAS_WEBAPP_URL && DEFAULT_GAS_WEBAPP_URL.trim()) {
+        runtimeBackendUrl = DEFAULT_GAS_WEBAPP_URL.trim();
+        return;
+      }
+
+      try {
+        if (window.location && window.location.href && window.location.href.indexOf('script.google.com') !== -1) {
+          runtimeBackendUrl = window.location.href.split('?')[0];
+        }
+      } catch (e) {}
+    }
+
+    function getBackendApiUrl() {
+      return (runtimeBackendUrl || '').trim();
     }
 
     function isGasExecUrl(url) {
       return Boolean(url && (url.indexOf('script.google.com') !== -1 || url.indexOf('script.googleusercontent.com') !== -1));
     }
 
-    function updateBackendIndicator(connected, labelText) {
-      isBackendConnected = connected;
+    function updateBackendIndicator(status, labelText) {
+      isBackendConnected = status === 'connected';
       const dot = document.getElementById('backend-status-dot');
       const label = document.getElementById('backend-status-label');
       if (dot) {
-        dot.className = connected
-          ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'
-          : 'w-2 h-2 rounded-full bg-amber-400';
+        if (status === 'connected') {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        } else if (status === 'syncing') {
+          dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-ping';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        }
       }
       if (label) {
-        label.textContent = labelText || (connected ? 'Sheets Sync' : 'Lokal');
+        label.textContent = labelText || (status === 'connected' ? 'Cloud Sheets' : 'Memori');
       }
     }
 
     function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (err) {
-        showToast('Penyimpanan penuh! Hapus beberapa foto lama atau unduh Backup.', 'error');
-      }
+      // State aktif disimpan langsung di memori & otomatis disinkronkan ke Google Sheets + Google Drive (tanpa localStorage)
+      if (isViewer()) return;
 
       clearTimeout(backendSyncTimer);
+      if (isGoogleAppsScriptEnv() || getBackendApiUrl()) {
+        updateBackendIndicator('syncing', 'Menyimpan...');
+      }
       backendSyncTimer = setTimeout(() => {
         pushToBackendServer(false);
       }, 650);
     }
 
     async function pushToBackendServer(notifyUser = false) {
+      if (isViewer()) {
+        if (notifyUser) showToast('Mode Viewer hanya dapat membaca data.', 'error');
+        return false;
+      }
+
       try {
         if (isGoogleAppsScriptEnv()) {
+          updateBackendIndicator('syncing', 'Menyimpan...');
           const res = await runGasMethod('apiSaveState', appState);
           if (res && res.ok) {
             if (res.state) {
               appState = normalizeState(res.state);
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
             }
-            updateBackendIndicator(true, 'GAS Sheets');
+            updateBackendIndicator('connected', 'Cloud Sheets');
             if (notifyUser) {
               renderAll();
               showToast('Data & foto berhasil disimpan ke Google Sheets & Drive!');
@@ -1810,11 +1859,12 @@
 
         const apiUrl = getBackendApiUrl();
         if (!apiUrl) {
-          updateBackendIndicator(false, 'Lokal');
+          updateBackendIndicator('offline', 'Memori');
           if (notifyUser) showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'error');
           return false;
         }
 
+        updateBackendIndicator('syncing', 'Menyimpan...');
         const res = await fetch(apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1825,9 +1875,8 @@
         if (data && data.ok) {
           if (data.state) {
             appState = normalizeState(data.state);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
           }
-          updateBackendIndicator(true, 'GAS Sheets');
+          updateBackendIndicator('connected', 'Cloud Sheets');
           if (notifyUser) {
             renderAll();
             showToast('Sinkronisasi ke Google Sheets berhasil!');
@@ -1835,7 +1884,7 @@
           return true;
         }
       } catch (err) {
-        updateBackendIndicator(false, 'Lokal');
+        updateBackendIndicator('offline', 'Gagal Sync');
         if (notifyUser) {
           showToast('Gagal terhubung ke Google Apps Script: ' + (err.message || err), 'error');
         }
@@ -1843,53 +1892,54 @@
       return false;
     }
 
-    async function pullFromBackendServer() {
+    async function pullFromBackendServer(notifyUser = true) {
       try {
         if (isGoogleAppsScriptEnv()) {
+          updateBackendIndicator('syncing', 'Memuat...');
           const data = await runGasMethod('apiGetState');
           if (data && data.ok && data.state) {
             appState = normalizeState(data.state);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            updateBackendIndicator(true, 'GAS Sheets');
+            updateBackendIndicator('connected', 'Cloud Sheets');
             renderAll();
-            showToast('Data terbaru berhasil ditarik dari Google Sheets!');
+            if (notifyUser) showToast('Data terbaru berhasil dimuat dari Google Sheets!');
             return;
           }
         }
 
         const apiUrl = getBackendApiUrl();
         if (!apiUrl) {
-          showToast('URL Web App Google Apps Script belum diatur.', 'error');
+          updateBackendIndicator('offline', 'Memori');
+          if (notifyUser) showToast('URL Web App Google Apps Script belum diatur.', 'error');
           return;
         }
 
+        updateBackendIndicator('syncing', 'Memuat...');
         const sep = apiUrl.indexOf('?') === -1 ? '?' : '&';
         const res = await fetch(`${apiUrl}${sep}action=state`);
         if (!res.ok) throw new Error('Server offline');
         const data = await res.json();
         if (data && data.ok && data.state) {
           appState = normalizeState(data.state);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          updateBackendIndicator(true, 'GAS Sheets');
+          updateBackendIndicator('connected', 'Cloud Sheets');
           renderAll();
-          showToast('Data terbaru berhasil ditarik dari Google Sheets!');
+          if (notifyUser) showToast('Data terbaru berhasil dimuat dari Google Sheets!');
         }
       } catch (err) {
-        updateBackendIndicator(false, 'Lokal');
-        showToast('Tidak dapat menarik data dari Google Sheets.', 'error');
+        updateBackendIndicator('offline', 'Memori');
+        if (notifyUser) showToast('Tidak dapat menarik data dari Google Sheets.', 'error');
       }
     }
 
     async function initBackendSync() {
       try {
         if (isGoogleAppsScriptEnv()) {
+          updateBackendIndicator('syncing', 'Memuat...');
           const health = await runGasMethod('apiHealthCheck');
           if (health && health.ok) {
-            updateBackendIndicator(true, 'GAS Sheets');
+            updateBackendIndicator('connected', 'Cloud Sheets');
             const stateRes = await runGasMethod('apiGetState');
             if (stateRes && stateRes.ok && stateRes.state && Array.isArray(stateRes.state.players)) {
               appState = normalizeState(stateRes.state);
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
               renderAll();
             }
             return;
@@ -1898,28 +1948,28 @@
 
         const apiUrl = getBackendApiUrl();
         if (!apiUrl) {
-          updateBackendIndicator(false, 'Lokal');
+          updateBackendIndicator('offline', 'Memori');
           return;
         }
 
+        updateBackendIndicator('syncing', 'Memuat...');
         const sep = apiUrl.indexOf('?') === -1 ? '?' : '&';
         const res = await fetch(`${apiUrl}${sep}action=health`);
         if (!res.ok) throw new Error('Offline');
         const health = await res.json();
         if (health && health.ok) {
-          updateBackendIndicator(true, 'GAS Sheets');
+          updateBackendIndicator('connected', 'Cloud Sheets');
           const stateRes = await fetch(`${apiUrl}${sep}action=state`);
           if (stateRes.ok) {
             const payload = await stateRes.json();
             if (payload && payload.ok && payload.state && Array.isArray(payload.state.players)) {
               appState = normalizeState(payload.state);
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
               renderAll();
             }
           }
         }
       } catch (err) {
-        updateBackendIndicator(false, 'Lokal');
+        updateBackendIndicator('offline', 'Memori');
       }
     }
 
@@ -1928,11 +1978,11 @@
       document.getElementById('backend-api-url-input').value = apiUrl;
       const box = document.getElementById('backend-modal-status-box');
       if (isGoogleAppsScriptEnv()) {
-        box.innerHTML = `<span class="text-emerald-400 font-extrabold">Terhubung Langsung ke Google Apps Script</span> — Data tersimpan otomatis ke Google Sheets & Google Drive.`;
+        box.innerHTML = `<span class="text-emerald-400 font-extrabold">Terhubung Langsung ke Google Apps Script</span> — Seluruh data & foto tersimpan langsung ke Google Sheets & Google Drive (tanpa localStorage).`;
       } else if (isBackendConnected) {
-        box.innerHTML = `<span class="text-emerald-400 font-extrabold">Terhubung ke Web App GAS</span> — Sinkronisasi aktif via <code class="text-zinc-200 break-all">${escapeHtml(apiUrl)}</code>.`;
+        box.innerHTML = `<span class="text-emerald-400 font-extrabold">Terhubung ke Cloud Google Sheets</span> — Sinkronisasi aktif via <code class="text-zinc-200 break-all">${escapeHtml(apiUrl)}</code>.`;
       } else {
-        box.innerHTML = `<span class="text-amber-400 font-extrabold">Mode Penyimpanan Lokal</span> — Tempel URL Web App Google Apps Script (<code class="text-zinc-200">.../exec</code>) di bawah agar data tersimpan ke Google Sheets & Drive.`;
+        box.innerHTML = `<span class="text-amber-400 font-extrabold">Mode Memori Sementara</span> — Tempel URL Web App Google Apps Script (<code class="text-zinc-200">.../exec</code>) di bawah agar data langsung tersimpan ke Google Sheets & Drive.`;
       }
       openModal('modal-backend-config');
     }
@@ -1940,14 +1990,34 @@
     function handleSaveBackendUrl(e) {
       e.preventDefault();
       const val = document.getElementById('backend-api-url-input').value.trim();
-      if (val) {
-        localStorage.setItem(BACKEND_URL_KEY, val);
-      } else {
-        localStorage.removeItem(BACKEND_URL_KEY);
-      }
+      runtimeBackendUrl = val;
       closeModal('modal-backend-config');
       initBackendSync();
-      showToast('URL Google Apps Script disimpan!');
+      showToast('URL Google Apps Script diaktifkan di sesi ini!');
+    }
+
+    function copyShareableCloudUrl(roleTarget) {
+      const apiUrl = getBackendApiUrl();
+      if (!apiUrl) {
+        showToast('Isi terlebih dahulu URL Web App Google Apps Script (.../exec) di atas.', 'error');
+        return;
+      }
+      const baseUrl = window.location.href.split('?')[0];
+      const shareUrl = `${baseUrl}?role=${encodeURIComponent(roleTarget)}&api=${encodeURIComponent(apiUrl)}`;
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = shareUrl;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Link ${roleTarget === 'viewer' ? 'Viewer' : 'Admin'} yang sudah terhubung ke Sheets berhasil disalin!`);
+      } catch (err) {
+        showToast('Gagal menyalin tautan.', 'error');
+      }
+      document.body.removeChild(tempInput);
     }
 
     // =========================================================
@@ -5012,22 +5082,72 @@
     // =========================================================
     // 15. INITIALIZATION
     // =========================================================
-    function renderAll() {
-      applyRolePermissionsUI();
-      renderClubLogo();
-      renderWeekSelector();
-      renderSponsors();
-      switchTab(currentTab);
-    }
-
-    function initApp() {
-      initCurrentRole();
-      appState = loadState();
-      renderAll();
-      initBackendSync();
-    }
-
-    window.addEventListener('DOMContentLoaded', initApp);
-  </script>
-</body>
-</html>
+    // 3. SEED DATA (DARI BACKUP KPR_Backup_2026-12-13-6.json) & NORMALIZATION
+    // =========================================================
+    const INITIAL_BACKUP_DATA = {
+      "clubLogo": "https://drive.google.com/thumbnail?id=1xtE9oxBR49z8MNPF7U8ktpDYQF3ooehR&sz=w400",
+      "activeTab": "match",
+      "activeWeekId": "week_1797122086322",
+      "activeMatchId": "m_1797122816497_10",
+      "matchStatusFilter": "ALL",
+      "infografisMode": "match",
+      "ratingWeights": {
+        "base": 6.9,
+        "goal": 1,
+        "assist": 0.7,
+        "csGK": 1.5,
+        "csDEF": 1.2,
+        "csMID": 0.6
+      },
+      "players": [
+        { "name": "Kibepe", "number": "", "photo": "https://drive.google.com/thumbnail?id=1LhqEL_D3wypimDv649QV8RwoMxIqTpsc&sz=w400", "id": "p_1797119440597" },
+        { "name": "Khairil", "number": "", "photo": "https://drive.google.com/thumbnail?id=116DWWhz9RqGIiFEExrjivwJ4V31d1CHs&sz=w400", "id": "p_1797119510408" },
+        { "name": "Lian Anggara", "number": "", "photo": "https://drive.google.com/thumbnail?id=1ZwB4PVR_9cO7mHMFKr6zPC2mDkI1hkcY&sz=w400", "id": "p_1797119563296" },
+        { "name": "Mamen jr", "number": "", "photo": "https://drive.google.com/thumbnail?id=1v0LUG8i4qhaFV4AinlxtCf3vPqYEwwo1&sz=w400", "id": "p_1797119597049" },
+        { "name": "Muffin", "number": "", "photo": "https://drive.google.com/thumbnail?id=1BqxIABWKXNawiYgMrn_5q91In1ebPLGj&sz=w400", "id": "p_1797119633488" },
+        { "name": "Taufik", "number": "", "photo": "https://drive.google.com/thumbnail?id=1EdmJmb-xYWACW_1wI5TNTvyS6M0pExPs&sz=w400", "id": "p_1797119670041" },
+        { "name": "Panji Cipta", "number": "", "photo": "https://drive.google.com/thumbnail?id=1TFumvhkfgUPUXp9D9O3jU_PNjP5rfcWD&sz=w400", "id": "p_1797119705173" },
+        { "name": "Panji Mahendra", "number": "", "photo": "https://drive.google.com/thumbnail?id=1VagYndIuzZ1H7qKo5ZvYZncadTQyhV5r&sz=w400", "id": "p_1797119737631" },
+        { "name": "RMN", "number": "", "photo": "https://drive.google.com/thumbnail?id=1o0CP848pmCr7tHXTwR1mP8UJfQlsjQlH&sz=w400", "id": "p_1797119776826" },
+        { "name": "Riky", "number": "", "photo": "https://drive.google.com/thumbnail?id=1vqeiNgseJObw7JL0YK6yIL_ivB3tIN9Z&sz=w400", "id": "p_1797119848507" },
+        { "name": "Rio", "number": "", "photo": "https://drive.google.com/thumbnail?id=1Q8WSR3ZqIKh6xk5m-Bv94qOtiA2zOndc&sz=w400", "id": "p_1797119879906" },
+        { "name": "Rizal", "number": "", "photo": "https://drive.google.com/thumbnail?id=1pQy6oZG0KGbtsMJcAfke7Yqf7f20MIXp&sz=w400", "id": "p_1797119920467" },
+        { "name": "Rizal Tawakal", "number": "", "photo": "https://drive.google.com/thumbnail?id=1O7jZih7LO71nNe8B6tMX-cHSqQXAHTEM&sz=w400", "id": "p_1797119945332" },
+        { "name": "Rizky Febrian", "number": "", "photo": "https://drive.google.com/thumbnail?id=1OcRCv7NWKRnyyihJfAXP4Oo-U1cw4sWN&sz=w400", "id": "p_1797119976312" },
+        { "name": "Robby", "number": "", "photo": "https://drive.google.com/thumbnail?id=1jETwq33t_LQ_aEhUrru3QzYC8O-iPGjn&sz=w400", "id": "p_1797120017648" },
+        { "name": "Rossi", "number": "", "photo": "https://drive.google.com/thumbnail?id=1B5_eWcdyi3_8pjCiQTw9pIJA6HjaSGM7&sz=w400", "id": "p_1797120072769" },
+        { "name": "SAM", "number": "", "photo": "https://drive.google.com/thumbnail?id=1KVc2o9RQBePVevn_M4rXC2ksE1PcAPWf&sz=w400", "id": "p_1797120113942" },
+        { "name": "Sayuti", "number": "", "photo": "https://drive.google.com/thumbnail?id=1xffcHGvdqVXCjytIY0LXU0XkGhtdA7PD&sz=w400", "id": "p_1797120151757" },
+        { "name": "Vizai", "number": "", "photo": "https://drive.google.com/thumbnail?id=1nK4tF5m4OloRK0mvGfi0piklUe6PXhqs&sz=w400", "id": "p_1797120187014" },
+        { "name": "Adi", "number": "", "photo": "https://drive.google.com/thumbnail?id=1eJaRd_w7OW8waD8wE2dApD14jeleFjar&sz=w400", "id": "p_1797120229568" },
+        { "name": "Agim", "number": "", "photo": "https://drive.google.com/thumbnail?id=1Anu8YxqGvx590d2Uzd1pudoMAp5vzb0f&sz=w400", "id": "p_1797120260455" },
+        { "name": "Ain", "number": "", "photo": "https://drive.google.com/thumbnail?id=1jCxV0-87o9Rq2llzekbGHW4sdVv1mCEW&sz=w400", "id": "p_1797120290496" },
+        { "name": "Aldy", "number": "", "photo": "https://drive.google.com/thumbnail?id=1UiS-I_O1u7CPZpUDTdeQhq0KWQ74fVn0&sz=w400", "id": "p_1797120334982" },
+        { "name": "Alif", "number": "", "photo": "https://drive.google.com/thumbnail?id=1-jcrJCuoIiN2dbiqc72olCs1VHUZyIiG&sz=w400", "id": "p_1797120378290" },
+        { "name": "Arei", "number": "", "photo": "https://drive.google.com/thumbnail?id=15QFLUnJXMn_7naz7imt23Th0jq1Q2lnP&sz=w400", "id": "p_1797120416506" },
+        { "name": "Asul", "number": "", "photo": "https://drive.google.com/thumbnail?id=1YllayT4G4npufHcRuADfD1uNP0qh2YXm&sz=w400", "id": "p_1797120469917" },
+        { "name": "Beta", "number": "", "photo": "https://drive.google.com/thumbnail?id=1DBIQ34wuOkALmmwUzv3ObtdpHNcr0G_B&sz=w400", "id": "p_1797120497865" },
+        { "name": "Bilal", "number": "", "photo": "https://drive.google.com/thumbnail?id=1L1OPtphYgfIvF4g5Z8WE8K5PQZV_QNV8&sz=w400", "id": "p_1797120546460" },
+        { "name": "Coky", "number": "", "photo": "https://drive.google.com/thumbnail?id=1F89ScaC8yAreEnDT6J4JUmmh0wC0IgK9&sz=w400", "id": "p_1797120578086" },
+        { "name": "Denny", "number": "", "photo": "https://drive.google.com/thumbnail?id=1vAtybluwpYzyHuFFt9PGL7JKY3e0o3co&sz=w400", "id": "p_1797120612386" },
+        { "name": "Diks", "number": "", "photo": "https://drive.google.com/thumbnail?id=1XkzBw2Pnqam_QoLV9ZLpMtRwf2qn-vMF&sz=w400", "id": "p_1797120641554" },
+        { "name": "Duy", "number": "", "photo": "https://drive.google.com/thumbnail?id=1bUQX_STJ7pPeXuQ32K8l2_FOuYAjCQKv&sz=w400", "id": "p_1797120687813" },
+        { "name": "Fatzrin", "number": "", "photo": "https://drive.google.com/thumbnail?id=1yjCZfgiTXGPi-vuSnztt7KAeCmXaYBdh&sz=w400", "id": "p_1797120722432" },
+        { "name": "Khair", "number": "", "photo": "https://drive.google.com/thumbnail?id=1z5YbB5onop-8XHebf55XUwvyiAzgCQTG&sz=w400", "id": "p_1797120755445" },
+        { "name": "Fatur", "number": "", "photo": "https://drive.google.com/thumbnail?id=1YsgPNbs2bfgFnI99C_w8DJL6El7_5w1F&sz=w400", "id": "p_1797120791254" },
+        { "name": "Firman", "number": "", "photo": "https://drive.google.com/thumbnail?id=1ocVxIXUapubrhwHfurnlGZPsVNAw4ebT&sz=w400", "id": "p_1797120833169" },
+        { "name": "Hairull", "number": "", "photo": "https://drive.google.com/thumbnail?id=1YMxN6B0icYUG9IojxcP4KLuIiA0l3gOC&sz=w400", "id": "p_1797120913029" },
+        { "name": "Heru", "number": "", "photo": "https://drive.google.com/thumbnail?id=1LFpCG6lhP3_BzQ4uCnUt0Y2a5-GGKoWM&sz=w400", "id": "p_1797120943987" },
+        { "name": "Ikhsan", "number": "", "photo": "https://drive.google.com/thumbnail?id=1Q_s79SXYn5pE4_jO3otnRahTkQcgBE96&sz=w400", "id": "p_1797120978921" },
+        { "name": "Inod", "number": "", "photo": "https://drive.google.com/thumbnail?id=1peaWOUeNyCKaLqcKHf7YGxTrkC_dZlKo&sz=w400", "id": "p_1797121005737" },
+        { "name": "Ji Sung", "number": "", "photo": "https://drive.google.com/thumbnail?id=1pSEX5__qqnIBY0zjQunZy1pyfAFsshal&sz=w400", "id": "p_1797121107379" },
+        { "name": "Jirin", "number": "", "photo": "https://drive.google.com/thumbnail?id=1jnWeS457UdXiPJ1hZlNhJYcGovZyV87L&sz=w400", "id": "p_1797121140237" },
+        { "name": "KHR PRO", "number": "", "photo": "https://drive.google.com/thumbnail?id=1lEU3rrauFSdQYR-x1rAWxbLZWDYT9pOO&sz=w400", "id": "p_1797121190779" },
+        { "name": "Lana", "number": "", "photo": "https://drive.google.com/thumbnail?id=1EHRAVCdmHhZi7zL1lif3Yue4IPQ6OCQF&sz=w400", "id": "p_1797121231809" },
+        { "name": "Lanso", "number": "", "photo": "https://drive.google.com/thumbnail?id=1mIYEzM5-OZwxjtMlUUxkEf9nT8ZRWoFx&sz=w400", "id": "p_1797121254327" },
+        { "name": "Ian", "number": "", "photo": "https://drive.google.com/thumbnail?id=1Nwe-aCxYtj2JgteuE4Ween8aXCL4htbd&sz=w400", "id": "p_1797121295878" },
+        {
+          "id": "p_1797122665373",
+          "name": "Safri",
+          "number": "",
+          "photo": "data:image/png;base64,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sRpTW7UYb6MmqqqwmgWbk9DtRFsMzQJY6pq3v8ve8oH3qyRrLuSsHRvJz2Aa79TZQTt1AsuvMCBtlXUwwAaMmdSh6j1oC6f2m108bQVUyYUJdGqmR9EjvkjOUeqeszx6vndddyVKs+XYK1yJnvC4DWNFdcOSpfb/fPHLdvXWLXbTn3/Jtr71VhsD49dvvBKrY46p7fjud70n6Jl5QyOEYxVJP59c2x4XANI5oBDhcP0qPzxtolMEeL6GJEiDIMKl7Eb+dJoENvAUH3UTTxGWjTERcABnBhIsAmb7jE5tvdjmExMRkOnUhhNraGOgnfJmLq0Q9/td+CkseYLjXYqMvFCtbFB7nMvLkFD6MSYaHDJDPACIOEQDgOKT85/AMz+B5VDjw2jLXUIpiP2+GPq46133onOC1iVLRFR9hoUChYGzVsDGoyw2kr/rk79vRzFzMYBeKJUxinbhfsxoDJ09bzNH9mMIBytXxgZQ0k3YKAa2Z0aGMH44hioZx3UM01BH0ZlZ0EanVV0dONSoRfuBy1varOuWd1lNWca+8aVv2Nizj9kSLJbNIG3v8m6rhGQ1dZXatXfhZf/6s/au6/qQ+V62X/70/bZ05X22B7tH/z907+4D87324z/8/H0f65D939j+mU9f+H5Tn40I8h82555x7z/n/X+y+k88aE33v+J95oQ0611bL7N/X8l2nF72n+2nV1SDoD60D5k1V8vK0q04X7e/J469d07K9xZ9Z6l6O/u3m57+Z5+e272Q/n5jN02e3S9n4+o8mR0m796/X/1/W3L5H9Z+N3t10/wU73l069f/3b3x+34r66n/03r8aL88vYPP2z53b278rH4r5e5l/W979o+67fX5b3eM+4Z8/5855974vG09/4mH4zT61+4w49/6+u44n/e+f5n44u+e92y2z33/837x9f8p/6b7//b+n37tN13+7//8l625/48qW9vT/W01/X//Z9v39m+93t/+O9548/W//7P3f3n+H75+5z3v//rW6839/337+f/73l/92+88n02T7u9937r+94X+v4f5R0ff+t7X33n9r5/9/V2f2f/H75f8r+e9943v1zT0n1v95n3v/v63z6w/N+5/P6/1O97u/+f26/7zP9mZ+/e7378jV/1qS6+4bL544+985/+x4323z+2f8f7zD/3/l9n2v543v39H3//67u8X99/7/+n/31/t9/d/x73f/93n//596/3nP9v37dP+255n+m93f3b3P/v6p3v/82d/4/f3X/5w4c353/839/t3rv+9+693w+v/t3b+/37f/n7f9/7v3/57z/z+d+7/W77//d97997/3/9P/332/3v7/+X/7n9/++f/X7d7z31v/P3nrz9Zvvf9v4N9/3ft+5//++6f3/817/yW93z73/e7+/f2ff/6bfvf3f+3/7vvf+7/e98++9P91u9/37/d7ffN+7/f/773/vvv+91+/t9z3f/77+9e/77r+9f+/3v/f//vv9+7f7f/v9v39+t3v/+78f3+979/uvf/779/u99/Pfd/7f/973X//7/fe//vvd/v3+937/9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/37/f7d/v9+/3+3f73fv/
