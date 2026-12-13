@@ -5,15 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KUIN PARK RANGERS — Match Center, Infografis & League Hub</title>
 
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-
-  <!-- Font Awesome 6 Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <script>
@@ -22,9 +17,7 @@
         darkMode: 'class',
         theme: {
           extend: {
-            fontFamily: {
-              sans: ['Inter', 'sans-serif']
-            },
+            fontFamily: { sans: ['Inter', 'sans-serif'] },
             colors: {
               kpr: {
                 pink: '#ec4899',
@@ -32,9 +25,7 @@
                 black: '#09090b',
                 card: '#121216',
                 elevated: '#1a1a21',
-                border: '#272730',
-                pitch: '#18181b',
-                pitchLine: '#2c2c33'
+                border: '#272730'
               }
             }
           }
@@ -44,70 +35,19 @@
   </script>
 
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #09090b;
-      color: #f4f4f5;
-      overflow-x: hidden;
-    }
-
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #09090b;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #272730;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #ec4899;
-    }
-
-    .soccer-pitch-bg {
-      background:
-        radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.14) 0%, rgba(6, 78, 59, 0.25) 100%),
-        repeating-linear-gradient(
-          0deg,
-          rgba(16, 185, 129, 0.08) 0px,
-          rgba(16, 185, 129, 0.08) 38px,
-          rgba(6, 95, 70, 0.14) 38px,
-          rgba(6, 95, 70, 0.14) 76px
-        );
-    }
-
-    .sofa-pitch-card {
-      background-color: #18181b;
-      background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.015) 0%, rgba(0, 0, 0, 0.25) 100%);
-    }
-
-    @keyframes pulseGold {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.45); }
-      50% { box-shadow: 0 0 18px 2px rgba(250, 204, 21, 0.25); }
-    }
-    .motm-glow {
-      animation: pulseGold 2.4s infinite;
-    }
-
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+    body { font-family: 'Inter', sans-serif; background-color: #09090b; color: #f4f4f5; overflow-x: hidden; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #272730; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ec4899; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-kpr-black text-zinc-100 selection:bg-pink-500 selection:text-white">
 
-  <!-- ========================================================= -->
-  <!-- TOP NAVIGATION & CLUB HEADER                              -->
-  <!-- ========================================================= -->
   <header class="sticky top-0 z-40 bg-kpr-black/90 backdrop-blur-md border-b border-kpr-border">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Club Brand & Uploadable Crest -->
       <div class="flex items-center gap-3">
         <div id="club-logo-wrapper" onclick="triggerClubLogoUpload()" title="Logo KUIN PARK RANGERS" class="relative group w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-500 via-pink-600 to-zinc-900 p-0.5 cursor-pointer shadow-lg shadow-pink-500/20 shrink-0">
           <div class="w-full h-full rounded-[14px] bg-kpr-card flex items-center justify-center overflow-hidden">
@@ -136,424 +76,93 @@
         </div>
       </div>
 
-      <!-- Role Switcher, Data & Backend Sync Actions -->
       <div class="flex items-center gap-2 flex-wrap">
-        <button id="role-switcher-btn" onclick="openRoleModal()" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-extrabold text-amber-300 flex items-center gap-1.5 transition" title="Login / Ganti Mode Akses (Super Admin / Admin / Viewer)">
+        <button id="role-switcher-btn" onclick="openRoleModal()" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-extrabold text-amber-300 flex items-center gap-1.5 transition" title="Login / Ganti Mode Akses">
           <i id="role-badge-icon" class="fa-solid fa-crown"></i>
           <span id="role-badge-label">Super Admin</span>
           <i class="fa-solid fa-chevron-down text-[10px] opacity-75"></i>
         </button>
 
-        <button id="backend-status-btn" onclick="openBackendConfigModal()" class="super-admin-only px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Status & Sinkronisasi Google Sheets (Cloud Storage)">
+        <button id="backend-status-btn" onclick="openBackendConfigModal()" class="super-admin-only px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Status & Sinkronisasi Google Sheets">
           <span id="backend-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span id="backend-status-label" class="hidden sm:inline">Memori</span>
         </button>
 
-        <button onclick="pullFromBackendServer(true)" class="px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition" title="Muat Ulang Data Terbaru dari Google Sheets">
+        <button onclick="pullFromBackendServer(true)" class="px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition" title="Muat Ulang Data dari Google Sheets">
           <i class="fa-solid fa-arrows-rotate"></i>
           <span class="hidden sm:inline">Refresh</span>
-        </button>
-
-        <button onclick="exportBackupJSON()" class="super-admin-only px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Unduh Backup JSON">
-          <i class="fa-solid fa-download text-pink-400"></i>
-          <span class="hidden sm:inline">Backup</span>
-        </button>
-
-        <label class="super-admin-only px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 cursor-pointer transition" title="Restore Backup JSON">
-          <i class="fa-solid fa-upload text-emerald-400"></i>
-          <span class="hidden sm:inline">Restore</span>
-          <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
-        </label>
-
-        <button onclick="confirmResetAllData()" class="super-admin-only px-3 py-2 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-800/50 text-xs font-semibold text-rose-300 flex items-center gap-1.5 transition" title="Reset ke Data Awal">
-          <i class="fa-solid fa-rotate-left"></i>
-          <span class="hidden md:inline">Reset</span>
         </button>
       </div>
     </div>
 
-    <!-- Active Week Selector & Navigation Tabs -->
     <div class="bg-kpr-card/80 border-t border-kpr-border">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <!-- Week Selector -->
         <div class="flex items-center gap-2 flex-wrap">
           <span class="text-xs font-bold text-zinc-400 flex items-center gap-1.5">
             <i class="fa-regular fa-calendar-days text-pink-500"></i>
             Pekan Liga:
           </span>
-          <select id="week-selector" onchange="handleWeekChange(this.value)" class="bg-kpr-elevated border border-kpr-border text-white text-xs sm:text-sm font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
-          </select>
-          <button onclick="openNewWeekModal()" class="super-admin-only px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-pink-600/20 transition">
-            <i class="fa-solid fa-plus"></i>
-            <span>Pekan Baru</span>
-          </button>
+          <select id="week-selector" onchange="handleWeekChange(this.value)" class="bg-kpr-elevated border border-kpr-border text-white text-xs sm:text-sm font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer"></select>
         </div>
 
-        <!-- Navigation Tabs -->
         <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           <button onclick="switchTab('match')" data-tab="match" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition">
-            <i class="fa-solid fa-futbol"></i>
-            <span>Match & Formasi</span>
-          </button>
-          <button onclick="switchTab('infografis')" data-tab="infografis" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition">
-            <i class="fa-solid fa-chart-pie"></i>
-            <span>Infografis Per Tim</span>
+            <i class="fa-solid fa-futbol"></i><span>Match</span>
           </button>
           <button onclick="switchTab('transfer')" data-tab="transfer" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition">
-            <i class="fa-solid fa-right-left"></i>
-            <span>Kelola Tim & Transfer</span>
+            <i class="fa-solid fa-right-left"></i><span>Tim & Transfer</span>
           </button>
           <button onclick="switchTab('players')" data-tab="players" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition">
-            <i class="fa-solid fa-users"></i>
-            <span>Master Pemain</span>
+            <i class="fa-solid fa-users"></i><span>Master Pemain</span>
           </button>
           <button onclick="switchTab('recap')" data-tab="recap" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition">
-            <i class="fa-solid fa-trophy"></i>
-            <span>Rekap Akumulasi</span>
+            <i class="fa-solid fa-trophy"></i><span>Rekap Klasemen</span>
           </button>
         </nav>
       </div>
     </div>
   </header>
 
-  <!-- ========================================================= -->
-  <!-- MAIN WORKSPACE                                            -->
-  <!-- ========================================================= -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-
-    <!-- TAB 1: MATCH & PAPAN FORMASI -->
     <section id="tab-match" class="tab-section space-y-5">
       <div class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2 flex-wrap">
-            <label for="match-tab-week-filter" class="text-xs font-extrabold text-zinc-300 flex items-center gap-1.5">
-              <i class="fa-solid fa-filter text-pink-500"></i>
-              <span>Pilih Liga Pekan:</span>
-            </label>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="stepActiveWeek(-1)" class="w-8 h-8 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-zinc-300 hover:text-white flex items-center justify-center text-xs transition" title="Pekan Sebelumnya">
-                <i class="fa-solid fa-chevron-left"></i>
-              </button>
-              <select id="match-tab-week-filter" onchange="handleWeekChange(this.value)" class="bg-kpr-elevated border border-pink-500/40 text-white text-xs sm:text-sm font-extrabold rounded-xl px-3.5 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
-              </select>
-              <button type="button" onclick="stepActiveWeek(1)" class="w-8 h-8 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-zinc-300 hover:text-white flex items-center justify-center text-xs transition" title="Pekan Berikutnya">
-                <i class="fa-solid fa-chevron-right"></i>
-              </button>
-            </div>
-            <button type="button" onclick="openNewWeekModal()" class="super-admin-only px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-kpr-border text-pink-400 text-xs font-extrabold flex items-center gap-1.5 transition">
-              <i class="fa-solid fa-plus"></i>
-              <span>Liga Baru</span>
-            </button>
-          </div>
-
-          <div class="super-admin-only flex flex-wrap items-center gap-2">
-            <button onclick="openRatingWeightsModal()" class="px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-bold text-amber-400 flex items-center gap-1.5 transition">
-              <i class="fa-solid fa-sliders"></i>
-              <span>Bobot Rating</span>
-            </button>
-            <button onclick="openBatchMatchModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center gap-1.5 transition">
-              <i class="fa-solid fa-layer-group"></i>
-              <span>Setting / Input 12 Match</span>
-            </button>
-            <button onclick="openAddMatchModal()" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-pink-600/25 transition">
-              <i class="fa-solid fa-plus"></i>
-              <span>+ 1 Match</span>
-            </button>
-          </div>
-        </div>
-
-        <form onsubmit="handleUpdateCurrentWeekMeta(event)" class="pt-3 border-t border-kpr-border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-          <div class="lg:col-span-4">
-            <label for="match-liga-name-input" class="block text-[11px] font-bold text-zinc-400 mb-1">
-              <i class="fa-solid fa-trophy text-pink-500 mr-1"></i>Nama Liga / Pekan *
-            </label>
-            <input type="text" id="match-liga-name-input" required placeholder="Contoh: Liga Pekan 1 — KPR Cup" class="liga-meta-field w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-pink-500 disabled:opacity-75 disabled:cursor-not-allowed" />
-          </div>
-
-          <div class="lg:col-span-3">
-            <label for="match-liga-date-input" class="block text-[11px] font-bold text-zinc-400 mb-1">
-              <i class="fa-regular fa-calendar text-pink-500 mr-1"></i>Tanggal Liga
-            </label>
-            <input type="date" id="match-liga-date-input" class="liga-meta-field w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-pink-500 disabled:opacity-75 disabled:cursor-not-allowed" />
-          </div>
-
-          <div class="lg:col-span-3">
-            <label for="match-liga-venue-input" class="block text-[11px] font-bold text-zinc-400 mb-1">
-              <i class="fa-solid fa-location-dot text-pink-500 mr-1"></i>Venue / Lapangan
-            </label>
-            <input type="text" id="match-liga-venue-input" placeholder="Contoh: Kuin Mini Soccer Arena" class="liga-meta-field w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-pink-500 disabled:opacity-75 disabled:cursor-not-allowed" />
-          </div>
-
-          <div class="lg:col-span-2 flex gap-2 super-admin-only">
-            <button type="submit" class="w-full py-2 px-3 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md shadow-pink-600/20 transition">
-              <i class="fa-solid fa-floppy-disk"></i>
-              <span>Simpan Info</span>
-            </button>
-          </div>
-        </form>
-
-        <div class="pt-2 border-t border-kpr-border/60 flex flex-wrap items-center justify-between gap-2">
-          <span id="match-role-hint" class="text-[11px] text-zinc-400">
-            Atur detail liga di atas lalu klik <strong class="text-emerald-400">Setting / Input 12 Match</strong> untuk menyusun 12 pertandingan sekaligus.
-          </span>
-          <div id="match-week-summary-badges" class="flex items-center gap-2 flex-wrap text-xs">
-          </div>
-        </div>
-      </div>
-
-      <div id="match-navigator-panel" class="bg-kpr-card rounded-2xl border border-kpr-border p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-1.5">
-              <i class="fa-solid fa-list-ol text-pink-500"></i>
-              <span>Daftar Match Pekan Ini</span>
-            </h3>
-            <span id="match-total-pill" class="px-2 py-0.5 rounded-full text-[11px] font-black bg-pink-500/15 text-pink-400 border border-pink-500/30">0 Match</span>
-          </div>
-
-          <div class="inline-flex rounded-xl bg-kpr-elevated p-1 border border-kpr-border text-[11px] font-extrabold">
-            <button type="button" onclick="setMatchStatusFilter('ALL')" data-mfilter="ALL" class="match-status-filter-btn px-2.5 py-1 rounded-lg transition">Semua</button>
-            <button type="button" onclick="setMatchStatusFilter('PLAYED')" data-mfilter="PLAYED" class="match-status-filter-btn px-2.5 py-1 rounded-lg transition">Selesai</button>
-            <button type="button" onclick="setMatchStatusFilter('UPCOMING')" data-mfilter="UPCOMING" class="match-status-filter-btn px-2.5 py-1 rounded-lg transition">Belum Main</button>
-          </div>
-        </div>
-
-        <div id="match-pills-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 max-h-64 overflow-y-auto pr-1">
-        </div>
-      </div>
-
-      <div id="active-match-board-container">
-      </div>
-    </section>
-
-    <!-- TAB 2: INFOGRAFIS STATISTIK PER TIM -->
-    <section id="tab-infografis" class="tab-section hidden space-y-5">
-      <div class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-2">
-            <h2 class="text-lg sm:text-xl font-black text-white">Infografis Statistik Per Tim</h2>
-            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 uppercase tracking-wider">
-              Tactical Pitch View
-            </span>
-          </div>
-          <p class="text-xs text-zinc-400 mt-1">
-            Visualisasi formasi, skor akhir pertandingan & performa tiap tim per match maupun rekap liga pekanan.
-          </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="inline-flex rounded-xl bg-kpr-elevated p-1 border border-kpr-border">
-            <button id="info-mode-match-btn" onclick="setInfografisMode('match')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition">
-              Akhir Match
-            </button>
-            <button id="info-mode-week-btn" onclick="setInfografisMode('week')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition">
-              Akhir Liga Pekanan
-            </button>
-          </div>
-
-          <select id="info-match-select" onchange="handleInfografisMatchChange(this.value)" class="bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
-          </select>
-
-          <select id="info-team-filter" onchange="renderInfografisTab()" class="bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
-            <option value="ALL">Semua Tim (Side-by-Side)</option>
-          </select>
-
-          <button id="btn-download-infografis-png" onclick="downloadInfografisPNG()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-extrabold flex items-center gap-2 shadow-lg shadow-emerald-600/25 transition disabled:opacity-60 disabled:cursor-wait">
-            <i class="fa-solid fa-image"></i>
-            <span>Unduh Gambar (PNG)</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="bg-kpr-card/80 border border-kpr-border rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div class="flex flex-wrap items-center gap-4">
-          <span class="font-bold text-zinc-400">Keterangan Ikon:</span>
-          <span class="inline-flex items-center gap-1.5 text-zinc-200 font-semibold">
-            <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow" id="legend-ball-slot"></span>
-            Goal
-          </span>
-          <span class="inline-flex items-center gap-1.5 text-zinc-200 font-semibold">
-            <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow" id="legend-boot-slot"></span>
-            Assist (Sepatu Adidas)
-          </span>
-          <span class="inline-flex items-center gap-1.5 text-zinc-200 font-semibold">
-            <span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow" id="legend-glove-slot"></span>
-            Clean Sheet (Keeper)
-          </span>
-        </div>
-        <div class="flex items-center gap-3 text-[11px] font-bold">
-          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#22c55e]"></span> Rating ≥ 7,0</span>
-          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#f97316]"></span> 6,0 – 6,9</span>
-          <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#ef4444]"></span> &lt; 6,0</span>
-        </div>
-      </div>
-
-      <div id="infografis-score-banner"></div>
-      <div id="infografis-cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start"></div>
-    </section>
-
-    <!-- TAB 3: KELOLA TIM & TRANSFER -->
-    <section id="tab-transfer" class="tab-section hidden space-y-6">
-      <div class="bg-gradient-to-r from-pink-500/15 via-kpr-card to-kpr-card border border-pink-500/30 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-start gap-3">
-          <div class="w-10 h-10 rounded-xl bg-pink-500/20 text-pink-400 flex items-center justify-center shrink-0 mt-0.5">
-            <i class="fa-solid fa-right-left text-lg"></i>
-          </div>
           <div>
-            <h2 class="text-base sm:text-lg font-extrabold text-white">Pembentukan Tim, Penentuan Posisi & Bursa Transfer</h2>
-            <p class="text-xs text-zinc-300 mt-0.5 leading-relaxed">
-              Masukkan pemain ke tim, tentukan posisi bermain (<strong>GK, DEF, MID, FWD</strong>) per pekan, atau lakukan transfer antar tim. Riwayat statistik pekan sebelumnya <strong class="text-pink-400">tetap tersimpan utuh</strong> di halaman Rekap.
-            </p>
+            <h2 id="active-week-title" class="text-lg font-extrabold text-white">Pekan Liga</h2>
+            <p id="active-week-meta" class="text-xs text-zinc-400"></p>
           </div>
+          <p id="match-role-hint" class="text-xs text-zinc-400"></p>
         </div>
-        <div class="super-admin-only flex flex-wrap items-center gap-2 shrink-0">
-          <button onclick="syncAllTeamsToWeekMatches(true)" class="px-3.5 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center gap-1.5 transition" title="Pastikan seluruh pemain tim terdaftar di semua match pekan ini">
-            <i class="fa-solid fa-arrows-rotate"></i>
-            <span>Sinkronkan Skuad ke Match</span>
-          </button>
-          <button onclick="openTeamModal()" class="px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-2 transition">
-            <i class="fa-solid fa-plus"></i>
-            <span>Tambah Tim di Pekan Ini</span>
-          </button>
-        </div>
+        <div id="match-pills-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2"></div>
       </div>
+      <div id="active-match-board-container" class="bg-kpr-card rounded-2xl border border-kpr-border p-5 text-xs text-zinc-400"></div>
+    </section>
 
-      <div class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
-            <i class="fa-solid fa-user-clock text-amber-400"></i>
-            <span>Pemain Cadangan / Belum Terdaftar di Tim Pekan Ini (<span id="unassigned-count">0</span>)</span>
-          </h3>
-        </div>
-        <div id="unassigned-players-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
-      </div>
-
-      <input type="file" id="quick-team-logo-input" accept="image/*" class="hidden" onchange="handleQuickTeamLogoChange(event)" />
+    <section id="tab-transfer" class="tab-section hidden space-y-4">
       <div id="teams-roster-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
     </section>
 
-    <!-- TAB 4: MASTER PEMAIN -->
-    <section id="tab-players" class="tab-section hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div id="master-player-form-col" class="super-admin-only lg:col-span-1">
-          <div class="bg-kpr-card rounded-2xl border border-kpr-border p-5 space-y-4">
-            <div class="flex items-center justify-between">
-              <h2 id="player-form-title" class="text-base font-extrabold text-white flex items-center gap-2">
-                <i class="fa-solid fa-user-plus text-pink-500"></i>
-                <span>Tambah Master Pemain</span>
-              </h2>
-              <button type="button" id="cancel-edit-player-btn" onclick="resetPlayerForm()" class="hidden text-xs text-zinc-400 hover:text-white underline">
-                Batal Edit
-              </button>
-            </div>
-
-            <form id="master-player-form" onsubmit="handleSavePlayer(event)" class="space-y-4">
-              <input type="hidden" id="edit-player-id" value="" />
-
-              <div class="flex flex-col items-center justify-center p-4 rounded-2xl bg-kpr-elevated/60 border border-dashed border-kpr-border">
-                <div class="w-24 h-24 rounded-full bg-kpr-card border-2 border-pink-500/50 overflow-hidden flex items-center justify-center mb-3 shadow-lg">
-                  <img id="player-photo-preview-img" src="" alt="Preview" class="w-full h-full object-cover hidden" />
-                  <span id="player-photo-preview-initials" class="text-2xl font-black text-pink-400">KPR</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <label for="player-photo-input" class="cursor-pointer px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-camera"></i>
-                    <span>Upload Foto Profil</span>
-                  </label>
-                  <button type="button" id="remove-player-photo-btn" onclick="clearPlayerPhotoPreview()" class="hidden px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs">
-                    Hapus
-                  </button>
-                </div>
-                <input type="file" id="player-photo-input" accept="image/*" class="hidden" onchange="handlePlayerPhotoSelect(event)" />
-                <p class="text-[10px] text-zinc-500 mt-2 text-center">Otomatis dikompresi 160x160px & tersimpan ke Google Drive.</p>
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-zinc-300 mb-1.5">Nama Lengkap Pemain *</label>
-                <input type="text" id="player-name-input" required placeholder="Contoh: Rizky Pratama" oninput="updateInitialPreview()" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-pink-500" />
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-zinc-300 mb-1.5">Nomor Punggung</label>
-                <input type="number" id="player-number-input" min="0" max="99" placeholder="Contoh: 10" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-pink-500" />
-              </div>
-
-              <div class="p-3 rounded-xl bg-kpr-elevated/80 border border-kpr-border text-[11px] text-zinc-400">
-                <i class="fa-solid fa-circle-info text-pink-400 mr-1"></i>
-                Posisi pemain (<strong>GK, DEF, MID, FWD</strong>) ditentukan pada tab <strong>Kelola Tim & Transfer</strong> saat pembentukan tim setiap pekan.
-              </div>
-
-              <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white text-sm font-extrabold shadow-lg shadow-pink-600/25 transition flex items-center justify-center gap-2">
-                <i class="fa-solid fa-floppy-disk"></i>
-                <span id="player-form-submit-text">Simpan Pemain</span>
-              </button>
-            </form>
-          </div>
-        </div>
-
-        <div id="master-player-list-col" class="lg:col-span-2 space-y-4">
-          <div class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-lg font-extrabold text-white">Master Pemain (<span id="master-player-total">0</span>)</h2>
-              <p class="text-xs text-zinc-400">Database profil & foto pemain resmi klub KUIN PARK RANGERS.</p>
-            </div>
-            <div class="relative w-full sm:w-64">
-              <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 text-xs"></i>
-              <input type="text" id="master-player-search" oninput="renderMasterPlayers()" placeholder="Cari nama / nomor..." class="w-full bg-kpr-elevated border border-kpr-border rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-pink-500" />
-            </div>
-          </div>
-
-          <div id="master-players-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
-        </div>
+    <section id="tab-players" class="tab-section hidden space-y-4">
+      <div class="bg-kpr-card rounded-2xl border border-kpr-border p-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-base font-extrabold text-white">Master Pemain (<span id="master-player-total">0</span>)</h2>
+        <input type="text" id="master-player-search" oninput="renderMasterPlayers()" placeholder="Cari nama pemain..." class="bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-500" />
       </div>
+      <div id="master-players-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
     </section>
 
-    <!-- TAB 5: REKAP AKUMULASI LINTAS PEKAN -->
-    <section id="tab-recap" class="tab-section hidden space-y-6">
-      <div class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 class="text-lg sm:text-xl font-black text-white">Rekap Akumulasi Pemain & Klasemen Tim</h2>
-          <p class="text-xs text-zinc-400 mt-0.5">
-            Seluruh pertandingan, gol, assist, clean sheet, MOTM, dan rata-rata rating tetap terakumulasi meskipun pemain berpindah tim tiap pekan.
-          </p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="recap-week-filter" onchange="renderRecapTab()" class="bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
-            <option value="ALL">Semua Pekan (Akumulasi Total)</option>
-          </select>
-          <select id="recap-sort-by" onchange="renderRecapTab()" class="bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
-            <option value="points">Urutkan: Total Poin Rating</option>
-            <option value="avgRating">Urutkan: Rata-Rata Rating</option>
-            <option value="goals">Urutkan: Top Skor (Gol)</option>
-            <option value="assists">Urutkan: Top Assist</option>
-            <option value="motm">Urutkan: Terbanyak MOTM</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="recap-highlights-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
-
+    <section id="tab-recap" class="tab-section hidden space-y-4">
       <div class="bg-kpr-card rounded-2xl border border-kpr-border overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-kpr-border flex items-center justify-between">
-          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
-            <i class="fa-solid fa-shield-halved text-pink-500"></i>
-            <span>Klasemen Tim (<span id="recap-standings-scope">Semua Pekan</span>)</span>
-          </h3>
-        </div>
+        <div class="px-5 py-3.5 border-b border-kpr-border font-extrabold text-sm text-white">Klasemen Tim</div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
-              <tr class="bg-kpr-elevated text-zinc-400 uppercase text-[10px] tracking-wider border-b border-kpr-border">
+              <tr class="bg-kpr-elevated text-zinc-400 uppercase text-[10px] border-b border-kpr-border">
                 <th class="py-3 px-4">#</th>
-                <th class="py-3 px-4">Nama Tim</th>
-                <th class="py-3 px-3 text-center">Main</th>
+                <th class="py-3 px-4">Tim</th>
                 <th class="py-3 px-3 text-center">M</th>
+                <th class="py-3 px-3 text-center">Mn</th>
                 <th class="py-3 px-3 text-center">S</th>
                 <th class="py-3 px-3 text-center">K</th>
-                <th class="py-3 px-3 text-center">GM</th>
-                <th class="py-3 px-3 text-center">GK</th>
-                <th class="py-3 px-3 text-center">SG</th>
                 <th class="py-3 px-4 text-center text-pink-400">Poin</th>
               </tr>
             </thead>
@@ -561,339 +170,497 @@
           </table>
         </div>
       </div>
-
-      <div class="bg-kpr-card rounded-2xl border border-kpr-border overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-kpr-border flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
-            <i class="fa-solid fa-chart-line text-pink-500"></i>
-            <span>Statistik Akumulasi Pemain Lintas Pekan</span>
-          </h3>
-          <span class="text-[11px] text-zinc-400">Riwayat tim menampilkan perpindahan pemain antar pekan</span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-kpr-elevated text-zinc-400 uppercase text-[10px] tracking-wider border-b border-kpr-border">
-                <th class="py-3 px-3 text-center w-10">#</th>
-                <th class="py-3 px-3">Pemain</th>
-                <th class="py-3 px-3">Riwayat Tim Per Pekan</th>
-                <th class="py-3 px-2.5 text-center">Main</th>
-                <th class="py-3 px-2.5 text-center">Gol</th>
-                <th class="py-3 px-2.5 text-center">Assist</th>
-                <th class="py-3 px-2.5 text-center">CS</th>
-                <th class="py-3 px-2.5 text-center text-amber-400">MOTM</th>
-                <th class="py-3 px-2.5 text-center text-sky-400">Avg Rating</th>
-                <th class="py-3 px-4 text-center text-pink-400">Total Poin</th>
-              </tr>
-            </thead>
-            <tbody id="recap-players-tbody" class="divide-y divide-kpr-border/60"></tbody>
-          </table>
-        </div>
-      </div>
     </section>
-
   </main>
 
-  <!-- ========================================================= -->
-  <!-- FOOTER & OFFICIAL SPONSORS                                -->
-  <!-- ========================================================= -->
-  <footer class="mt-12 bg-kpr-card border-t border-kpr-border">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <span class="text-[10px] font-black uppercase tracking-widest text-pink-500">Official Club Partners</span>
-          <h3 class="text-base sm:text-lg font-extrabold text-white">Sponsor Resmi KUIN PARK RANGERS</h3>
-        </div>
-        <button onclick="openSponsorModal()" class="super-admin-only px-3.5 py-2 rounded-xl bg-kpr-elevated hover:bg-pink-600/20 border border-pink-500/40 text-pink-400 text-xs font-bold flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-plus"></i>
-          <span>Tambah Sponsor</span>
-        </button>
-      </div>
-
-      <input type="file" id="quick-sponsor-logo-input" accept="image/*" class="hidden" onchange="handleQuickSponsorLogoChange(event)" />
-
-      <div id="footer-sponsors-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      </div>
-
-      <div class="pt-5 border-t border-kpr-border/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
-        <div class="flex items-center gap-2">
-          <span class="font-extrabold text-zinc-300">KUIN PARK RANGERS FC</span>
-          <span>•</span>
-          <span>Official League & Tactical Match Center</span>
-        </div>
-        <div>Terhubung ke Google Sheets & Google Drive secara otomatis.</div>
-      </div>
-    </div>
-  </footer>
-
-  <!-- ========================================================= -->
-  <!-- MODALS                                                    -->
-  <!-- ========================================================= -->
-  <div id="modal-new-week" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+  <!-- Modal Login & Role -->
+  <div id="modal-role-access" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-          <i class="fa-regular fa-calendar-plus text-pink-500"></i>
-          <span>Buat Liga Pekan Baru</span>
-        </h3>
-        <button onclick="closeModal('modal-new-week')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <h3 class="text-base font-extrabold text-white">Login & Mode Akses</h3>
+        <button onclick="closeModal('modal-role-access')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <form onsubmit="handleCreateNewWeek(event)" class="space-y-3.5">
-        <div>
-          <label class="block text-xs font-bold text-zinc-300 mb-1">Nama Liga / Pekan *</label>
-          <input type="text" id="new-week-name" required placeholder="Contoh: Pekan 3 — KPR League" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-pink-500" />
+      <div class="space-y-2">
+        <button type="button" onclick="selectRoleOption('super_admin')" id="role-opt-super_admin" class="w-full text-left p-3 rounded-xl border text-xs font-bold text-white">Super Admin (Akses Penuh)</button>
+        <button type="button" onclick="selectRoleOption('admin')" id="role-opt-admin" class="w-full text-left p-3 rounded-xl border text-xs font-bold text-white">Admin Score (Input Skor)</button>
+        <button type="button" onclick="selectRoleOption('viewer')" id="role-opt-viewer" class="w-full text-left p-3 rounded-xl border text-xs font-bold text-white">Viewer (Baca Saja)</button>
+      </div>
+      <form onsubmit="handleConfirmRoleSwitch(event)" class="space-y-3 pt-2 border-t border-kpr-border">
+        <input type="hidden" id="selected-target-role" value="super_admin" />
+        <div id="role-pin-input-box" class="space-y-1.5">
+          <label for="role-pin-input" class="block text-xs font-bold text-zinc-300">Masukkan PIN Akses *</label>
+          <input type="password" id="role-pin-input" inputmode="numeric" maxlength="12" placeholder="Masukkan PIN..." class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3.5 py-2 text-sm font-bold text-white focus:outline-none focus:border-pink-500" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-zinc-300 mb-1">Tanggal</label>
-            <input type="date" id="new-week-date" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-zinc-300 mb-1">Venue / Lapangan</label>
-            <input type="text" id="new-week-venue" placeholder="Kuin Mini Soccer Arena" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-500" />
-          </div>
-        </div>
-        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-kpr-elevated border border-kpr-border cursor-pointer">
-          <input type="checkbox" id="new-week-copy-teams" checked class="accent-pink-500 w-4 h-4" />
-          <span class="text-xs text-zinc-300">Salin susunan tim & posisi dari pekan aktif saat ini</span>
-        </label>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('modal-new-week')" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-xs font-extrabold text-white">Buat Pekan</button>
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-role-access')" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-xs font-extrabold text-white">Aktifkan Mode</button>
         </div>
       </form>
     </div>
   </div>
 
-  <div id="modal-add-match" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+  <!-- Modal Backend Config -->
+  <div id="modal-backend-config" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-          <i class="fa-solid fa-futbol text-pink-500"></i>
-          <span>Tambah Pertandingan Baru</span>
-        </h3>
-        <button onclick="closeModal('modal-add-match')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <h3 class="text-base font-extrabold text-white">Sinkronisasi Google Apps Script</h3>
+        <button onclick="closeModal('modal-backend-config')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <form onsubmit="handleCreateMatch(event)" class="space-y-4">
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-zinc-300 mb-1">Tim Home *</label>
-            <select id="match-home-team-select" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-pink-500"></select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-zinc-300 mb-1">Tim Away *</label>
-            <select id="match-away-team-select" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-pink-500"></select>
-          </div>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('modal-add-match')" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-xs font-extrabold text-white">Buat Match</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="modal-batch-match" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl max-h-[90vh] flex flex-col">
-      <div class="flex items-center justify-between shrink-0">
+      <div id="backend-modal-status-box" class="p-3 rounded-xl bg-kpr-elevated border border-kpr-border text-xs text-zinc-300"></div>
+      <form onsubmit="handleSaveBackendUrl(event)" class="space-y-3">
         <div>
-          <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-            <i class="fa-solid fa-layer-group text-emerald-400"></i>
-            <span>Setting & Input 12 Match — <span id="batch-modal-week-name" class="text-pink-400">Liga Pekan</span></span>
-          </h3>
-          <p class="text-[11px] text-zinc-400 mt-0.5">Atur jadwal 12 pertandingan (atau lebih) sekaligus untuk liga pekan ini.</p>
+          <label class="block text-xs font-bold text-zinc-300 mb-1">URL Web App Google Apps Script (.../exec)</label>
+          <input type="text" id="backend-api-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-pink-500" />
         </div>
-        <button onclick="closeModal('modal-batch-match')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div class="inline-flex rounded-xl bg-kpr-elevated p-1 border border-kpr-border shrink-0 self-start">
-        <button type="button" id="batch-tab-auto-btn" onclick="switchBatchSetupMode('AUTO')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition bg-emerald-600 text-white">
-          Generator Otomatis (12+ Match)
-        </button>
-        <button type="button" id="batch-tab-manual-btn" onclick="switchBatchSetupMode('MANUAL')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition text-zinc-400 hover:text-white">
-          Setting Daftar 12 Match (Custom Home/Away)
-        </button>
-      </div>
-
-      <form onsubmit="handleCreateBatchMatches(event)" class="space-y-4 overflow-y-auto pr-1 flex-1">
-        <input type="hidden" id="batch-setup-type" value="AUTO" />
-
-        <div id="batch-auto-panel" class="space-y-3">
-          <div>
-            <label class="block text-xs font-bold text-zinc-300 mb-1.5">Jumlah Match yang Dibuat *</label>
-            <div class="grid grid-cols-4 gap-2 mb-2">
-              <button type="button" onclick="setBatchCountPreset(12)" class="py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-black hover:bg-emerald-500/30">12 Match</button>
-              <button type="button" onclick="setBatchCountPreset(14)" class="py-1.5 rounded-lg bg-kpr-elevated border border-kpr-border text-zinc-200 text-xs font-bold hover:border-pink-500">14 Match</button>
-              <button type="button" onclick="setBatchCountPreset(16)" class="py-1.5 rounded-lg bg-kpr-elevated border border-kpr-border text-zinc-200 text-xs font-bold hover:border-pink-500">16 Match</button>
-              <button type="button" onclick="setBatchCountPreset(20)" class="py-1.5 rounded-lg bg-kpr-elevated border border-kpr-border text-zinc-200 text-xs font-bold hover:border-pink-500">20 Match</button>
-            </div>
-            <input type="number" id="batch-match-count" min="1" max="50" value="12" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3.5 py-2 text-sm font-bold text-white focus:outline-none focus:border-pink-500" />
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-zinc-300 mb-1">Mode Pertandingan Tim</label>
-            <select id="batch-match-mode" onchange="toggleBatchPairBox()" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3.5 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-pink-500">
-              <option value="ROTATE">Rotasi Otomatis Semua Tim (Bergantian Home & Away)</option>
-              <option value="PAIR">Pasangan Tim Spesifik (Bergantian Home & Away)</option>
-            </select>
-          </div>
-
-          <div id="batch-specific-pair-box" class="hidden grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] font-bold text-zinc-400 mb-1">Tim A</label>
-              <select id="batch-team-a-select" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-2.5 py-2 text-xs text-white"></select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-zinc-400 mb-1">Tim B</label>
-              <select id="batch-team-b-select" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-2.5 py-2 text-xs text-white"></select>
-            </div>
-          </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="pullFromBackendServer(true)" class="py-2 px-3 rounded-xl bg-sky-600/20 border border-sky-500/40 text-sky-300 text-xs font-extrabold">Tarik dari Sheets</button>
+          <button type="button" onclick="pushToBackendServer(true)" class="py-2 px-3 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">Simpan ke Sheets</button>
         </div>
-
-        <div id="batch-manual-panel" class="hidden space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-zinc-300">Atur Susunan 12 Match (Home vs Away):</span>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="resetManual12Rows()" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold text-zinc-300">Reset 12 Baris</button>
-              <button type="button" onclick="appendManualMatchRow()" class="px-2.5 py-1 rounded-lg bg-pink-600/20 border border-pink-500/40 text-[11px] font-extrabold text-pink-300">+ Tambah Baris</button>
-            </div>
-          </div>
-          <div id="batch-manual-rows-container" class="space-y-2 max-h-64 overflow-y-auto pr-1">
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-kpr-elevated border border-kpr-border cursor-pointer">
-            <input type="checkbox" id="batch-replace-existing" class="accent-pink-500 w-4 h-4" />
-            <span class="text-[11px] text-zinc-300">Ganti jadwal match lama di pekan ini</span>
-          </label>
-          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-kpr-elevated border border-kpr-border cursor-pointer">
-            <input type="checkbox" id="batch-mark-played" checked class="accent-emerald-500 w-4 h-4" />
-            <span class="text-[11px] text-zinc-300">Tandai aktif masuk klasemen & rekap</span>
-          </label>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2 border-t border-kpr-border shrink-0">
-          <button type="button" onclick="closeModal('modal-batch-match')" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white">Simpan Jadwal Match</button>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('modal-backend-config')" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">Tutup</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-xs font-extrabold text-white">Simpan & Hubungkan</button>
         </div>
       </form>
     </div>
   </div>
 
-  <div id="modal-team" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h3 id="modal-team-title" class="text-base font-extrabold text-white">Tambah Tim</h3>
-        <button onclick="closeModal('modal-team')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <form onsubmit="handleSaveTeam(event)" class="space-y-4">
-        <input type="hidden" id="edit-team-id" value="" />
+  <div id="toast-notification" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div class="bg-zinc-900 border border-pink-500/40 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-bold">
+      <i id="toast-icon" class="fa-solid fa-circle-check text-pink-400 text-sm"></i>
+      <span id="toast-message">Berhasil!</span>
+    </div>
+  </div>
 
-        <div class="flex flex-col items-center justify-center p-4 rounded-2xl bg-kpr-elevated/70 border border-dashed border-kpr-border">
-          <div class="w-20 h-20 rounded-2xl bg-zinc-900 border-2 border-pink-500/40 flex items-center justify-center overflow-hidden mb-3 shadow-lg">
-            <img id="team-logo-preview-img" src="" alt="Logo Club" class="w-full h-full object-cover hidden" />
-            <div id="team-logo-preview-placeholder" class="flex flex-col items-center justify-center text-zinc-500">
-              <i class="fa-solid fa-shield-halved text-xl text-pink-400"></i>
-              <span class="text-[9px] font-bold mt-1">Logo Club</span>
-            </div>
-          </div>
+  <script>
+    // Tempelkan URL Web App Google Apps Script (.../exec) Anda di bawah ini:
+    const DEFAULT_GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbylh1PCrefiafths1bsMBzLLC29AqzJeWAgYtr9pw18Mf9TKWXImYdyrbwfl7eopf13/exec';
+
+    const DEFAULT_ROLE_PINS = { super_admin: '999999', admin: '123456' };
+    const SESSION_ROLE_KEY = 'KPR_SESSION_ROLE';
+    const SESSION_PIN_KEY = 'KPR_SESSION_PIN';
+
+    let appState = null;
+    let runtimeBackendUrl = '';
+    let currentTab = 'match';
+    let currentRole = 'super_admin';
+    let activeSessionPin = '';
+    let backendSyncTimer = null;
+    let isBackendConnected = false;
+
+    const INITIAL_DATA = {
+      clubLogo: '',
+      activeTab: 'match',
+      activeWeekId: 'week_1',
+      activeMatchId: 'm_1',
+      rolePins: { ...DEFAULT_ROLE_PINS },
+      players: [
+        { id: 'p_1', name: 'Kibepe', number: '10', photo: '' },
+        { id: 'p_2', name: 'Khairil', number: '7', photo: '' }
+      ],
+      weeks: [
+        {
+          id: 'week_1',
+          name: 'Pekan 1 — KPR League',
+          date: '2026-12-13',
+          venue: 'Kuin Mini Soccer Arena',
+          teams: [
+            { id: 't_pink', name: 'KPR PINK', color: '#ec4899', logo: '', playerIds: ['p_1'], playerPositions: { p_1: 'FWD' } },
+            { id: 't_black', name: 'KPR BLACK', color: '#27272a', logo: '', playerIds: ['p_2'], playerPositions: { p_2: 'MID' } }
+          ],
+          matches: [
+            {
+              id: 'm_1',
+              label: 'Match #1',
+              homeTeamId: 't_pink',
+              awayTeamId: 't_black',
+              played: true,
+              lineups: {
+                home: [{ playerId: 'p_1', pos: 'FWD', goals: 1, assists: 0 }],
+                away: [{ playerId: 'p_2', pos: 'MID', goals: 0, assists: 1 }]
+              }
+            }
+          ]
+        }
+      ],
+      sponsors: []
+    };
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) { el.classList.remove('hidden'); el.classList.add('flex'); }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast-notification');
+      const icon = document.getElementById('toast-icon');
+      const text = document.getElementById('toast-message');
+      text.textContent = msg;
+      icon.className = type === 'error'
+        ? 'fa-solid fa-circle-exclamation text-rose-400 text-sm'
+        : 'fa-solid fa-circle-check text-emerald-400 text-sm';
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-3'), 3000);
+    }
+
+    function initCurrentRole() {
+      try {
+        const savedRole = sessionStorage.getItem(SESSION_ROLE_KEY);
+        const savedPin = sessionStorage.getItem(SESSION_PIN_KEY);
+        if (savedPin) activeSessionPin = savedPin;
+        if (savedRole && ['super_admin', 'admin', 'viewer'].includes(savedRole)) {
+          currentRole = savedRole;
+          return;
+        }
+      } catch (e) {}
+      currentRole = 'super_admin';
+    }
+
+    function persistSessionRole(role, pin = '') {
+      currentRole = role;
+      activeSessionPin = pin || '';
+      try {
+        sessionStorage.setItem(SESSION_ROLE_KEY, role);
+        if (pin) sessionStorage.setItem(SESSION_PIN_KEY, pin);
+        else if (role === 'viewer') sessionStorage.removeItem(SESSION_PIN_KEY);
+      } catch (e) {}
+    }
+
+    function isSuperAdmin() { return currentRole === 'super_admin'; }
+    function isViewer() { return currentRole === 'viewer'; }
+
+    function applyRolePermissionsUI() {
+      const label = document.getElementById('role-badge-label');
+      const icon = document.getElementById('role-badge-icon');
+      const hint = document.getElementById('match-role-hint');
+      if (label && icon) {
+        if (currentRole === 'super_admin') { label.textContent = 'Super Admin'; icon.className = 'fa-solid fa-crown'; }
+        else if (currentRole === 'admin') { label.textContent = 'Admin Score'; icon.className = 'fa-solid fa-futbol'; }
+        else { label.textContent = 'Viewer'; icon.className = 'fa-solid fa-eye'; }
+      }
+      document.querySelectorAll('.super-admin-only').forEach((el) => {
+        el.classList.toggle('hidden', !isSuperAdmin());
+      });
+      if (hint) {
+        hint.textContent = isSuperAdmin()
+          ? 'Mode Super Admin: Akses penuh & tersinkron ke Google Sheets.'
+          : (currentRole === 'admin' ? 'Mode Admin Score: Input skor pertandingan.' : 'Mode Viewer: Hanya lihat data.');
+      }
+    }
+
+    function openRoleModal() {
+      selectRoleOption(currentRole);
+      document.getElementById('role-pin-input').value = '';
+      openModal('modal-role-access');
+    }
+
+    function selectRoleOption(role) {
+      document.getElementById('selected-target-role').value = role;
+      ['super_admin', 'admin', 'viewer'].forEach((r) => {
+        const el = document.getElementById(`role-opt-${r}`);
+        if (el) el.className = `w-full text-left p-3 rounded-xl border text-xs font-bold text-white ${r === role ? 'border-pink-500 bg-pink-500/15' : 'border-kpr-border bg-kpr-elevated/60'}`;
+      });
+      const pinBox = document.getElementById('role-pin-input-box');
+      if (pinBox) pinBox.classList.toggle('hidden', role === 'viewer' || role === currentRole);
+    }
+
+    function handleConfirmRoleSwitch(e) {
+      e.preventDefault();
+      const targetRole = document.getElementById('selected-target-role').value;
+      const enteredPin = document.getElementById('role-pin-input').value.trim();
+      const pins = (appState && appState.rolePins) || DEFAULT_ROLE_PINS;
+
+      if (targetRole !== 'viewer' && targetRole !== currentRole) {
+        if (enteredPin !== String(pins[targetRole] || DEFAULT_ROLE_PINS[targetRole])) {
+          showToast('PIN akses salah!', 'error');
+          return;
+        }
+        persistSessionRole(targetRole, enteredPin);
+      } else {
+        persistSessionRole(targetRole, targetRole === 'viewer' ? '' : activeSessionPin);
+      }
+      closeModal('modal-role-access');
+      renderAll();
+      showToast('Mode akses diperbarui.');
+    }
+
+    function normalizeState(raw) {
+      const base = JSON.parse(JSON.stringify(INITIAL_DATA));
+      const src = raw || base;
+      return {
+        ...base,
+        ...src,
+        rolePins: { ...DEFAULT_ROLE_PINS, ...(src.rolePins || {}) },
+        players: Array.isArray(src.players) ? src.players : base.players,
+        weeks: Array.isArray(src.weeks) && src.weeks.length > 0 ? src.weeks : base.weeks,
+        sponsors: Array.isArray(src.sponsors) ? src.sponsors : []
+      };
+    }
+
+    function initBackendApiUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlApi = params.get('api');
+        if (urlApi && urlApi.trim()) { runtimeBackendUrl = urlApi.trim(); return; }
+      } catch (e) {}
+      if (DEFAULT_GAS_WEBAPP_URL && DEFAULT_GAS_WEBAPP_URL.trim()) {
+        runtimeBackendUrl = DEFAULT_GAS_WEBAPP_URL.trim();
+      }
+    }
+
+    function getBackendApiUrl() { return (runtimeBackendUrl || '').trim(); }
+
+    function updateBackendIndicator(status, text) {
+      isBackendConnected = status === 'connected';
+      const dot = document.getElementById('backend-status-dot');
+      const label = document.getElementById('backend-status-label');
+      if (dot) {
+        dot.className = status === 'connected'
+          ? 'w-2 h-2 rounded-full bg-emerald-400'
+          : (status === 'syncing' ? 'w-2 h-2 rounded-full bg-sky-400 animate-ping' : 'w-2 h-2 rounded-full bg-amber-400');
+      }
+      if (label) label.textContent = text || (status === 'connected' ? 'Cloud Sheets' : 'Memori');
+    }
+
+    function saveState() {
+      if (isViewer()) return;
+      clearTimeout(backendSyncTimer);
+      if (getBackendApiUrl()) updateBackendIndicator('syncing', 'Menyimpan...');
+      backendSyncTimer = setTimeout(() => pushToBackendServer(false), 600);
+    }
+
+    async function pushToBackendServer(notifyUser = false) {
+      if (isViewer()) return false;
+      const apiUrl = getBackendApiUrl();
+      if (!apiUrl) {
+        updateBackendIndicator('offline', 'Memori');
+        if (notifyUser) showToast('Isi DEFAULT_GAS_WEBAPP_URL terlebih dahulu.', 'error');
+        return false;
+      }
+      const pin = activeSessionPin || (appState.rolePins && appState.rolePins[currentRole]) || '';
+      try {
+        updateBackendIndicator('syncing', 'Menyimpan...');
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'saveState', state: appState, pin })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          if (data.state) appState = normalizeState(data.state);
+          updateBackendIndicator('connected', 'Cloud Sheets');
+          if (notifyUser) { renderAll(); showToast('Tersimpan ke Google Sheets & Drive!'); }
+          return true;
+        }
+        throw new Error((data && data.error) || 'Gagal simpan');
+      } catch (err) {
+        updateBackendIndicator('offline', 'Gagal Sync');
+        if (notifyUser) showToast('Gagal simpan: ' + (err.message || err), 'error');
+        return false;
+      }
+    }
+
+    async function pullFromBackendServer(notifyUser = true) {
+      const apiUrl = getBackendApiUrl();
+      if (!apiUrl) {
+        updateBackendIndicator('offline', 'Memori');
+        if (notifyUser) showToast('URL Google Apps Script belum diisi.', 'error');
+        return;
+      }
+      try {
+        updateBackendIndicator('syncing', 'Memuat...');
+        const sep = apiUrl.indexOf('?') === -1 ? '?' : '&';
+        const res = await fetch(`${apiUrl}${sep}action=state`);
+        const data = await res.json();
+        if (data && data.ok && data.state) {
+          appState = normalizeState(data.state);
+          updateBackendIndicator('connected', 'Cloud Sheets');
+          renderAll();
+          if (notifyUser) showToast('Data dimuat dari Google Sheets!');
+        }
+      } catch (err) {
+        updateBackendIndicator('offline', 'Memori');
+        if (notifyUser) showToast('Gagal memuat dari Google Sheets.', 'error');
+      }
+    }
+
+    function openBackendConfigModal() {
+      const apiUrl = getBackendApiUrl();
+      document.getElementById('backend-api-url-input').value = apiUrl;
+      document.getElementById('backend-modal-status-box').innerHTML = isBackendConnected
+        ? `<span class="text-emerald-400 font-extrabold">Terhubung ke Cloud Google Sheets</span>`
+        : `<span class="text-amber-400 font-extrabold">Mode Memori</span> — Tempel URL Web App <code>.../exec</code> di bawah.`;
+      openModal('modal-backend-config');
+    }
+
+    function handleSaveBackendUrl(e) {
+      e.preventDefault();
+      runtimeBackendUrl = document.getElementById('backend-api-url-input').value.trim();
+      closeModal('modal-backend-config');
+      pullFromBackendServer(true);
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      if (appState) { appState.activeTab = tabName; saveState(); }
+      renderAll();
+    }
+
+    function handleWeekChange(weekId) {
+      if (!appState) return;
+      appState.activeWeekId = weekId;
+      const wk = appState.weeks.find((w) => w.id === weekId);
+      if (wk && wk.matches.length > 0) appState.activeMatchId = wk.matches[0].id;
+      saveState();
+      renderAll();
+    }
+
+    function getActiveWeek() {
+      return appState.weeks.find((w) => w.id === appState.activeWeekId) || appState.weeks[0];
+    }
+
+    function renderAll() {
+      applyRolePermissionsUI();
+
+      document.querySelectorAll('.tab-section').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== `tab-${currentTab}`);
+      });
+      document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === currentTab;
+        btn.className = `nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition ${
+          active ? 'bg-pink-600 text-white shadow-md shadow-pink-600/20' : 'bg-kpr-elevated text-zinc-400 hover:text-white'
+        }`;
+      });
+
+      const weekSel = document.getElementById('week-selector');
+      if (weekSel) {
+        weekSel.innerHTML = appState.weeks.map((w) => `<option value="${escapeHtml(w.id)}" ${w.id === appState.activeWeekId ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('');
+      }
+
+      const clubImg = document.getElementById('club-logo-img');
+      const clubFallback = document.getElementById('club-logo-fallback');
+      if (clubImg && clubFallback) {
+        if (appState.clubLogo) {
+          clubImg.src = appState.clubLogo;
+          clubImg.classList.remove('hidden');
+          clubFallback.classList.add('hidden');
+        } else {
+          clubImg.classList.add('hidden');
+          clubFallback.classList.remove('hidden');
+        }
+      }
+
+      const wk = getActiveWeek();
+      document.getElementById('active-week-title').textContent = wk ? wk.name : 'Pekan Liga';
+      document.getElementById('active-week-meta').textContent = wk ? `${wk.date || '-'} • ${wk.venue || '-'}` : '';
+
+      const pillsEl = document.getElementById('match-pills-container');
+      const boardEl = document.getElementById('active-match-board-container');
+      const matches = (wk && wk.matches) || [];
+      const teams = (wk && wk.teams) || [];
+      const teamNameById = Object.fromEntries(teams.map((t) => [t.id, t.name]));
+
+      pillsEl.innerHTML = matches.length
+        ? matches.map((m) => {
+            const active = m.id === appState.activeMatchId;
+            return `<button type="button" onclick="appState.activeMatchId='${escapeHtml(m.id)}';renderAll();" class="p-3 rounded-xl border text-left transition ${active ? 'border-pink-500 bg-pink-500/15' : 'border-kpr-border bg-kpr-elevated'}">
+              <div class="text-[10px] font-bold text-zinc-400">${escapeHtml(m.label || 'Match')}</div>
+              <div class="text-xs font-extrabold text-white mt-0.5">${escapeHtml(teamNameById[m.homeTeamId] || 'Home')} vs ${escapeHtml(teamNameById[m.awayTeamId] || 'Away')}</div>
+            </button>`;
+          }).join('')
+        : '<div class="col-span-full text-xs text-zinc-400">Belum ada jadwal match di pekan ini.</div>';
+
+      const curMatch = matches.find((m) => m.id === appState.activeMatchId) || matches[0];
+      if (!curMatch) {
+        boardEl.innerHTML = 'Pilih atau tambahkan pertandingan untuk melihat detail skor.';
+      } else {
+        const hGoals = ((curMatch.lineups && curMatch.lineups.home) || []).reduce((s, x) => s + (Number(x.goals) || 0), 0);
+        const aGoals = ((curMatch.lineups && curMatch.lineups.away) || []).reduce((s, x) => s + (Number(x.goals) || 0), 0);
+        boardEl.innerHTML = `<div class="flex items-center justify-between gap-4">
+          <div class="text-sm font-black text-white">${escapeHtml(teamNameById[curMatch.homeTeamId] || 'Home')}</div>
+          <div class="text-2xl font-black text-pink-400">${hGoals} - ${aGoals}</div>
+          <div class="text-sm font-black text-white">${escapeHtml(teamNameById[curMatch.awayTeamId] || 'Away')}</div>
+        </div>`;
+      }
+
+      document.getElementById('teams-roster-grid').innerHTML = teams.map((t) => `
+        <div class="bg-kpr-card rounded-2xl border border-kpr-border p-4 space-y-2">
           <div class="flex items-center gap-2">
-            <label for="team-logo-input" class="cursor-pointer px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
-              <i class="fa-solid fa-camera"></i>
-              <span>Upload Logo Club</span>
-            </label>
-            <button type="button" id="remove-team-logo-btn" onclick="clearTeamLogoPreview()" class="hidden px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs">
-              Hapus
-            </button>
+            <span class="w-3.5 h-3.5 rounded-full" style="background:${escapeHtml(t.color || '#ec4899')}"></span>
+            <h3 class="text-sm font-extrabold text-white">${escapeHtml(t.name)}</h3>
           </div>
-          <input type="file" id="team-logo-input" accept="image/*" class="hidden" onchange="handleTeamLogoSelect(event)" />
-          <p class="text-[10px] text-zinc-500 mt-1.5">Unggah emblem/logo klub tim (otomatis tersimpan ke Drive).</p>
+          <p class="text-xs text-zinc-400">Jumlah pemain: ${(t.playerIds || []).length}</p>
         </div>
+      `).join('');
 
-        <div>
-          <label class="block text-xs font-bold text-zinc-300 mb-1">Nama Tim / Club *</label>
-          <input type="text" id="team-name-input" required placeholder="Contoh: KPR PINK / KPR BLACK" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-pink-500" />
+      const q = (document.getElementById('master-player-search').value || '').toLowerCase().trim();
+      const filteredPlayers = appState.players.filter((p) => !q || String(p.name || '').toLowerCase().includes(q));
+      document.getElementById('master-player-total').textContent = filteredPlayers.length;
+      document.getElementById('master-players-grid').innerHTML = filteredPlayers.map((p) => `
+        <div class="bg-kpr-card rounded-2xl border border-kpr-border p-3.5 flex items-center justify-between">
+          <div class="font-bold text-sm text-white">${escapeHtml(p.name)}</div>
+          <span class="text-xs font-black text-pink-400">#${escapeHtml(p.number || '-')}</span>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-zinc-300 mb-1">Warna Jersey Tim</label>
-          <div class="flex items-center gap-3">
-            <input type="color" id="team-color-input" value="#ec4899" class="w-12 h-10 rounded-lg bg-transparent border border-kpr-border cursor-pointer" />
-            <span class="text-xs text-zinc-400">Pilih warna identitas tim di papan formasi & infografis</span>
-          </div>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('modal-team')" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-xs font-extrabold text-white">Simpan Tim</button>
-        </div>
-      </form>
-    </div>
-  </div>
+      `).join('');
 
-  <div id="modal-rating-weights" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-          <i class="fa-solid fa-sliders text-amber-400"></i>
-          <span>Rumus & Bobot Rating Pemain</span>
-        </h3>
-        <button onclick="closeModal('modal-rating-weights')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <form onsubmit="handleSaveRatingWeights(event)" class="space-y-4">
-        <div class="p-3 rounded-xl bg-kpr-elevated/70 border border-kpr-border space-y-2.5">
-          <div class="text-xs font-extrabold text-amber-400 flex items-center gap-1.5">
-            <i class="fa-solid fa-user-tag"></i>
-            <span>Bobot Awal Bermain (Sesuai Posisi)</span>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div>
-              <label class="block text-[11px] font-bold text-emerald-400 mb-1">Keeper (GK)</label>
-              <input type="number" step="0.1" id="weight-base-gk" required class="w-full bg-zinc-900 border border-kpr-border rounded-xl px-3 py-2 text-sm font-bold text-white" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-sky-400 mb-1">Defender (DEF)</label>
-              <input type="number" step="0.1" id="weight-base-def" required class="w-full bg-zinc-900 border border-kpr-border rounded-xl px-3 py-2 text-sm font-bold text-white" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-pink-400 mb-1">Tengah (MID)</label>
-              <input type="number" step="0.1" id="weight-base-mid" required class="w-full bg-zinc-900 border border-kpr-border rounded-xl px-3 py-2 text-sm font-bold text-white" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-bold text-amber-300 mb-1">Penyerang (FWD)</label>
-              <input type="number" step="0.1" id="weight-base-fwd" required class="w-full bg-zinc-900 border border-kpr-border rounded-xl px-3 py-2 text-sm font-bold text-white" />
-            </div>
-          </div>
-        </div>
+      document.getElementById('recap-standings-tbody').innerHTML = teams.map((t, idx) => `
+        <tr>
+          <td class="py-3 px-4 font-bold">${idx + 1}</td>
+          <td class="py-3 px-4 font-extrabold text-white">${escapeHtml(t.name)}</td>
+          <td class="py-3 px-3 text-center">0</td>
+          <td class="py-3 px-3 text-center">0</td>
+          <td class="py-3 px-3 text-center">0</td>
+          <td class="py-3 px-3 text-center">0</td>
+          <td class="py-3 px-4 text-center font-black text-pink-400">0</td>
+        </tr>
+      `).join('');
+    }
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-[11px] font-bold text-amber-400 mb-1">Bonus Tim Menang</label>
-            <input type="number" step="0.1" id="weight-win-bonus" required class="w-full bg-kpr-elevated border border-amber-500/40 rounded-xl px-3 py-2 text-sm font-bold text-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-zinc-300 mb-1">Bonus Per Goal</label>
-            <input type="number" step="0.1" id="weight-goal" required class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-sm font-bold text-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-zinc-300 mb-1">Bonus Per Assist</label>
-            <input type="number" step="0.1" id="weight-assist" required class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-sm font-bold text-white" />
-          </div>
-        </div>
+    function triggerClubLogoUpload() {
+      if (!isSuperAdmin()) return;
+      document.getElementById('club-logo-input').click();
+    }
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-[11px] font-bold text-emerald-400 mb-1">Clean Sheet (GK)</label>
-            <input type="number" step="0.1" id="weight-cs-gk" required class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-sm font-bold text-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-sky-400 mb-1">Clean Sheet (DEF)</label>
-            <input type="number" step="0.1" id="weight-cs-def" required class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-sm font-bold text-white" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-pink-400 mb-1">Clean Sheet (MID)</label>
-            <input type="number" step="0.1" id="weight-cs-mid" required class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-sm font-bold text-white" />
-          </div>
-        </div>
+    function handleClubLogoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        appState.clubLogo = reader.result;
+        renderAll();
+        saveState();
+        showToast('Logo klub diperbarui & dijadwalkan simpan ke Drive.');
+      };
+      reader.readAsDataURL(file);
+    }
 
-        <div class="flex items-center justify-between pt-2">
-          <button type="button" onclick="resetDefaultRatingWeights()" class="text-xs text-zinc-4
+    function initApp() {
+      initCurrentRole();
+      initBackendApiUrl();
+      appState = normalizeState(INITIAL_DATA);
+      renderAll();
+      if (getBackendApiUrl()) {
+        pullFromBackendServer(false);
+      } else {
+        updateBackendIndicator('offline', 'Memori');
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
