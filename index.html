@@ -1,84 +1,225 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aplikasi Web</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090909">
+  <title>KUIN PARK RANGERS | Admin Hub</title>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #f8fafc;
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-
-    #loader {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      background-color: #f8fafc;
-      color: #475569;
-      z-index: 10;
-      transition: opacity 0.3s ease;
-    }
-
-    #loader.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .spinner {
-      width: 36px;
-      height: 36px;
-      border: 4px solid #e2e8f0;
-      border-top-color: #2563eb;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    iframe {
-      width: 100%;
-      height: 100dvh;
-      border: none;
-      display: block;
-    }
+    :root{--bg:#090909;--panel:#141414;--panel2:#1b1b1b;--gold:#d6ad55;--gold2:#f3d58b;--line:#333;--muted:#aaa;--red:#d65b5b;--green:#55b985}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top right,#2a2110 0,#090909 38%);color:#f5f1e7;font:15px/1.5 Inter,system-ui,Arial,sans-serif}
+    button,input,textarea{font:inherit}button{cursor:pointer;border:1px solid #6e592e;background:linear-gradient(135deg,#e2bd68,#a77b2e);color:#17120a;font-weight:800;padding:10px 15px;border-radius:9px}
+    button.secondary{background:#242424;color:#eee;border-color:#444}button.danger{background:#4a2020;color:#ffdede;border-color:#874444}button:disabled{opacity:.45;cursor:not-allowed}
+    .wrap{max-width:1200px;margin:auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}
+    .brand{font-weight:950;letter-spacing:2px;color:var(--gold2);font-size:22px}.sub{color:var(--muted);font-size:12px;letter-spacing:2px}
+    .card{background:linear-gradient(145deg,#181818,#101010);border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:16px;box-shadow:0 12px 35px #0005}
+    h1,h2,h3{margin:0 0 12px}h1{font-size:26px}h2{font-size:19px;color:var(--gold2)}p{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{background:#202020;border:1px solid #38332a;border-radius:12px;padding:14px}.stat b{display:block;font-size:25px;color:var(--gold2)}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:160px}
+    label{color:#c9bd9f;font-size:12px}input,textarea{width:100%;background:#090909;color:#fff;border:1px solid #444;border-radius:8px;padding:11px;outline:none}input:focus,textarea:focus{border-color:var(--gold)}
+    textarea{min-height:300px;font:13px/1.5 ui-monospace,monospace;resize:vertical}.hidden{display:none!important}
+    .login{max-width:420px;margin:9vh auto}.notice{padding:11px 13px;border-radius:9px;background:#302814;color:#f4d995;border:1px solid #6e592e;margin:12px 0}
+    .error{background:#351b1b;color:#ffcaca;border-color:#7a3939}.success{background:#173126;color:#c2f2d7;border-color:#326c4e}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs button.active{outline:2px solid var(--gold2)}
+    .tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:520px}th,td{text-align:left;padding:11px;border-bottom:1px solid #333}th{color:var(--gold2);font-size:12px;text-transform:uppercase}
+    .pill{font-size:11px;padding:4px 8px;border-radius:20px;background:#3a3020;color:var(--gold2);font-weight:800}.muted{color:var(--muted)}
+    .player-form{display:grid;grid-template-columns:2fr 1fr 2fr auto;gap:9px;align-items:end}
+    .right{margin-left:auto}.small{font-size:12px}.footer{color:#777;text-align:center;padding:20px}
+    @media(max-width:750px){.grid{grid-template-columns:repeat(2,1fr)}.player-form{grid-template-columns:1fr 1fr}.top{align-items:flex-start;flex-direction:column}.wrap{padding:13px}}
   </style>
 </head>
 <body>
-  <div id="loader">
-    <div class="spinner"></div>
-    <span>Memuat aplikasi...</span>
+  <div class="wrap">
+    <header class="top">
+      <div><div class="brand">KUIN PARK RANGERS</div><div class="sub">MATCH CENTER · LEAGUE HUB</div></div>
+      <div id="sessionBox" class="row hidden"><span id="roleBadge" class="pill"></span><button class="secondary" onclick="logout()">Keluar</button></div>
+    </header>
+
+    <section id="loginView" class="card login">
+      <h1>Admin Access</h1><p>Masuk untuk mengelola seluruh data liga KUIN PARK RANGERS.</p>
+      <form onsubmit="event.preventDefault();login();">
+        <div class="field"><label>PIN ADMIN / SUPER ADMIN</label><input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Masukkan PIN" required></div>
+        <div style="height:12px"></div><button style="width:100%">MASUK</button>
+      </form>
+      <div id="loginMsg" class="notice hidden"></div>
+      <p class="small">Viewer dapat membuka halaman publik. Panel ini khusus Admin dan Super Admin.</p>
+    </section>
+
+    <main id="appView" class="hidden">
+      <div id="globalMsg" class="notice hidden"></div>
+      <section class="grid">
+        <div class="stat"><span class="muted">Pemain</span><b id="statPlayers">0</b></div>
+        <div class="stat"><span class="muted">Liga</span><b id="statLeagues">0</b></div>
+        <div class="stat"><span class="muted">Pekan</span><b id="statWeeks">0</b></div>
+        <div class="stat"><span class="muted">Pertandingan</span><b id="statMatches">0</b></div>
+      </section>
+
+      <section class="card">
+        <div class="tabs">
+          <button class="secondary active" data-tab="players" onclick="showTab('players',this)">Pemain</button>
+          <button class="secondary" data-tab="database" onclick="showTab('database',this)">Database Lengkap</button>
+          <button class="secondary" data-tab="security" onclick="showTab('security',this)">Keamanan</button>
+        </div>
+
+        <div id="playersTab">
+          <div class="row between"><h2>Master Pemain</h2><button class="secondary" onclick="loadState()">Muat Ulang</button></div>
+          <form class="player-form" onsubmit="event.preventDefault();savePlayer();">
+            <div class="field"><label>Nama pemain</label><input id="playerName" required placeholder="Nama pemain"></div>
+            <div class="field"><label>No. punggung</label><input id="playerNumber" placeholder="Nomor"></div>
+            <div class="field"><label>URL foto (opsional)</label><input id="playerPhoto" placeholder="https://..."></div>
+            <button id="playerSubmit">Tambah</button>
+          </form>
+          <input id="editPlayerId" type="hidden">
+          <p class="small">Gunakan tombol Edit untuk memperbarui pemain. Foto berupa URL gambar; unggahan Base64 yang disimpan ke Drive dapat dilakukan melalui struktur state backend.</p>
+          <div class="tablewrap"><table><thead><tr><th>Nama</th><th>No.</th><th>Aksi</th></tr></thead><tbody id="playersRows"></tbody></table></div>
+        </div>
+
+        <div id="databaseTab" class="hidden">
+          <h2>Editor Database Lengkap</h2>
+          <p>Editor ini memberi Admin dan Super Admin akses untuk menambah, mengubah, atau menghapus seluruh properti database: liga, pekan, pertandingan, susunan pemain, statistik, sponsor, bobot rating, logo, dan pengaturan klub. Jangan menghapus properti yang belum dipahami.</p>
+          <div class="row" style="margin-bottom:10px"><button class="secondary" onclick="loadState()">Muat Database Terbaru</button><button class="secondary" onclick="downloadBackup()">Unduh Backup JSON</button><button class="secondary" onclick="document.getElementById('restoreFile').click()">Restore JSON</button><input id="restoreFile" type="file" accept=".json,application/json" class="hidden" onchange="restoreFile(event)"></div>
+          <textarea id="jsonEditor" spellcheck="false" aria-label="Database JSON"></textarea>
+          <div class="row" style="margin-top:10px"><button onclick="saveDatabase()">Simpan Seluruh Database</button><span class="small muted">Simpan akan mengganti state database dengan JSON di atas.</span></div>
+        </div>
+
+        <div id="securityTab" class="hidden">
+          <h2>Pengaturan Keamanan</h2>
+          <div id="adminPinBox" class="card">
+            <h3>Ubah PIN Admin</h3>
+            <div class="row"><div class="field"><label>PIN Admin baru (min. 4 karakter)</label><input id="newAdminPin" type="password"></div><button onclick="changeAdminPin()">Perbarui PIN Admin</button></div>
+          </div>
+          <div id="superPinBox" class="card">
+            <h3>Ubah PIN Super Admin</h3>
+            <div class="row"><div class="field"><label>PIN Super Admin baru (min. 6 karakter)</label><input id="newSuperPin" type="password"></div><button onclick="changeSuperPin()">Perbarui PIN Super Admin</button></div>
+          </div>
+          <p class="small muted">PIN divalidasi di server untuk setiap operasi tulis. Jangan membagikan PIN kepada pengguna lain.</p>
+        </div>
+      </section>
+    </main>
+    <div class="footer">KUIN PARK RANGERS · ADMIN CONTROL PANEL</div>
   </div>
 
-  <iframe
-    id="appFrame"
-    src="https://script.google.com/macros/s/AKfycbwMbbzWRQsfKz0pV60NwpZo8q_GjeXTNDyyFlQ1mGBLbbAL3JuamhgtjBrtgQgykLsj/exec"
-    allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen"
-    allowfullscreen
-  ></iframe>
+<script>
+  // Ganti URL ini dengan URL Worker Cloudflare setelah Worker dipasang.
+  const API_URL = "GANTI_DENGAN_URL_CLOUDFLARE_WORKER";
+  let currentState = {};
+  let currentRole = "";
+  let currentPin = "";
 
-  <script>
-    const frame = document.getElementById('appFrame');
-    const loader = document.getElementById('loader');
-
-    frame.addEventListener('load', () => {
-      loader.classList.add('hidden');
-    });
-  </script>
+  function showMessage(text, type="notice", target="globalMsg") {
+    const el=document.getElementById(target); el.textContent=text; el.className="notice "+type;
+    el.classList.remove("hidden"); setTimeout(()=>el.classList.add("hidden"),6000);
+  }
+  async function api(action, data={}) {
+    if(!API_URL || API_URL.includes("GANTI_DENGAN")) throw new Error("URL Cloudflare Worker belum diatur di index.html.");
+    const res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,...data})});
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const result=await res.json();
+    if(!result.ok) throw new Error(result.error||"Permintaan gagal.");
+    return result;
+  }
+  async function login(){
+    const pin=document.getElementById("pinInput").value.trim();
+    try{
+      const r=await api("login",{pin});
+      currentPin=pin;currentRole=r.role;
+      sessionStorage.setItem("kpr_pin",pin);sessionStorage.setItem("kpr_role",r.role);
+      enterApp();
+      await loadState();
+    }catch(e){showMessage(e.message,"error","loginMsg");}
+  }
+  function enterApp(){
+    document.getElementById("loginView").classList.add("hidden");
+    document.getElementById("appView").classList.remove("hidden");
+    document.getElementById("sessionBox").classList.remove("hidden");
+    document.getElementById("roleBadge").textContent=currentRole==="super_admin"?"SUPER ADMIN":"ADMIN";
+    document.getElementById("adminPinBox").classList.toggle("hidden",currentRole!=="super_admin");
+    document.getElementById("superPinBox").classList.toggle("hidden",currentRole!=="super_admin");
+  }
+  function logout(){
+    currentPin="";currentRole="";sessionStorage.removeItem("kpr_pin");sessionStorage.removeItem("kpr_role");
+    document.getElementById("appView").classList.add("hidden");document.getElementById("sessionBox").classList.add("hidden");document.getElementById("loginView").classList.remove("hidden");
+    document.getElementById("pinInput").value="";
+  }
+  function showTab(tab,btn){
+    ["players","database","security"].forEach(t=>document.getElementById(t+"Tab").classList.toggle("hidden",t!==tab));
+    document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));btn.classList.add("active");
+  }
+  async function loadState(){
+    try{
+      const r=await api("state");currentState=r.state||{players:[],weeks:[],leagues:[],sponsors:[]};
+      if(!Array.isArray(currentState.players))currentState.players=[];
+      render();
+    }catch(e){showMessage(e.message,"error");}
+  }
+  function render(){
+    const weeks=currentState.weeks||[],matches=weeks.reduce((n,w)=>n+((w&&w.matches)||[]).length,0);
+    document.getElementById("statPlayers").textContent=(currentState.players||[]).length;
+    document.getElementById("statLeagues").textContent=(currentState.leagues||[]).length;
+    document.getElementById("statWeeks").textContent=weeks.length;
+    document.getElementById("statMatches").textContent=matches;
+    document.getElementById("playersRows").innerHTML=(currentState.players||[]).map(p=>`<tr><td>${esc(p.name||"Tanpa nama")}</td><td>${esc(p.number??"-")}</td><td><button class="secondary" onclick="editPlayer('${escAttr(p.id)}')">Edit</button> <button class="danger" onclick="deletePlayer('${escAttr(p.id)}')">Hapus</button></td></tr>`).join("")||'<tr><td colspan="3" class="muted">Belum ada pemain.</td></tr>';
+    document.getElementById("jsonEditor").value=JSON.stringify(currentState,null,2);
+  }
+  function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function escAttr(s){return esc(s).replace(/`/g,"&#96;");}
+  function makeId(){return "p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7);}
+  async function savePlayer(){
+    const name=document.getElementById("playerName").value.trim();if(!name)return;
+    const id=document.getElementById("editPlayerId").value;
+    if(id){const p=currentState.players.find(x=>String(x.id)===id);if(p){p.name=name;p.number=document.getElementById("playerNumber").value;p.photo=document.getElementById("playerPhoto").value.trim()||p.photo||"";}}
+    else currentState.players.push({id:makeId(),name,number:document.getElementById("playerNumber").value,photo:document.getElementById("playerPhoto").value.trim()});
+    try{await saveStateRequest();resetPlayerForm();render();showMessage("Data pemain berhasil disimpan.","success");}
+    catch(e){showMessage(e.message,"error");}
+  }
+  function editPlayer(id){
+    const p=currentState.players.find(x=>String(x.id)===String(id));if(!p)return;
+    document.getElementById("editPlayerId").value=p.id;document.getElementById("playerName").value=p.name||"";
+    document.getElementById("playerNumber").value=p.number??"";document.getElementById("playerPhoto").value=p.photo||"";
+    document.getElementById("playerSubmit").textContent="Simpan Edit";window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function resetPlayerForm(){["editPlayerId","playerName","playerNumber","playerPhoto"].forEach(id=>document.getElementById(id).value="");document.getElementById("playerSubmit").textContent="Tambah";}
+  async function deletePlayer(id){
+    if(!confirm("Hapus pemain ini? Data statistik historis yang merujuk ID pemain tidak otomatis dihapus."))return;
+    try{await api("deletePlayer",{playerId:id,pin:currentPin});await loadState();showMessage("Pemain berhasil dihapus.","success");}
+    catch(e){showMessage(e.message,"error");}
+  }
+  async function saveStateRequest(){
+    const r=await api("saveState",{state:currentState,pin:currentPin});currentState=r.state||currentState;return r;
+  }
+  async function saveDatabase(){
+    try{
+      const parsed=JSON.parse(document.getElementById("jsonEditor").value);
+      if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("JSON harus berupa object database.");
+      if(!confirm("Simpan dan ganti seluruh database saat ini?"))return;
+      currentState=parsed;await saveStateRequest();render();showMessage("Seluruh database berhasil disimpan.","success");
+    }catch(e){showMessage("Gagal menyimpan: "+e.message,"error");}
+  }
+  function downloadBackup(){
+    const blob=new Blob([JSON.stringify(currentState,null,2)],{type:"application/json"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="KPR-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(a.href);
+  }
+  async function restoreFile(ev){
+    const f=ev.target.files[0];if(!f)return;
+    try{const parsed=JSON.parse(await f.text());if(!confirm("Restore akan mengganti database. Lanjutkan?"))return;
+      const r=await api("restoreJson",{state:parsed,pin:currentPin});currentState=r.state;render();showMessage("Database berhasil direstore.","success");
+    }catch(e){showMessage("Restore gagal: "+e.message,"error");}finally{ev.target.value="";}
+  }
+  async function changeAdminPin(){
+    const v=document.getElementById("newAdminPin").value.trim();if(v.length<4){showMessage("PIN minimal 4 karakter.","error");return;}
+    try{await api("updateAdminPin",{superAdminPin:currentPin,newAdminPin:v});document.getElementById("newAdminPin").value="";showMessage("PIN Admin berhasil diubah.","success");}
+    catch(e){showMessage(e.message,"error");}
+  }
+  async function changeSuperPin(){
+    const v=document.getElementById("newSuperPin").value.trim();if(v.length<6){showMessage("PIN minimal 6 karakter.","error");return;}
+    try{await api("updateSuperAdminPin",{superAdminPin:currentPin,newSuperAdminPin:v});currentPin=v;sessionStorage.setItem("kpr_pin",v);document.getElementById("newSuperPin").value="";showMessage("PIN Super Admin berhasil diubah. Sesi diperbarui.","success");}
+    catch(e){showMessage(e.message,"error");}
+  }
+  // Pulihkan sesi tab yang sama. Server tetap memvalidasi PIN di setiap operasi.
+  window.addEventListener("load",async()=>{
+    const pin=sessionStorage.getItem("kpr_pin");
+    if(pin){try{const r=await api("login",{pin});currentPin=pin;currentRole=r.role;enterApp();await loadState();}catch(e){logout();}}
+  });
+</script>
 </body>
 </html>
