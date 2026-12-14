@@ -405,6 +405,129 @@ export function handleSaveWaGroupUrl(e) {
   showToast(val ? 'Link WA Group berhasil disimpan!' : 'Link WA Group dikosongkan (menggunakan wa.me default).');
 }
 
+function getActiveSponsors() {
+  return (store.appState && Array.isArray(store.appState.sponsors) ? store.appState.sponsors : []).filter(
+    (s) => s && (s.name || s.logo)
+  );
+}
+
+function getSponsorLogoUrls() {
+  return getActiveSponsors()
+    .map((s) => s.logo)
+    .filter(Boolean);
+}
+
+function getSponsorBarMetrics(sponsors, canvasW) {
+  if (!sponsors || sponsors.length === 0) {
+    return { height: 0, rows: 0, cols: 0, itemH: 0, rowGap: 10 };
+  }
+  const maxPerRow = canvasW < 760 ? 2 : 4;
+  const cols = Math.min(maxPerRow, sponsors.length);
+  const rows = Math.ceil(sponsors.length / cols);
+  const itemH = canvasW < 760 ? 58 : 66;
+  const rowGap = 10;
+  const height = 34 + rows * itemH + (rows - 1) * rowGap + 14;
+  return { height, rows, cols, itemH, rowGap };
+}
+
+async function drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, opts) {
+  if (!sponsors || sponsors.length === 0) return;
+  const { x, y, width } = opts;
+  const metrics = getSponsorBarMetrics(sponsors, width);
+  const { height, cols, itemH, rowGap } = metrics;
+
+  // Panel luar sponsor
+  roundRect(x, y, width, height, 16);
+  ctx.fillStyle = 'rgba(255,255,255,0.035)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(236,72,153,0.24)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // Judul bar sponsor
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f472b6';
+  ctx.font = width < 700 ? '900 10px Inter, Arial, sans-serif' : '900 11px Inter, Arial, sans-serif';
+  ctx.fillText('OFFICIAL SPONSORS & PARTNERS', x + width / 2, y + 21);
+
+  const innerPad = 14;
+  const gapX = 12;
+  const availW = width - innerPad * 2;
+  const totalRows = Math.ceil(sponsors.length / cols);
+
+  for (let r = 0; r < totalRows; r++) {
+    const rowItems = sponsors.slice(r * cols, (r + 1) * cols);
+    const maxItemW = Math.min(340, (availW - (cols - 1) * gapX) / cols);
+    const rowTotalW = rowItems.length * maxItemW + (rowItems.length - 1) * gapX;
+    const rowStartX = x + (width - rowTotalW) / 2;
+    const ry = y + 34 + r * (itemH + rowGap);
+
+    for (let c = 0; c < rowItems.length; c++) {
+      const sp = rowItems[c];
+      const ix = rowStartX + c * (maxItemW + gapX);
+
+      roundRect(ix, ry, maxItemW, itemH, 12);
+      ctx.fillStyle = 'rgba(9,9,11,0.78)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const logoBoxSize = itemH - 16;
+      const lx = ix + 10;
+      const ly = ry + 8;
+      const spImg = sp.logo ? await loadImgSafe(sp.logo, null) : null;
+
+      if (spImg && spImg.width > 0 && spImg.height > 0) {
+        roundRect(lx, ly, logoBoxSize, logoBoxSize, 9);
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.fill();
+        const padLogo = 4;
+        const maxDraw = logoBoxSize - padLogo * 2;
+        const scale = Math.min(maxDraw / spImg.width, maxDraw / spImg.height);
+        const dw = spImg.width * scale;
+        const dh = spImg.height * scale;
+        ctx.drawImage(spImg, lx + (logoBoxSize - dw) / 2, ly + (logoBoxSize - dh) / 2, dw, dh);
+      } else {
+        roundRect(lx, ly, logoBoxSize, logoBoxSize, 9);
+        ctx.fillStyle = 'rgba(236,72,153,0.14)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(236,72,153,0.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f472b6';
+        ctx.font = '900 13px Inter, Arial, sans-serif';
+        ctx.fillText(getTeamInitials(sp.name || 'SP'), lx + logoBoxSize / 2, ly + logoBoxSize / 2 + 5);
+      }
+
+      const textX = lx + logoBoxSize + 10;
+      const textMaxW = Math.max(40, maxItemW - (logoBoxSize + 28));
+      const clipText = (str, fontStr) => {
+        ctx.font = fontStr;
+        let out = String(str || '');
+        if (ctx.measureText(out).width <= textMaxW) return out;
+        while (out.length > 3 && ctx.measureText(out + '…').width > textMaxW) {
+          out = out.slice(0, -1);
+        }
+        return out + '…';
+      };
+
+      const nameFont = width < 700 ? '800 11px Inter, Arial, sans-serif' : '800 12.5px Inter, Arial, sans-serif';
+      const catFont = width < 700 ? '600 9.5px Inter, Arial, sans-serif' : '600 10.5px Inter, Arial, sans-serif';
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = nameFont;
+      ctx.fillText(clipText(sp.name || 'Official Partner', nameFont), textX, ry + itemH / 2 - 2);
+
+      ctx.fillStyle = '#a1a1aa';
+      ctx.font = catFont;
+      ctx.fillText(clipText(sp.category || 'Official Sponsor', catFont), textX, ry + itemH / 2 + 14);
+    }
+  }
+}
+
 async function renderPitchOrTotwCanvas() {
   const cards = store.currentRenderedTeamCards;
   if (!cards || cards.length === 0) {
@@ -413,7 +536,9 @@ async function renderPitchOrTotwCanvas() {
   }
 
   showToast('Merender poster PNG resolusi tinggi...', 'info');
-  const urlsToPreload = [];
+  const sponsors = getActiveSponsors();
+  const urlsToPreload = [...getSponsorLogoUrls()];
+  if (store.appState.clubLogo) urlsToPreload.push(store.appState.clubLogo);
   cards.forEach((c) => {
     if (c.teamLogo) urlsToPreload.push(c.teamLogo);
     (c.players || []).forEach((p) => { if (p.photo) urlsToPreload.push(p.photo); });
@@ -429,12 +554,16 @@ async function renderPitchOrTotwCanvas() {
   const headerHeight = 84;
   const cardHeight = 680;
 
-  let totalWidth = padding * 2 + cards.length * cardWidth + (cards.length - 1) * gap;
+  // Potrait 2 kolom per baris (mis. 4 tim = 2x2 baris potrait, bukan 4 kolom melebar)
+  const gridCols = Math.min(2, cards.length);
+  const gridRows = Math.ceil(cards.length / gridCols);
+
+  let totalWidth = padding * 2 + gridCols * cardWidth + (gridCols - 1) * gap;
   let scoreBannerBoxHeight = 0;
   let scoreBannerHeight = 0;
-  const weekGridCols = cards.length >= 2 ? 4 : 2;
-  const weekCellH = 74;
-  const weekCellGap = 8;
+  const weekGridCols = gridCols >= 2 ? 3 : 2;
+  const weekCellH = 82;
+  const weekCellGap = 10;
 
   const buildCanvasMatchRows = (ev, side) => {
     if (!ev) return [];
@@ -455,23 +584,29 @@ async function renderPitchOrTotwCanvas() {
     if (store.currentScoreBannerData.type === 'week') {
       const mCount = (store.currentScoreBannerData.matches || []).length;
       const rowsCount = Math.max(1, Math.ceil(mCount / weekGridCols));
-      scoreBannerBoxHeight = 36 + rowsCount * weekCellH + (rowsCount - 1) * weekCellGap + 14;
-      scoreBannerHeight = scoreBannerBoxHeight + 18;
+      scoreBannerBoxHeight = 38 + rowsCount * weekCellH + (rowsCount - 1) * weekCellGap + 14;
+      scoreBannerHeight = scoreBannerBoxHeight + 20;
     } else {
       matchHomeRows = buildCanvasMatchRows(store.currentScoreBannerData.events, 'home');
       matchAwayRows = buildCanvasMatchRows(store.currentScoreBannerData.events, 'away');
       const maxEventRows = Math.min(5, Math.max(matchHomeRows.length, matchAwayRows.length));
       scoreBannerBoxHeight = maxEventRows > 0 ? 64 + maxEventRows * 22 + 12 : 58;
-      scoreBannerHeight = scoreBannerBoxHeight + 18;
+      scoreBannerHeight = scoreBannerBoxHeight + 20;
     }
   }
 
-  let totalHeight = padding * 2 + headerHeight + scoreBannerHeight + cardHeight;
+  const cardsBlockHeight = gridRows * cardHeight + (gridRows - 1) * gap;
+  const sponsorMetrics = getSponsorBarMetrics(sponsors, totalWidth - padding * 2);
+  const sponsorSpace = sponsorMetrics.height > 0 ? sponsorMetrics.height + 22 : 0;
+
+  let totalHeight = padding * 2 + headerHeight + scoreBannerHeight + cardsBlockHeight + sponsorSpace;
 
   // Sesuaikan kanvas jika user memilih rasio 9:16 untuk single card / TOTW
-  if (store.infografisRatio === 'story' && cards.length === 1) {
+  const isStorySingle = store.infografisRatio === 'story' && cards.length === 1;
+  if (isStorySingle) {
     totalWidth = 604;
-    totalHeight = 1074;
+    const storySp = getSponsorBarMetrics(sponsors, totalWidth - padding * 2);
+    totalHeight = Math.max(1074, padding * 2 + headerHeight + scoreBannerHeight + cardHeight + (storySp.height > 0 ? storySp.height + 22 : 0));
   }
 
   const canvas = document.createElement('canvas');
@@ -587,16 +722,16 @@ async function renderPitchOrTotwCanvas() {
 
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f472b6';
-        ctx.font = '800 9px Inter, Arial, sans-serif';
-        ctx.fillText(`M#${mItem.index || idx + 1}`, cx + 8, cy + 14);
+        ctx.font = '800 9.5px Inter, Arial, sans-serif';
+        ctx.fillText(`M#${mItem.index || idx + 1}`, cx + 10, cy + 15);
 
         ctx.textAlign = 'right';
         ctx.fillStyle = mItem.played ? '#34d399' : '#71717a';
-        ctx.font = '800 8.5px Inter, Arial, sans-serif';
-        ctx.fillText(mItem.played ? 'FT' : 'DRAFT', cx + cellW - 8, cy + 14);
+        ctx.font = '800 9px Inter, Arial, sans-serif';
+        ctx.fillText(mItem.played ? 'FT' : 'DRAFT', cx + cellW - 10, cy + 15);
 
         const midCellX = cx + cellW / 2;
-        roundRect(midCellX - 22, cy + 18, 44, 18, 5);
+        roundRect(midCellX - 24, cy + 19, 48, 20, 6);
         ctx.fillStyle = '#09090b';
         ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,0.14)';
@@ -604,84 +739,93 @@ async function renderPitchOrTotwCanvas() {
 
         ctx.textAlign = 'center';
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 10.5px Inter, Arial, sans-serif';
-        ctx.fillText(`${mItem.homeScore} : ${mItem.awayScore}`, midCellX, cy + 31);
+        ctx.font = '900 11.5px Inter, Arial, sans-serif';
+        ctx.fillText(`${mItem.homeScore} : ${mItem.awayScore}`, midCellX, cy + 33);
 
         ctx.fillStyle = '#e4e4e7';
-        ctx.font = '700 9.5px Inter, Arial, sans-serif';
+        ctx.font = '700 10.5px Inter, Arial, sans-serif';
         ctx.textAlign = 'right';
-        ctx.fillText(String(mItem.homeName || '').slice(0, 11), midCellX - 26, cy + 30.5);
+        ctx.fillText(String(mItem.homeName || '').slice(0, 14), midCellX - 30, cy + 32.5);
         ctx.textAlign = 'left';
-        ctx.fillText(String(mItem.awayName || '').slice(0, 11), midCellX + 26, cy + 30.5);
+        ctx.fillText(String(mItem.awayName || '').slice(0, 14), midCellX + 30, cy + 32.5);
 
         // Compact symmetric Goal / Assist / OG icons centered inside each match cell
         const ev = mItem.events || {};
-        const hGoalTxt = (ev.homeGoals || []).map((x) => x.name.split(' ')[0] + (x.count > 1 ? `(${x.count})` : '')).join(',');
-        const aGoalTxt = (ev.awayGoals || []).map((x) => x.name.split(' ')[0] + (x.count > 1 ? `(${x.count})` : '')).join(',');
-        const hAstTxt = (ev.homeAssists || []).map((x) => x.name.split(' ')[0]).join(',');
-        const aAstTxt = (ev.awayAssists || []).map((x) => x.name.split(' ')[0]).join(',');
-        const hOgTxt = (ev.homeOG || []).map((x) => x.name.split(' ')[0]).join(',');
-        const aOgTxt = (ev.awayOG || []).map((x) => x.name.split(' ')[0]).join(',');
+        const hGoalTxt = (ev.homeGoals || []).map((x) => x.name.split(' ')[0] + (x.count > 1 ? `(${x.count})` : '')).join(', ');
+        const aGoalTxt = (ev.awayGoals || []).map((x) => x.name.split(' ')[0] + (x.count > 1 ? `(${x.count})` : '')).join(', ');
+        const hAstTxt = (ev.homeAssists || []).map((x) => x.name.split(' ')[0]).join(', ');
+        const aAstTxt = (ev.awayAssists || []).map((x) => x.name.split(' ')[0]).join(', ');
+        const hOgTxt = (ev.homeOG || []).map((x) => x.name.split(' ')[0]).join(', ');
+        const aOgTxt = (ev.awayOG || []).map((x) => x.name.split(' ')[0]).join(', ');
 
         const hasCellEv = hGoalTxt || aGoalTxt || hAstTxt || aAstTxt || hOgTxt || aOgTxt;
         if (hasCellEv) {
-          ctx.font = '600 8px Inter, Arial, sans-serif';
+          ctx.font = '600 9px Inter, Arial, sans-serif';
           // Row 1: Goals (atau OG jika tidak ada goal)
-          const r1Y = cy + 50;
+          const r1Y = cy + 54;
           if (hGoalTxt) {
-            drawSoccerBall(midCellX - 8, r1Y - 2.5, 5);
+            drawSoccerBall(midCellX - 9, r1Y - 3, 5.5);
             ctx.fillStyle = '#a7f3d0';
             ctx.textAlign = 'right';
-            ctx.fillText(hGoalTxt.slice(0, 14), midCellX - 16, r1Y);
+            ctx.fillText(hGoalTxt.slice(0, 20), midCellX - 18, r1Y);
           } else if (hOgTxt) {
-            drawEventIcon('og', midCellX - 8, r1Y - 2.5, 5);
+            drawEventIcon('og', midCellX - 9, r1Y - 3, 5.5);
             ctx.fillStyle = '#fda4af';
             ctx.textAlign = 'right';
-            ctx.fillText(`OG:${hOgTxt.slice(0, 11)}`, midCellX - 16, r1Y);
+            ctx.fillText(`OG:${hOgTxt.slice(0, 16)}`, midCellX - 18, r1Y);
           }
           if (aGoalTxt) {
-            drawSoccerBall(midCellX + 8, r1Y - 2.5, 5);
+            drawSoccerBall(midCellX + 9, r1Y - 3, 5.5);
             ctx.fillStyle = '#a7f3d0';
             ctx.textAlign = 'left';
-            ctx.fillText(aGoalTxt.slice(0, 14), midCellX + 16, r1Y);
+            ctx.fillText(aGoalTxt.slice(0, 20), midCellX + 18, r1Y);
           } else if (aOgTxt) {
-            drawEventIcon('og', midCellX + 8, r1Y - 2.5, 5);
+            drawEventIcon('og', midCellX + 9, r1Y - 3, 5.5);
             ctx.fillStyle = '#fda4af';
             ctx.textAlign = 'left';
-            ctx.fillText(`OG:${aOgTxt.slice(0, 11)}`, midCellX + 16, r1Y);
+            ctx.fillText(`OG:${aOgTxt.slice(0, 16)}`, midCellX + 18, r1Y);
           }
 
           // Row 2: Assists
-          const r2Y = cy + 64;
+          const r2Y = cy + 70;
           if (hAstTxt) {
-            drawAdidasBoot(midCellX - 8, r2Y - 2.5, 5);
+            drawAdidasBoot(midCellX - 9, r2Y - 3, 5.5);
             ctx.fillStyle = '#bae6fd';
             ctx.textAlign = 'right';
-            ctx.fillText(hAstTxt.slice(0, 14), midCellX - 16, r2Y);
+            ctx.fillText(hAstTxt.slice(0, 20), midCellX - 18, r2Y);
           }
           if (aAstTxt) {
-            drawAdidasBoot(midCellX + 8, r2Y - 2.5, 5);
+            drawAdidasBoot(midCellX + 9, r2Y - 3, 5.5);
             ctx.fillStyle = '#bae6fd';
             ctx.textAlign = 'left';
-            ctx.fillText(aAstTxt.slice(0, 14), midCellX + 16, r2Y);
+            ctx.fillText(aAstTxt.slice(0, 20), midCellX + 18, r2Y);
           }
         } else {
           ctx.textAlign = 'center';
           ctx.fillStyle = '#52525b';
-          ctx.font = '600 8px Inter, Arial, sans-serif';
-          ctx.fillText('-', midCellX, cy + 56);
+          ctx.font = '600 9px Inter, Arial, sans-serif';
+          ctx.fillText('-', midCellX, cy + 62);
         }
       });
     }
     cursorY += scoreBannerHeight;
   }
 
-  const effectiveCardHeight = store.infografisRatio === 'story' && cards.length === 1 ? totalHeight - cursorY - padding : cardHeight;
+  const finalSponsorMetrics = getSponsorBarMetrics(sponsors, totalWidth - padding * 2);
+  const finalSponsorSpace = finalSponsorMetrics.height > 0 ? finalSponsorMetrics.height + 22 : 0;
+  const effectiveCardHeight = isStorySingle
+    ? totalHeight - cursorY - padding - finalSponsorSpace
+    : cardHeight;
 
   for (let idx = 0; idx < cards.length; idx++) {
     const card = cards[idx];
-    const x = padding + idx * (cardWidth + gap);
-    const y = cursorY;
+    const rowIdx = Math.floor(idx / gridCols);
+    const colIdx = idx % gridCols;
+    const itemsInThisRow = Math.min(gridCols, cards.length - rowIdx * gridCols);
+    const rowContentW = itemsInThisRow * cardWidth + (itemsInThisRow - 1) * gap;
+    const rowStartX = (totalWidth - rowContentW) / 2;
+    const x = rowStartX + colIdx * (cardWidth + gap);
+    const y = cursorY + rowIdx * (effectiveCardHeight + gap);
 
     roundRect(x, y, cardWidth, effectiveCardHeight, 18);
     ctx.fillStyle = '#18181b';
@@ -834,6 +978,16 @@ async function renderPitchOrTotwCanvas() {
     }
   }
 
+  // Bar Official Sponsors di bagian bawah poster
+  if (sponsors.length > 0) {
+    const spY = cursorY + gridRows * effectiveCardHeight + (gridRows - 1) * gap + 22;
+    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+      x: padding,
+      y: spY,
+      width: totalWidth - padding * 2
+    });
+  }
+
   return {
     canvas,
     filename: `KPR_Statistic_${store.infografisTemplate.toUpperCase()}_${Date.now()}.png`,
@@ -853,10 +1007,14 @@ async function renderMotmPosterCanvas() {
 
   const player = getPlayerById(motm.playerId);
   const team = motm.side === 'home' ? ht : at;
-  const preloaded = await preloadImagesForCanvas([player.photo].filter(Boolean));
+  const sponsors = getActiveSponsors();
+  const preloaded = await preloadImagesForCanvas([player.photo, ...getSponsorLogoUrls()].filter(Boolean));
 
   const W = 1080;
-  const H = store.infografisRatio === 'story' ? 1920 : 1080;
+  const baseH = store.infografisRatio === 'story' ? 1920 : 1080;
+  const spMetrics = getSponsorBarMetrics(sponsors, W - 120);
+  const spExtra = spMetrics.height > 0 ? spMetrics.height + 36 : 0;
+  const H = baseH + spExtra;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -873,13 +1031,13 @@ async function renderMotmPosterCanvas() {
   ctx.fillStyle = '#facc15';
   ctx.font = '900 28px Inter, Arial, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('KUIN PARK RANGERS • MAN OF THE MATCH', W / 2, H * 0.11);
+  ctx.fillText('KUIN PARK RANGERS • MAN OF THE MATCH', W / 2, baseH * 0.11);
 
   ctx.fillStyle = '#a1a1aa';
   ctx.font = '700 22px Inter, Arial, sans-serif';
-  ctx.fillText(`${week.name} • Match #${matchIdx + 1}`, W / 2, H * 0.15);
+  ctx.fillText(`${week.name} • Match #${matchIdx + 1}`, W / 2, baseH * 0.15);
 
-  const cy = H * 0.43;
+  const cy = baseH * 0.43;
   const r = 155;
   ctx.beginPath();
   ctx.arc(W / 2, cy, r + 10, 0, Math.PI * 2);
@@ -935,7 +1093,7 @@ async function renderMotmPosterCanvas() {
   });
 
   // Score footer
-  const footY = H - 140;
+  const footY = baseH - 140;
   roundRect(120, footY, W - 240, 80, 22);
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.fill();
@@ -945,6 +1103,14 @@ async function renderMotmPosterCanvas() {
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 30px Inter, Arial, sans-serif';
   ctx.fillText(`${ht.name}   ${scores.homeScore}  :  ${scores.awayScore}   ${at.name}`, W / 2, footY + 50);
+
+  if (sponsors.length > 0) {
+    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+      x: 60,
+      y: baseH - 28,
+      width: W - 120
+    });
+  }
 
   return {
     canvas,
@@ -962,14 +1128,18 @@ async function renderMatchdayPosterCanvas() {
   const at = getTeamById(week, match.awayTeamId);
   const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match);
 
+  const sponsors = getActiveSponsors();
   const W = 1080;
-  const H = store.infografisRatio === 'story' ? 1920 : 1080;
+  const baseH = store.infografisRatio === 'story' ? 1920 : 1080;
+  const spMetrics = getSponsorBarMetrics(sponsors, W - 120);
+  const spExtra = spMetrics.height > 0 ? spMetrics.height + 36 : 0;
+  const H = baseH + spExtra;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
   const [preloaded, vectorIcons] = await Promise.all([
-    preloadImagesForCanvas([ht.logo, at.logo].filter(Boolean)),
+    preloadImagesForCanvas([ht.logo, at.logo, ...getSponsorLogoUrls()].filter(Boolean)),
     getVectorIconImages()
   ]);
   const { roundRect, loadImgSafe, drawEventIcon } = makeCanvasHelpers(ctx, preloaded, vectorIcons);
@@ -984,17 +1154,17 @@ async function renderMatchdayPosterCanvas() {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ec4899';
   ctx.font = '900 28px Inter, Arial, sans-serif';
-  ctx.fillText('FULL TIME RESULT', W / 2, H * 0.11);
+  ctx.fillText('FULL TIME RESULT', W / 2, baseH * 0.11);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 44px Inter, Arial, sans-serif';
-  ctx.fillText('KUIN PARK RANGERS', W / 2, H * 0.17);
+  ctx.fillText('KUIN PARK RANGERS', W / 2, baseH * 0.17);
 
   ctx.fillStyle = '#a1a1aa';
   ctx.font = '700 22px Inter, Arial, sans-serif';
-  ctx.fillText(`${week.name} • Match #${matchIdx + 1}`, W / 2, H * 0.21);
+  ctx.fillText(`${week.name} • Match #${matchIdx + 1}`, W / 2, baseH * 0.21);
 
-  const midY = H * 0.41;
+  const midY = baseH * 0.41;
   roundRect(W / 2 - 140, midY - 65, 280, 130, 28);
   ctx.fillStyle = '#09090b';
   ctx.fill();
@@ -1104,13 +1274,21 @@ async function renderMatchdayPosterCanvas() {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fbbf24';
     ctx.font = '900 26px Inter, Arial, sans-serif';
-    ctx.fillText(`★ MOTM: ${mp.name} (${formatRatingComma(motm.rating)})`, W / 2, H - 120);
+    ctx.fillText(`★ MOTM: ${mp.name} (${formatRatingComma(motm.rating)})`, W / 2, baseH - 120);
   }
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#71717a';
   ctx.font = '700 20px Inter, Arial, sans-serif';
-  ctx.fillText(`${week.venue || 'Kuin Mini Soccer Arena'} • ${week.date || ''}`, W / 2, H - 64);
+  ctx.fillText(`${week.venue || 'Kuin Mini Soccer Arena'} • ${week.date || ''}`, W / 2, baseH - 64);
+
+  if (sponsors.length > 0) {
+    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+      x: 60,
+      y: baseH - 32,
+      width: W - 120
+    });
+  }
 
   return {
     canvas,
@@ -1134,7 +1312,8 @@ async function renderStandingsPosterCanvas() {
     { title: 'MVP PEKAN', color: '#fbbf24', rec: mvp, val: mvp ? `${mvp.points} Poin` : '-' }
   ];
 
-  const urls = [];
+  const sponsors = getActiveSponsors();
+  const urls = [...getSponsorLogoUrls()];
   if (clubLogo) urls.push(clubLogo);
   standings.forEach((s) => { if (s.logo) urls.push(s.logo); });
   leaderDefs.forEach((l) => { if (l.rec && l.rec.player && l.rec.player.photo) urls.push(l.rec.player.photo); });
@@ -1142,7 +1321,17 @@ async function renderStandingsPosterCanvas() {
 
   const isStory = store.infografisRatio === 'story';
   const W = 1080;
-  const H = isStory ? 1920 : 1220;
+  const headY = isStory ? 110 : 72;
+  const tableY = headY + 140;
+  const rowH = 74;
+  const tableH = 58 + Math.max(1, standings.length) * rowH;
+  const leadStartY = tableY + tableH + (isStory ? 70 : 44);
+  const cardH = 245;
+  const gapY = 24;
+  const contentBottomY = leadStartY + 26 + cardH * 2 + gapY;
+  const spMetrics = getSponsorBarMetrics(sponsors, W - 160);
+  const spExtra = spMetrics.height > 0 ? spMetrics.height + 28 : 0;
+  const H = Math.max(isStory ? 1920 : 1220, contentBottomY + 28 + spExtra + 58);
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -1157,7 +1346,6 @@ async function renderStandingsPosterCanvas() {
   ctx.fillRect(0, 0, W, H);
 
   // Header with Official Club Logo
-  const headY = isStory ? 110 : 72;
   const logoR = 46;
   const logoCx = 80 + logoR;
   const logoCy = headY + 46;
@@ -1199,9 +1387,6 @@ async function renderStandingsPosterCanvas() {
   ctx.fillText(`${week.name} • ${week.venue || ''}`, 194, headY + 104);
 
   // Standings Table with Team Logos
-  const tableY = headY + 140;
-  const rowH = 74;
-  const tableH = 58 + Math.max(1, standings.length) * rowH;
   roundRect(80, tableY, W - 160, tableH, 24);
   ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.fill();
@@ -1271,16 +1456,13 @@ async function renderStandingsPosterCanvas() {
   }
 
   // 5 Leaders Grid (Row 1: 3 cards, Row 2: 2 centered cards) WITH Player Photos
-  const leadStartY = tableY + tableH + (isStory ? 70 : 44);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#a1a1aa';
   ctx.font = '800 18px Inter, Arial, sans-serif';
   ctx.fillText('AWARDS & LEADERS PEKAN INI', W / 2, leadStartY);
 
   const cardW = 290;
-  const cardH = 245;
   const gapX = 25;
-  const gapY = 24;
 
   const drawLeaderCard = async (l, bx, by) => {
     roundRect(bx, by, cardW, cardH, 24);
@@ -1346,10 +1528,18 @@ async function renderStandingsPosterCanvas() {
     await drawLeaderCard(leaderDefs[i], row2StartX + (i - 3) * (cardW + gapX), row2Y);
   }
 
+  if (sponsors.length > 0) {
+    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+      x: 80,
+      y: H - spMetrics.height - 68,
+      width: W - 160
+    });
+  }
+
   ctx.textAlign = 'center';
   ctx.fillStyle = '#71717a';
   ctx.font = '700 18px Inter, Arial, sans-serif';
-  ctx.fillText(`KUIN PARK RANGERS FC • ${week.venue || 'Kuin Mini Soccer Arena'} • ${week.date || ''}`, W / 2, H - 36);
+  ctx.fillText(`KUIN PARK RANGERS FC • ${week.venue || 'Kuin Mini Soccer Arena'} • ${week.date || ''}`, W / 2, H - 30);
 
   return {
     canvas,
@@ -1366,10 +1556,13 @@ export async function downloadPlayerCardPNG() {
 
   showToast('Membuat Kartu Pemain PNG...', 'info');
   const p = stats.player;
-  const preloaded = await preloadImagesForCanvas([p.photo].filter(Boolean));
+  const sponsors = getActiveSponsors();
+  const preloaded = await preloadImagesForCanvas([p.photo, ...getSponsorLogoUrls()].filter(Boolean));
 
   const W = 720;
-  const H = 980;
+  const spMetrics = getSponsorBarMetrics(sponsors, W - 96);
+  const spExtra = spMetrics.height > 0 ? spMetrics.height + 24 : 0;
+  const H = 980 + spExtra;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -1473,9 +1666,18 @@ export async function downloadPlayerCardPNG() {
     ctx.fillText(c.label, bx + cw / 2, by + 104);
   });
 
+  if (sponsors.length > 0) {
+    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+      x: 48,
+      y: startY + ch * 2 + 18 + 26,
+      width: W - 96
+    });
+  }
+
+  ctx.textAlign = 'center';
   ctx.fillStyle = '#71717a';
   ctx.font = '700 18px Inter, Arial, sans-serif';
-  ctx.fillText('KUIN PARK RANGERS FC • MATCH CENTER', W / 2, H - 56);
+  ctx.fillText('KUIN PARK RANGERS FC • MATCH CENTER', W / 2, H - 48);
 
   triggerDownloadCanvas(canvas, `KPR_PlayerCard_${p.name.replace(/\s+/g, '_')}.png`);
   showToast(`Kartu Profil ${p.name} berhasil diunduh (PNG)!`);
@@ -1521,9 +1723,10 @@ async function renderRecapPosterCanvas() {
   const topMotm = [...statsList].sort((a, b) => b.motmCount - a.motmCount)[0] || null;
 
   const clubLogo = store.appState.clubLogo || '';
+  const sponsors = getActiveSponsors();
   const visiblePlayers = statsList.slice(0, 18);
 
-  const urls = [];
+  const urls = [...getSponsorLogoUrls()];
   if (clubLogo) urls.push(clubLogo);
   standings.forEach((s) => { if (s.logo) urls.push(s.logo); });
   [topPoints, topScorer, topAssist, topMotm].forEach((x) => {
@@ -1543,8 +1746,10 @@ async function renderRecapPosterCanvas() {
   const standBoxH = 52 + Math.max(1, standings.length) * standRowH;
   const pRowH = 52;
   const playersBoxH = 56 + Math.max(1, visiblePlayers.length) * pRowH;
+  const spMetrics = getSponsorBarMetrics(sponsors, W - pad * 2);
+  const spExtra = spMetrics.height > 0 ? spMetrics.height + 24 : 0;
   const footerH = 60;
-  const H = pad + headerH + 22 + highlightsH + 24 + standBoxH + 24 + playersBoxH + footerH;
+  const H = pad + headerH + 22 + highlightsH + 24 + standBoxH + 24 + playersBoxH + spExtra + footerH;
 
   const canvas = document.createElement('canvas');
   canvas.width = W * 2;
@@ -1836,6 +2041,14 @@ async function renderRecapPosterCanvas() {
     ctx.fillText(String(rec.points), 1024, midY);
   }
 
+  if (sponsors.length > 0) {
+    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+      x: pad,
+      y: y + playersBoxH + 22,
+      width: W - pad * 2
+    });
+  }
+
   ctx.textAlign = 'center';
   ctx.fillStyle = '#71717a';
   ctx.font = '600 13px Inter, Arial, sans-serif';
@@ -1896,7 +2109,8 @@ async function renderFinancePosterCanvas() {
   const summary = calcWeekFinanceSummary(week);
   const clubBalance = calcTotalClubBalance();
   const clubLogo = store.appState.clubLogo || '';
-  const preloaded = await preloadImagesForCanvas(clubLogo ? [clubLogo] : []);
+  const sponsors = getActiveSponsors();
+  const preloaded = await preloadImagesForCanvas([clubLogo, ...getSponsorLogoUrls()].filter(Boolean));
 
   const incomeRows = [
     { label: `Iuran Pemain (${summary.paidCount} lunas/gratis)`, amount: summary.totalCollected },
@@ -1926,8 +2140,10 @@ async function renderFinancePosterCanvas() {
   const payRowH = 48;
   const payRowsCount = Math.max(1, Math.ceil(summary.rows.length / payCols));
   const payBoxH = 54 + payRowsCount * payRowH + 16;
+  const spMetrics = getSponsorBarMetrics(sponsors, W - pad * 2);
+  const spExtra = spMetrics.height > 0 ? spMetrics.height + 24 : 0;
   const footerH = 58;
-  const H = pad + headerH + 20 + kpiH + 22 + cashFlowBoxH + 22 + payBoxH + footerH;
+  const H = pad + headerH + 20 + kpiH + 22 + cashFlowBoxH + 22 + payBoxH + spExtra + footerH;
 
   const canvas = document.createElement('canvas');
   canvas.width = W * 2;
@@ -2140,6 +2356,14 @@ async function renderFinancePosterCanvas() {
     ctx.font = '900 10px Inter, Arial, sans-serif';
     ctx.fillText(badgeLabel, cx + cellW - 44, cy + 23.5);
   });
+
+  if (sponsors.length > 0) {
+    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+      x: pad,
+      y: y + payBoxH + 22,
+      width: W - pad * 2
+    });
+  }
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#71717a';
