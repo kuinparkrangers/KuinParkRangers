@@ -77,6 +77,8 @@ import {
 } from './tabs/match.js';
 import {
   renderInfografisTab,
+  toggleStatisticMenu,
+  closeStatisticMenu,
   setInfografisMode,
   setInfografisTemplate,
   setInfografisRatio,
@@ -153,6 +155,10 @@ import {
   openConfirmModal,
   showToast
 } from './utils.js';
+import {
+  initCustomSelects,
+  syncAllCustomSelects
+} from './customSelect.js';
 
 // =========================================================
 // WEEK SELECTOR & TAB NAVIGATION
@@ -237,6 +243,9 @@ function switchTab(tabName) {
   if (tabName === 'recap') renderRecapTab();
   if (tabName === 'finance') renderFinanceTab();
   else if (!financeAllowed) renderFinanceTab();
+
+  closeStatisticMenu();
+  syncAllCustomSelects();
 }
 
 function openNewWeekModal() {
@@ -497,6 +506,8 @@ Object.assign(window, {
   handleSaveRatingWeights,
   resetDefaultRatingWeights,
   // Infografis & PNG Export
+  toggleStatisticMenu,
+  closeStatisticMenu,
   setInfografisMode,
   setInfografisTemplate,
   setInfografisRatio,
@@ -562,7 +573,10 @@ Object.assign(window, {
   exportBackupJSON,
   importBackupJSON,
   confirmResetAllData,
-  openModal,
+  openModal: (id) => {
+    openModal(id);
+    syncAllCustomSelects();
+  },
   closeModal,
   triggerPWAInstall
 });
@@ -572,6 +586,7 @@ async function initApp() {
   const statusEl = document.getElementById('kpr-splash-status');
 
   initPWA();
+  initCustomSelects();
   initCurrentRole();
   initEnvironmentAndBackendUrl();
 

@@ -175,6 +175,7 @@ export function openModal(id) {
   if (!el) return;
   el.classList.remove('hidden');
   el.classList.add('flex');
+  document.dispatchEvent(new CustomEvent('kpr:sync-selects'));
 }
 
 export function closeModal(id) {

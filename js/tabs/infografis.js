@@ -52,6 +52,46 @@ function formatEventListText(items) {
   return (items || []).map((x) => `${x.name}${x.count > 1 ? ` (${x.count})` : ''}`).join(', ');
 }
 
+const TEMPLATE_META = {
+  pitch: { label: 'Formasi Per Tim', icon: 'fa-solid fa-shirt text-pink-400 text-xs' },
+  totw: { label: 'Team of The Week', icon: 'fa-solid fa-star text-emerald-400 text-xs' },
+  motm: { label: 'MOTM Spotlight', icon: 'fa-solid fa-crown text-amber-400 text-xs' },
+  matchday: { label: 'Full-Time Card', icon: 'fa-solid fa-futbol text-sky-400 text-xs' },
+  standings: { label: 'Klasemen & Leaders', icon: 'fa-solid fa-ranking-star text-violet-400 text-xs' }
+};
+
+export function toggleStatisticMenu() {
+  const menu = document.getElementById('stat-hamburger-menu');
+  const backdrop = document.getElementById('stat-hamburger-backdrop');
+  const btn = document.getElementById('stat-menu-toggle-btn');
+  const burgerIcon = document.getElementById('stat-menu-burger-icon');
+  const chevron = document.getElementById('stat-menu-chevron');
+  if (!menu) return;
+  const isOpen = !menu.classList.contains('hidden');
+  if (isOpen) {
+    closeStatisticMenu();
+  } else {
+    menu.classList.remove('hidden');
+    if (backdrop) backdrop.classList.remove('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    if (burgerIcon) burgerIcon.className = 'fa-solid fa-xmark';
+    if (chevron) chevron.style.transform = 'rotate(180deg)';
+  }
+}
+
+export function closeStatisticMenu() {
+  const menu = document.getElementById('stat-hamburger-menu');
+  const backdrop = document.getElementById('stat-hamburger-backdrop');
+  const btn = document.getElementById('stat-menu-toggle-btn');
+  const burgerIcon = document.getElementById('stat-menu-burger-icon');
+  const chevron = document.getElementById('stat-menu-chevron');
+  if (menu) menu.classList.add('hidden');
+  if (backdrop) backdrop.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  if (burgerIcon) burgerIcon.className = 'fa-solid fa-bars';
+  if (chevron) chevron.style.transform = '';
+}
+
 export function setInfografisMode(mode) {
   store.infografisMode = mode;
   renderInfografisTab();
@@ -59,6 +99,7 @@ export function setInfografisMode(mode) {
 
 export function setInfografisTemplate(template) {
   store.infografisTemplate = template;
+  closeStatisticMenu();
   renderInfografisTab();
 }
 
@@ -88,19 +129,29 @@ export function renderInfografisTab() {
   document.getElementById('legend-boot-slot').innerHTML = getAdidasBootSVG(14);
   document.getElementById('legend-glove-slot').innerHTML = getKeeperGloveSVG(13);
 
-  // Highlight active template button (soft modern pills)
+  // Update active template label/icon on Hamburger Menu & highlight active item
+  const meta = TEMPLATE_META[store.infografisTemplate] || TEMPLATE_META.pitch;
+  const activeLbl = document.getElementById('stat-active-template-label');
+  const activeIco = document.getElementById('stat-active-template-icon');
+  if (activeLbl) activeLbl.textContent = meta.label;
+  if (activeIco) activeIco.className = meta.icon;
+
   document.querySelectorAll('.info-template-btn').forEach((btn) => {
     const t = btn.getAttribute('data-template');
+    const check = btn.querySelector('.info-template-check');
     if (t === store.infografisTemplate) {
-      btn.className = 'info-template-btn px-3.5 py-2 rounded-xl text-xs font-extrabold transition bg-pink-500/20 text-pink-200 border border-pink-400/40 shadow-sm flex items-center gap-1.5 whitespace-nowrap';
+      btn.className = 'info-template-btn w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 transition bg-pink-500/15 border border-pink-400/40 shadow-sm';
+      if (check) check.classList.remove('hidden');
     } else {
-      btn.className = 'info-template-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition bg-zinc-900/70 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 border border-white/[0.07] flex items-center gap-1.5 whitespace-nowrap';
+      btn.className = 'info-template-btn w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 transition bg-transparent hover:bg-white/[0.06] border border-transparent';
+      if (check) check.classList.add('hidden');
     }
   });
 
   // Ratio selector
   const ratioSel = document.getElementById('info-ratio-select');
   if (ratioSel) ratioSel.value = store.infografisRatio;
+  document.dispatchEvent(new CustomEvent('kpr:sync-selects'));
 
   const btnMatch = document.getElementById('info-mode-match-btn');
   const btnWeek = document.getElementById('info-mode-week-btn');

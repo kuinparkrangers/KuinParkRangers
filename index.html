@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.21" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.22" />
 
   <script>
     tailwind.config = {
@@ -364,23 +364,89 @@
           </div>
         </div>
 
-        <!-- Template Switcher Bar -->
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          <button type="button" onclick="setInfografisTemplate('pitch')" data-template="pitch" class="info-template-btn">
-            <i class="fa-solid fa-shirt"></i><span>Formasi Per Tim</span>
-          </button>
-          <button type="button" onclick="setInfografisTemplate('totw')" data-template="totw" class="info-template-btn">
-            <i class="fa-solid fa-star"></i><span>Team of The Week</span>
-          </button>
-          <button type="button" onclick="setInfografisTemplate('motm')" data-template="motm" class="info-template-btn">
-            <i class="fa-solid fa-crown"></i><span>MOTM Spotlight</span>
-          </button>
-          <button type="button" onclick="setInfografisTemplate('matchday')" data-template="matchday" class="info-template-btn">
-            <i class="fa-solid fa-futbol"></i><span>Full-Time Card</span>
-          </button>
-          <button type="button" onclick="setInfografisTemplate('standings')" data-template="standings" class="info-template-btn">
-            <i class="fa-solid fa-ranking-star"></i><span>Klasemen &amp; Leaders</span>
-          </button>
+        <!-- Hamburger Menu Template Statistic -->
+        <div class="relative pt-1">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <button type="button" id="stat-menu-toggle-btn" onclick="toggleStatisticMenu()" aria-expanded="false" class="inline-flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-pink-500/35 hover:border-pink-400/60 transition shadow-sm group">
+              <span class="w-8 h-8 rounded-xl bg-pink-500/15 border border-pink-500/30 text-pink-300 flex items-center justify-center text-sm shrink-0 group-hover:bg-pink-500/25 transition">
+                <i id="stat-menu-burger-icon" class="fa-solid fa-bars"></i>
+              </span>
+              <span class="text-left leading-tight">
+                <span class="block text-[9.5px] font-bold uppercase tracking-wider text-zinc-400">Menu Statistic</span>
+                <span class="flex items-center gap-1.5 text-xs sm:text-sm font-black text-white mt-0.5">
+                  <i id="stat-active-template-icon" class="fa-solid fa-shirt text-pink-400 text-xs"></i>
+                  <span id="stat-active-template-label">Formasi Per Tim</span>
+                </span>
+              </span>
+              <i id="stat-menu-chevron" class="fa-solid fa-chevron-down text-[11px] text-zinc-400 ml-1 transition-transform duration-200"></i>
+            </button>
+
+            <span class="text-[11px] text-zinc-400 hidden md:inline">
+              Ketuk menu <strong class="text-zinc-200">☰</strong> untuk memilih jenis poster &amp; statistik
+            </span>
+          </div>
+
+          <!-- Backdrop Hamburger Menu -->
+          <div id="stat-hamburger-backdrop" onclick="closeStatisticMenu()" class="hidden fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px] sm:bg-black/15 sm:backdrop-blur-none"></div>
+
+          <!-- Dropdown / Drawer Panel Hamburger Menu -->
+          <div id="stat-hamburger-menu" class="hidden fixed sm:absolute left-3 right-3 bottom-20 sm:bottom-auto sm:left-0 sm:right-auto sm:top-full sm:mt-2 z-50 sm:w-80 rounded-2xl bg-[#14141b]/98 backdrop-blur-xl border border-white/15 shadow-2xl shadow-black/80 overflow-hidden">
+            <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+              <span class="text-[11px] font-black uppercase tracking-wider text-pink-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-layer-group"></i>
+                <span>Pilih Tampilan Statistic</span>
+              </span>
+              <button type="button" onclick="closeStatisticMenu()" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center text-xs transition" aria-label="Tutup Menu Statistic">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <div class="p-2 space-y-1">
+              <button type="button" onclick="setInfografisTemplate('pitch')" data-template="pitch" class="info-template-btn w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 transition">
+                <span class="w-9 h-9 rounded-xl bg-pink-500/15 border border-pink-500/30 text-pink-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-shirt"></i></span>
+                <span class="flex-1 min-w-0">
+                  <span class="block text-xs font-extrabold text-white">Formasi Per Tim</span>
+                  <span class="block text-[10.5px] text-zinc-400 truncate">Papan formasi &amp; rating per tim</span>
+                </span>
+                <i class="info-template-check fa-solid fa-circle-check text-pink-400 text-sm hidden"></i>
+              </button>
+
+              <button type="button" onclick="setInfografisTemplate('totw')" data-template="totw" class="info-template-btn w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 transition">
+                <span class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-star"></i></span>
+                <span class="flex-1 min-w-0">
+                  <span class="block text-xs font-extrabold text-white">Team of The Week</span>
+                  <span class="block text-[10.5px] text-zinc-400 truncate">Skuad Best 7 terbaik pekan ini</span>
+                </span>
+                <i class="info-template-check fa-solid fa-circle-check text-pink-400 text-sm hidden"></i>
+              </button>
+
+              <button type="button" onclick="setInfografisTemplate('motm')" data-template="motm" class="info-template-btn w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 transition">
+                <span class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-crown"></i></span>
+                <span class="flex-1 min-w-0">
+                  <span class="block text-xs font-extrabold text-white">MOTM Spotlight</span>
+                  <span class="block text-[10.5px] text-zinc-400 truncate">Poster khusus Man of The Match</span>
+                </span>
+                <i class="info-template-check fa-solid fa-circle-check text-pink-400 text-sm hidden"></i>
+              </button>
+
+              <button type="button" onclick="setInfografisTemplate('matchday')" data-template="matchday" class="info-template-btn w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 transition">
+                <span class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-futbol"></i></span>
+                <span class="flex-1 min-w-0">
+                  <span class="block text-xs font-extrabold text-white">Full-Time Card</span>
+                  <span class="block text-[10.5px] text-zinc-400 truncate">Skor akhir, gol, assist &amp; OG</span>
+                </span>
+                <i class="info-template-check fa-solid fa-circle-check text-pink-400 text-sm hidden"></i>
+              </button>
+
+              <button type="button" onclick="setInfografisTemplate('standings')" data-template="standings" class="info-template-btn w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-3 transition">
+                <span class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/30 text-violet-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-ranking-star"></i></span>
+                <span class="flex-1 min-w-0">
+                  <span class="block text-xs font-extrabold text-white">Klasemen &amp; Leaders</span>
+                  <span class="block text-[10.5px] text-zinc-400 truncate">Klasemen tim &amp; 5 leader terbaik</span>
+                </span>
+                <i class="info-template-check fa-solid fa-circle-check text-pink-400 text-sm hidden"></i>
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- Secondary Controls (Clean Soft Dropdown Bar) -->
@@ -1520,6 +1586,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.21"></script>
+  <script type="module" src="./js/main.js?v=2.22"></script>
 </body>
 </html>
