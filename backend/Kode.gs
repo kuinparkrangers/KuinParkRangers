@@ -100,6 +100,7 @@ function writeRawStateToSheet_(stateObj) {
   // Jangan pernah menyimpan PIN ke Google Sheets publik
   var cleanState = JSON.parse(JSON.stringify(stateObj));
   delete cleanState.rolePins;
+  delete cleanState.accessHashes;
 
   var jsonStr = JSON.stringify(cleanState);
   var chunkSize = 45000;

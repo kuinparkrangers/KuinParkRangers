@@ -261,6 +261,7 @@ export function createSeedData() {
     clubLogo: '',
     waGroupUrl: '',
     rolePins: { ...DEFAULT_ROLE_PINS },
+    accessHashes: { super_admin: '', admin: '' },
     ratingWeights: { ...DEFAULT_RATING_WEIGHTS },
     activeWeekId: 'w2',
     activeMatchId: 'w2_m1',
@@ -321,6 +322,13 @@ export function normalizeState(rawState) {
     ...(rawState || {}),
     waGroupUrl: (rawState && rawState.waGroupUrl) || '',
     rolePins: { ...DEFAULT_ROLE_PINS, ...((rawState && rawState.rolePins) || {}) },
+    accessHashes:
+      rawState && rawState.accessHashes && typeof rawState.accessHashes === 'object'
+        ? {
+            super_admin: String(rawState.accessHashes.super_admin || ''),
+            admin: String(rawState.accessHashes.admin || '')
+          }
+        : { super_admin: '', admin: '' },
     ratingWeights: mergedWeights,
     clubTransactions: Array.isArray(rawState && rawState.clubTransactions) ? rawState.clubTransactions : []
   };

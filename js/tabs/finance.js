@@ -306,30 +306,59 @@ export function renderFinanceTab() {
   }
 }
 
+function applyNewFeeToWeekPlayers(week, newFee) {
+  if (!week.finance) {
+    week.finance = {
+      feePerPlayer: newFee,
+      fieldCost: 0,
+      otherIncome: 0,
+      otherIncomes: [],
+      otherExpense: 0,
+      otherExpenses: [],
+      note: '',
+      payments: {}
+    };
+  }
+  week.finance.feePerPlayer = newFee;
+  if (!week.finance.payments || typeof week.finance.payments !== 'object') {
+    week.finance.payments = {};
+  }
+  // Perbarui nominal SEMUA pemain non-gratis (baik status BELUM maupun LUNAS) agar langsung ikut tarif baru
+  Object.keys(week.finance.payments).forEach((pid) => {
+    const rec = week.finance.payments[pid];
+    if (!rec) return;
+    if (rec.status === 'GRATIS') {
+      rec.amount = 0;
+    } else {
+      rec.amount = newFee;
+    }
+  });
+}
+
+export function handleQuickUpdateFee(rawVal) {
+  if (!canAccessFinance()) return;
+  const week = getActiveWeek();
+  if (!week) return;
+  const newFee = Math.max(0, parseInt(rawVal, 10) || 0);
+  applyNewFeeToWeekPlayers(week, newFee);
+  saveState();
+  renderFinanceTab();
+}
+
 export function handleSaveWeekFinanceSettings(e) {
   e.preventDefault();
   if (!canAccessFinance()) return;
   const week = getActiveWeek();
   if (!week) return;
-  if (!week.finance) {
-    week.finance = { feePerPlayer: DEFAULT_WEEKLY_FEE, fieldCost: 0, otherExpense: 0, otherExpenses: [], note: '', payments: {} };
-  }
 
   const newFee = Math.max(0, parseInt(document.getElementById('finance-fee-input').value, 10) || 0);
-  week.finance.feePerPlayer = newFee;
+  applyNewFeeToWeekPlayers(week, newFee);
   week.finance.fieldCost = Math.max(0, parseInt(document.getElementById('finance-field-cost-input').value, 10) || 0);
   week.finance.note = document.getElementById('finance-note-input').value.trim();
 
-  // Perbarui nominal pemain yang statusnya masih BELUM agar ikut tarif baru
-  Object.keys(week.finance.payments || {}).forEach((pid) => {
-    if (week.finance.payments[pid].status === 'BELUM') {
-      week.finance.payments[pid].amount = newFee;
-    }
-  });
-
   saveState();
   renderFinanceTab();
-  showToast('Pengaturan tarif & biaya lapangan pekan berhasil disimpan!');
+  showToast(`Tarif iuran (${formatRupiah(newFee)}) & biaya pekan disimpan — nominal pemain otomatis diperbarui!`);
 }
 
 export function handleAddOtherIncome(e) {

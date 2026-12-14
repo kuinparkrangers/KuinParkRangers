@@ -12,6 +12,83 @@ import {
 } from './backend.js';
 import { escapeHtml, openModal, closeModal, showToast } from './utils.js';
 
+// Pure-JS SHA-256 (identik di semua browser/HTTP/HTTPS) untuk menyimpan hash sandi aman di Cloud Sheets V1
+function sha256Hex(ascii) {
+  const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+  const maxWord = Math.pow(2, 32);
+  let result = '';
+  const words = [];
+  const bytes = unescape(encodeURIComponent(ascii));
+  const bitLength = bytes.length * 8;
+  const hash = [];
+  const k = [];
+  let primeCounter = 0;
+  const isComposite = {};
+  for (let candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+      k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  const padded = bytes + '\x80' + '\x00'.repeat((55 - (bytes.length % 64) + 64) % 64);
+  for (let i = 0; i < padded.length; i++) {
+    words[i >> 2] = (words[i >> 2] || 0) | (padded.charCodeAt(i) << (((3 - i) % 4) * 8));
+  }
+  words[words.length] = (bitLength / maxWord) | 0;
+  words[words.length] = bitLength | 0;
+
+  for (let j = 0; j < words.length; ) {
+    const w = words.slice(j, (j += 16));
+    const oldHash = hash.slice(0, 8);
+    for (let i = 0; i < 64; i++) {
+      const w15 = w[i - 15];
+      const w2 = w[i - 2];
+      const a = hash[0];
+      const e = hash[4];
+      const temp1 =
+        hash[7] +
+        (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+        ((e & hash[5]) ^ (~e & hash[6])) +
+        k[i] +
+        (w[i] =
+          i < 16
+            ? w[i]
+            : (w[i - 16] +
+                (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                w[i - 7] +
+                (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+              0);
+      const temp2 =
+        (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+        ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash.unshift((temp1 + temp2) | 0);
+      hash[4] = (hash[4] + temp1) | 0;
+      hash.length = 8;
+    }
+    for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+  for (let i = 0; i < 8; i++) {
+    for (let j = 3; j + 1; j--) {
+      const b = (hash[i] >> (j * 8)) & 255;
+      result += (b < 16 ? '0' : '') + b.toString(16);
+    }
+  }
+  return result;
+}
+
+export function hashRolePin(role, pin) {
+  return 'sha256:' + sha256Hex(`kpr_pin_v2:${String(role)}:${String(pin || '').trim()}`);
+}
+
+function getActiveAccessHashes() {
+  const h = (store.appState && store.appState.accessHashes) || {};
+  return {
+    super_admin: String(h.super_admin || ''),
+    admin: String(h.admin || '')
+  };
+}
+
 export function initCurrentRole() {
   store.currentRole = 'viewer';
   store.authToken = '';
@@ -144,6 +221,7 @@ export function applyRolePermissionsUI() {
 
 function refreshSuperAdminPinSettingsUI() {
   const pins = (store.appState && store.appState.rolePins) || DEFAULT_ROLE_PINS;
+  const hashes = getActiveAccessHashes();
   const saPin = String(pins.super_admin || DEFAULT_ROLE_PINS.super_admin);
   const adPin = String(pins.admin || DEFAULT_ROLE_PINS.admin);
 
@@ -155,6 +233,8 @@ function refreshSuperAdminPinSettingsUI() {
   const adInput = document.getElementById('cfg-pin-admin');
 
   const isServerV2 = store.serverAuthSupported && !isStagingMode();
+  const isCloudHashMode = !isStagingMode() && !isServerV2;
+  const hasAnyCloudHash = Boolean(hashes.super_admin || hashes.admin);
 
   if (authModeBadge) {
     if (isStagingMode()) {
@@ -162,31 +242,36 @@ function refreshSuperAdminPinSettingsUI() {
     } else if (store.serverAuthSupported) {
       authModeBadge.innerHTML = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"><i class="fa-solid fa-lock mr-1"></i>Verifikasi Sandi Server V2 Aktif</span>`;
     } else {
-      authModeBadge.innerHTML = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Mode Kompatibilitas (Upgrade Kode.gs untuk Server Auth)</span>`;
+      authModeBadge.innerHTML = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"><i class="fa-solid fa-shield-halved mr-1"></i>Cloud Sync Aktif (Sandi Terenkripsi SHA-256)</span>`;
     }
   }
 
   if (isSuperAdmin()) {
     if (pinSettingsBox) pinSettingsBox.classList.remove('hidden');
+    const hidePlainInputs = isServerV2 || (isCloudHashMode && hasAnyCloudHash);
     if (saInput) {
-      saInput.value = isServerV2 ? '' : saPin;
-      saInput.placeholder = isServerV2 ? 'Sandi baru (kosongkan jika tetap)' : saPin;
+      saInput.value = hidePlainInputs ? '' : saPin;
+      saInput.placeholder = hidePlainInputs ? 'Sandi baru (kosongkan jika tetap)' : saPin;
     }
     if (adInput) {
-      adInput.value = isServerV2 ? '' : adPin;
-      adInput.placeholder = isServerV2 ? 'Sandi baru (kosongkan jika tetap)' : adPin;
+      adInput.value = hidePlainInputs ? '' : adPin;
+      adInput.placeholder = hidePlainInputs ? 'Sandi baru (kosongkan jika tetap)' : adPin;
     }
 
     if (pinDisplayEl) {
       if (isServerV2) {
-        pinDisplayEl.innerHTML = `<span class="text-emerald-300 font-bold"><i class="fa-solid fa-shield-halved mr-1"></i>Sandi tersimpan aman di Script Properties server (tidak terekspos ke browser). Isi salah satu atau kedua kolom di bawah untuk mengganti sandi.</span>`;
+        pinDisplayEl.innerHTML = `<span class="text-emerald-300 font-bold"><i class="fa-solid fa-shield-halved mr-1"></i>Sandi tersimpan aman di Script Properties server. Isi salah satu atau kedua kolom di bawah untuk mengganti sandi.</span>`;
+      } else if (isCloudHashMode && hasAnyCloudHash) {
+        const saLabel = hashes.super_admin ? '<strong class="text-amber-300 font-black">Kustom (Terenkripsi)</strong>' : `<strong class="text-zinc-300 font-black">Default (${escapeHtml(saPin)})</strong>`;
+        const adLabel = hashes.admin ? '<strong class="text-emerald-300 font-black">Kustom (Terenkripsi)</strong>' : `<strong class="text-zinc-300 font-black">Default (${escapeHtml(adPin)})</strong>`;
+        pinDisplayEl.innerHTML = `<span>Super Admin: ${saLabel}</span><span>Admin: ${adLabel}</span>`;
       } else {
         pinDisplayEl.innerHTML = `<span>Super Admin: <strong class="text-amber-300 font-black">${escapeHtml(saPin)}</strong></span><span>Admin: <strong class="text-emerald-300 font-black">${escapeHtml(adPin)}</strong></span>`;
       }
     }
     if (pinHintEl) {
-      pinHintEl.textContent = isServerV2
-        ? 'Masukkan sandi baru di bagian Pengaturan Sandi di bawah untuk mengubah sandi di server.'
+      pinHintEl.textContent = hidePlainInputs
+        ? 'Masukkan sandi baru pada kolom di bawah untuk mengganti sandi Super Admin / Admin.'
         : `Sandi Aktif — Super Admin: ${saPin} • Admin: ${adPin}`;
     }
   } else {
@@ -272,11 +357,20 @@ export async function handleConfirmRoleSwitch(e) {
         }
         store.authToken = serverCheck.authToken || '';
       } else {
-        const pins = (store.appState && store.appState.rolePins) || DEFAULT_ROLE_PINS;
-        const expectedPin = String(pins[targetRole] || DEFAULT_ROLE_PINS[targetRole]);
-        if (enteredPin !== expectedPin) {
-          showToast('Sandi / PIN akses salah! Silakan periksa kembali.', 'error');
-          return;
+        const hashes = getActiveAccessHashes();
+        const expectedHash = hashes[targetRole];
+        if (expectedHash) {
+          if (hashRolePin(targetRole, enteredPin) !== expectedHash) {
+            showToast('Sandi / PIN akses salah! Silakan periksa kembali.', 'error');
+            return;
+          }
+        } else {
+          const pins = (store.appState && store.appState.rolePins) || DEFAULT_ROLE_PINS;
+          const expectedPin = String(pins[targetRole] || DEFAULT_ROLE_PINS[targetRole]);
+          if (enteredPin !== expectedPin) {
+            showToast('Sandi / PIN akses salah! Silakan periksa kembali.', 'error');
+            return;
+          }
         }
         store.authToken = '';
       }
@@ -348,21 +442,32 @@ export async function saveCustomRolePins(e) {
       super_admin: String(currentPins.super_admin || DEFAULT_ROLE_PINS.super_admin),
       admin: String(currentPins.admin || DEFAULT_ROLE_PINS.admin)
     };
+    const prevHashes = getActiveAccessHashes();
+
     const nextPins = {
       super_admin: rawSaPin || prevPins.super_admin,
       admin: rawAdPin || prevPins.admin
     };
+    const nextHashes = {
+      super_admin: rawSaPin ? hashRolePin('super_admin', rawSaPin) : prevHashes.super_admin,
+      admin: rawAdPin ? hashRolePin('admin', rawAdPin) : prevHashes.admin
+    };
 
     store.appState.rolePins = nextPins;
+    store.appState.accessHashes = nextHashes;
     const savedOk = await pushToBackendServer(false);
     if (!savedOk) {
       store.appState.rolePins = prevPins;
+      store.appState.accessHashes = prevHashes;
       showToast('Gagal menyimpan perubahan sandi ke backend. Periksa koneksi lalu coba lagi.', 'error');
       return;
     }
 
     refreshSuperAdminPinSettingsUI();
-    showToast('Sandi Super Admin & Admin berhasil diperbarui dan langsung aktif!');
+    const changed = [];
+    if (rawSaPin) changed.push('Super Admin');
+    if (rawAdPin) changed.push('Admin');
+    showToast(`Sandi ${changed.join(' & ')} berhasil diperbarui dan tersimpan permanen!`);
   } finally {
     if (saveBtn) {
       saveBtn.disabled = false;

@@ -126,6 +126,7 @@ import {
 import { renderRecapTab } from './tabs/recap.js';
 import {
   renderFinanceTab,
+  handleQuickUpdateFee,
   handleSaveWeekFinanceSettings,
   handleAddOtherIncome,
   deleteOtherIncome,
@@ -508,6 +509,7 @@ Object.assign(window, {
   openPlayerProfileModal,
   // Recap & Finance
   renderRecapTab,
+  handleQuickUpdateFee,
   handleSaveWeekFinanceSettings,
   handleAddOtherIncome,
   deleteOtherIncome,
