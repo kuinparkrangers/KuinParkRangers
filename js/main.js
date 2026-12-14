@@ -83,6 +83,7 @@ import {
   openWeekMatchStatistic
 } from './tabs/infografis.js';
 import {
+  previewStatisticPNG,
   downloadInfografisPNG,
   shareStatisticToWhatsAppGroup,
   openWaGroupConfigModal,
@@ -92,7 +93,7 @@ import {
   shareRecapImageToWA,
   downloadFinancePNG,
   shareFinanceImageToWA
-} from './canvasExport.js';
+} from './canvasExport.js?v=2.14';
 import {
   renderTransferTab,
   setPlayerAttendance,
@@ -470,6 +471,7 @@ Object.assign(window, {
   handleInfografisMatchChange,
   openWeekMatchStatistic,
   renderInfografisTab,
+  previewStatisticPNG,
   downloadInfografisPNG,
   shareStatisticToWhatsAppGroup,
   openWaGroupConfigModal,

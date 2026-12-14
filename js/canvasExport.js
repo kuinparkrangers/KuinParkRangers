@@ -361,6 +361,34 @@ async function shareCanvasPosterToWhatsApp(canvas, filename, caption) {
   );
 }
 
+export async function previewStatisticPNG() {
+  const btn = document.getElementById('btn-preview-statistic-png');
+  const orig = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Memuat...</span>`;
+  }
+  try {
+    const result = await renderCurrentStatisticPoster();
+    if (!result || !result.canvas) return;
+    const imgEl = document.getElementById('png-preview-modal-img');
+    const metaEl = document.getElementById('png-preview-modal-meta');
+    if (imgEl) imgEl.src = result.canvas.toDataURL('image/png', 1.0);
+    if (metaEl) {
+      const w = result.canvas.width;
+      const h = result.canvas.height;
+      const orient = h >= w ? 'POTRAIT' : 'LANDSCAPE';
+      metaEl.textContent = `${orient} • ${w} × ${h} px`;
+    }
+    openModal('modal-png-preview');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+}
+
 export async function shareStatisticToWhatsAppGroup() {
   const waBtn = document.getElementById('btn-share-statistic-wa');
   const originalHtml = waBtn ? waBtn.innerHTML : '';
@@ -551,8 +579,8 @@ async function renderPitchOrTotwCanvas() {
   const cardWidth = 540;
   const gap = 28;
   const padding = 32;
-  const headerHeight = 84;
-  const cardHeight = 680;
+  const headerHeight = 96;
+  const cardHeight = 650;
 
   // Potrait 2 kolom per baris (mis. 4 tim = 2x2 baris potrait, bukan 4 kolom melebar)
   const gridCols = Math.min(2, cards.length);
@@ -561,8 +589,8 @@ async function renderPitchOrTotwCanvas() {
   let totalWidth = padding * 2 + gridCols * cardWidth + (gridCols - 1) * gap;
   let scoreBannerBoxHeight = 0;
   let scoreBannerHeight = 0;
-  const weekGridCols = gridCols >= 2 ? 3 : 2;
-  const weekCellH = 82;
+  const weekGridCols = 2;
+  const weekCellH = 78;
   const weekCellGap = 10;
 
   const buildCanvasMatchRows = (ev, side) => {
@@ -618,21 +646,74 @@ async function renderPitchOrTotwCanvas() {
   const { roundRect, loadImgSafe, drawSoccerBall, drawAdidasBoot, drawGlove, drawEventIcon, wrapTextLines } =
     makeCanvasHelpers(ctx, preloadedMap, vectorIcons);
 
-  ctx.fillStyle = '#09090b';
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, totalHeight);
+  bgGrad.addColorStop(0, '#14111a');
+  bgGrad.addColorStop(0.25, '#0b0b0f');
+  bgGrad.addColorStop(1, '#09090b');
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, totalWidth, totalHeight);
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 22px Inter, Arial, sans-serif';
+  // Header dengan Logo Club KPR + Judul + Badge Orientasi
+  const clubLogoImg = store.appState.clubLogo ? await loadImgSafe(store.appState.clubLogo, null) : null;
+  const logoSz = 58;
+  const logoY = padding + 10;
+  if (clubLogoImg) {
+    ctx.save();
+    roundRect(padding, logoY, logoSz, logoSz, 14);
+    ctx.clip();
+    ctx.drawImage(clubLogoImg, padding, logoY, logoSz, logoSz);
+    ctx.restore();
+    roundRect(padding, logoY, logoSz, logoSz, 14);
+    ctx.strokeStyle = 'rgba(236,72,153,0.65)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  } else {
+    roundRect(padding, logoY, logoSz, logoSz, 14);
+    ctx.fillStyle = '#18181f';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(236,72,153,0.65)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f472b6';
+    ctx.font = '900 18px Inter, Arial, sans-serif';
+    ctx.fillText('KPR', padding + logoSz / 2, logoY + 35);
+  }
+
+  const titleX = padding + logoSz + 16;
   ctx.textAlign = 'left';
+  ctx.fillStyle = '#f472b6';
+  ctx.font = '900 12px Inter, Arial, sans-serif';
   ctx.fillText(
-    store.infografisTemplate === 'totw' ? 'KUIN PARK RANGERS — TEAM OF THE WEEK' : 'KUIN PARK RANGERS — STATISTIK PER TIM',
-    padding,
-    padding + 26
+    store.infografisTemplate === 'totw' ? 'TEAM OF THE WEEK • OFFICIAL LINEUP' : 'OFFICIAL STATISTIC & FORMASI PER TIM',
+    titleX,
+    logoY + 15
   );
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 25px Inter, Arial, sans-serif';
+  ctx.fillText('KUIN PARK RANGERS', titleX, logoY + 41);
 
   ctx.fillStyle = '#a1a1aa';
-  ctx.font = '600 13px Inter, Arial, sans-serif';
-  ctx.fillText(cards[0].subtitle, padding, padding + 48);
+  ctx.font = '600 12.5px Inter, Arial, sans-serif';
+  ctx.fillText(cards[0].subtitle, titleX, logoY + 60);
+
+  if (totalWidth >= 900) {
+    const modePillTxt =
+      store.infografisTemplate === 'totw'
+        ? 'BEST 7 PEKAN INI'
+        : `${cards.length} TIM • ${store.infografisMode === 'week' ? 'AKHIR LIGA PEKANAN' : 'AKHIR MATCH'}`;
+    ctx.font = '800 11px Inter, Arial, sans-serif';
+    const pillW = Math.max(150, ctx.measureText(modePillTxt).width + 28);
+    roundRect(totalWidth - padding - pillW, logoY + 14, pillW, 30, 15);
+    ctx.fillStyle = 'rgba(236,72,153,0.14)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(236,72,153,0.4)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f9a8d4';
+    ctx.fillText(modePillTxt, totalWidth - padding - pillW / 2, logoY + 33);
+  }
 
   let cursorY = padding + headerHeight;
   if (store.currentScoreBannerData) {
@@ -722,32 +803,32 @@ async function renderPitchOrTotwCanvas() {
 
         ctx.textAlign = 'left';
         ctx.fillStyle = '#f472b6';
-        ctx.font = '800 9.5px Inter, Arial, sans-serif';
-        ctx.fillText(`M#${mItem.index || idx + 1}`, cx + 10, cy + 15);
+        ctx.font = '900 10px Inter, Arial, sans-serif';
+        ctx.fillText(`M#${mItem.index || idx + 1}`, cx + 12, cy + 16);
 
         ctx.textAlign = 'right';
         ctx.fillStyle = mItem.played ? '#34d399' : '#71717a';
-        ctx.font = '800 9px Inter, Arial, sans-serif';
-        ctx.fillText(mItem.played ? 'FT' : 'DRAFT', cx + cellW - 10, cy + 15);
+        ctx.font = '800 9.5px Inter, Arial, sans-serif';
+        ctx.fillText(mItem.played ? 'FT' : 'DRAFT', cx + cellW - 12, cy + 16);
 
         const midCellX = cx + cellW / 2;
-        roundRect(midCellX - 24, cy + 19, 48, 20, 6);
+        roundRect(midCellX - 28, cy + 16, 56, 22, 7);
         ctx.fillStyle = '#09090b';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
         ctx.stroke();
 
         ctx.textAlign = 'center';
         ctx.fillStyle = '#ffffff';
-        ctx.font = '900 11.5px Inter, Arial, sans-serif';
-        ctx.fillText(`${mItem.homeScore} : ${mItem.awayScore}`, midCellX, cy + 33);
+        ctx.font = '900 12.5px Inter, Arial, sans-serif';
+        ctx.fillText(`${mItem.homeScore} : ${mItem.awayScore}`, midCellX, cy + 31.5);
 
-        ctx.fillStyle = '#e4e4e7';
-        ctx.font = '700 10.5px Inter, Arial, sans-serif';
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = '800 11.5px Inter, Arial, sans-serif';
         ctx.textAlign = 'right';
-        ctx.fillText(String(mItem.homeName || '').slice(0, 14), midCellX - 30, cy + 32.5);
+        ctx.fillText(String(mItem.homeName || '').slice(0, 18), midCellX - 36, cy + 31);
         ctx.textAlign = 'left';
-        ctx.fillText(String(mItem.awayName || '').slice(0, 14), midCellX + 30, cy + 32.5);
+        ctx.fillText(String(mItem.awayName || '').slice(0, 18), midCellX + 36, cy + 31);
 
         // Compact symmetric Goal / Assist / OG icons centered inside each match cell
         const ev = mItem.events || {};
@@ -760,51 +841,51 @@ async function renderPitchOrTotwCanvas() {
 
         const hasCellEv = hGoalTxt || aGoalTxt || hAstTxt || aAstTxt || hOgTxt || aOgTxt;
         if (hasCellEv) {
-          ctx.font = '600 9px Inter, Arial, sans-serif';
+          ctx.font = '600 10px Inter, Arial, sans-serif';
           // Row 1: Goals (atau OG jika tidak ada goal)
-          const r1Y = cy + 54;
+          const r1Y = cy + 52;
           if (hGoalTxt) {
-            drawSoccerBall(midCellX - 9, r1Y - 3, 5.5);
+            drawSoccerBall(midCellX - 11, r1Y - 3, 6);
             ctx.fillStyle = '#a7f3d0';
             ctx.textAlign = 'right';
-            ctx.fillText(hGoalTxt.slice(0, 20), midCellX - 18, r1Y);
+            ctx.fillText(hGoalTxt.slice(0, 30), midCellX - 22, r1Y);
           } else if (hOgTxt) {
-            drawEventIcon('og', midCellX - 9, r1Y - 3, 5.5);
+            drawEventIcon('og', midCellX - 11, r1Y - 3, 6);
             ctx.fillStyle = '#fda4af';
             ctx.textAlign = 'right';
-            ctx.fillText(`OG:${hOgTxt.slice(0, 16)}`, midCellX - 18, r1Y);
+            ctx.fillText(`OG: ${hOgTxt.slice(0, 26)}`, midCellX - 22, r1Y);
           }
           if (aGoalTxt) {
-            drawSoccerBall(midCellX + 9, r1Y - 3, 5.5);
+            drawSoccerBall(midCellX + 11, r1Y - 3, 6);
             ctx.fillStyle = '#a7f3d0';
             ctx.textAlign = 'left';
-            ctx.fillText(aGoalTxt.slice(0, 20), midCellX + 18, r1Y);
+            ctx.fillText(aGoalTxt.slice(0, 30), midCellX + 22, r1Y);
           } else if (aOgTxt) {
-            drawEventIcon('og', midCellX + 9, r1Y - 3, 5.5);
+            drawEventIcon('og', midCellX + 11, r1Y - 3, 6);
             ctx.fillStyle = '#fda4af';
             ctx.textAlign = 'left';
-            ctx.fillText(`OG:${aOgTxt.slice(0, 16)}`, midCellX + 18, r1Y);
+            ctx.fillText(`OG: ${aOgTxt.slice(0, 26)}`, midCellX + 22, r1Y);
           }
 
           // Row 2: Assists
-          const r2Y = cy + 70;
+          const r2Y = cy + 68;
           if (hAstTxt) {
-            drawAdidasBoot(midCellX - 9, r2Y - 3, 5.5);
+            drawAdidasBoot(midCellX - 11, r2Y - 3, 6);
             ctx.fillStyle = '#bae6fd';
             ctx.textAlign = 'right';
-            ctx.fillText(hAstTxt.slice(0, 20), midCellX - 18, r2Y);
+            ctx.fillText(hAstTxt.slice(0, 30), midCellX - 22, r2Y);
           }
           if (aAstTxt) {
-            drawAdidasBoot(midCellX + 9, r2Y - 3, 5.5);
+            drawAdidasBoot(midCellX + 11, r2Y - 3, 6);
             ctx.fillStyle = '#bae6fd';
             ctx.textAlign = 'left';
-            ctx.fillText(aAstTxt.slice(0, 20), midCellX + 18, r2Y);
+            ctx.fillText(aAstTxt.slice(0, 30), midCellX + 22, r2Y);
           }
         } else {
           ctx.textAlign = 'center';
           ctx.fillStyle = '#52525b';
-          ctx.font = '600 9px Inter, Arial, sans-serif';
-          ctx.fillText('-', midCellX, cy + 62);
+          ctx.font = '600 10px Inter, Arial, sans-serif';
+          ctx.fillText('-', midCellX, cy + 59);
         }
       });
     }

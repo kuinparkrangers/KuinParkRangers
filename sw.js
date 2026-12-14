@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kpr-match-hub-v2.13';
+const CACHE_NAME = 'kpr-match-hub-v2.14';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -56,9 +56,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first (no stale HTTP cache) for app assets with offline fallback
+  // Network-first (bypass browser HTTP cache on GitHub Pages) for app assets with offline fallback
   event.respondWith(
-    fetch(req, { cache: 'no-cache' })
+    fetch(req, { cache: 'reload' })
       .then((res) => {
         if (res && res.status === 200 && url.origin === self.location.origin) {
           const cloned = res.clone();

@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.14" />
 
   <script>
     tailwind.config = {
@@ -319,6 +319,10 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-preview-statistic-png" onclick="previewStatisticPNG()" class="px-3.5 py-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/10 text-zinc-200 text-xs font-extrabold flex items-center gap-1.5 transition disabled:opacity-60" title="Lihat preview hasil poster PNG sebelum diunduh">
+              <i class="fa-solid fa-eye text-pink-400"></i>
+              <span>Preview PNG</span>
+            </button>
             <button id="btn-download-infografis-png" onclick="downloadInfografisPNG()" class="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-xs font-extrabold flex items-center gap-2 transition disabled:opacity-60 disabled:cursor-wait">
               <i class="fa-solid fa-image"></i>
               <span>Unduh Statistic (PNG)</span>
@@ -1400,6 +1404,33 @@
     </div>
   </div>
 
+  <!-- Modal: Preview Poster PNG -->
+  <div id="modal-png-preview" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-4xl w-full p-4 sm:p-5 space-y-3 shadow-2xl max-h-[94vh] flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-image text-pink-500"></i>
+            <span>Preview Poster PNG</span>
+          </h3>
+          <span id="png-preview-modal-meta" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-pink-500/15 border border-pink-500/30 text-pink-300"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="downloadInfografisPNG()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5">
+            <i class="fa-solid fa-download"></i><span>Unduh</span>
+          </button>
+          <button onclick="shareStatisticToWhatsAppGroup()" class="px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-500 text-white text-xs font-extrabold flex items-center gap-1.5">
+            <i class="fa-brands fa-whatsapp"></i><span>Kirim WA</span>
+          </button>
+          <button onclick="closeModal('modal-png-preview')" class="text-zinc-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-base"></i></button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto rounded-xl bg-zinc-950 border border-white/10 p-3 flex items-center justify-center">
+        <img id="png-preview-modal-img" src="" alt="Preview Poster PNG" class="max-h-[76vh] w-auto max-w-full object-contain rounded-lg shadow-2xl" />
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast-notification" class="fixed bottom-20 sm:bottom-5 right-4 sm:right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
     <div class="bg-zinc-900 border border-pink-500/40 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-bold">
@@ -1409,6 +1440,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="./js/main.js?v=2.14"></script>
 </body>
 </html>
