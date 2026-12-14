@@ -46,7 +46,7 @@ import {
   triggerQuickSponsorLogo,
   handleQuickSponsorLogoChange,
   deleteSponsor
-} from './sponsors.js';
+} from './sponsors.js?v=2.17';
 import {
   renderMatchTab,
   handleUpdateCurrentWeekMeta,
@@ -93,7 +93,7 @@ import {
   shareRecapImageToWA,
   downloadFinancePNG,
   shareFinanceImageToWA
-} from './canvasExport.js?v=2.16';
+} from './canvasExport.js?v=2.17';
 import {
   renderTransferTab,
   setPlayerAttendance,

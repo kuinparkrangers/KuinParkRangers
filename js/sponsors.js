@@ -62,9 +62,9 @@ export function renderSponsors() {
   }
 
   grid.innerHTML = sponsors.map((sp) => `
-    <div class="group relative rounded-2xl bg-kpr-elevated/70 border border-kpr-border hover:border-pink-500/40 p-4 flex flex-col justify-between gap-3 transition">
+    <div class="group relative rounded-2xl bg-kpr-elevated/70 border border-kpr-border hover:border-pink-500/40 p-4 flex flex-col items-center text-center justify-between gap-3 transition">
       ${allowEdit ? `
-      <div class="absolute top-2.5 right-2.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">
+      <div class="absolute top-2.5 right-2.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition z-10">
         <button onclick="openSponsorModal('${sp.id}')" class="p-1.5 rounded-lg bg-zinc-900/90 hover:bg-pink-600 text-zinc-300 hover:text-white text-[10px]" title="Edit Sponsor">
           <i class="fa-solid fa-pen"></i>
         </button>
@@ -73,17 +73,17 @@ export function renderSponsors() {
         </button>
       </div>` : ''}
 
-      <div ${allowEdit ? `onclick="triggerQuickSponsorLogo('${sp.id}')" title="Klik untuk unggah/ganti foto logo sponsor"` : ''} class="h-20 rounded-xl bg-zinc-950/90 border border-white/5 flex items-center justify-center p-3 ${allowEdit ? 'cursor-pointer' : ''} overflow-hidden relative">
+      <div ${allowEdit ? `onclick="triggerQuickSponsorLogo('${sp.id}')" title="Klik untuk unggah/ganti foto logo sponsor"` : ''} class="w-24 h-24 sm:w-28 sm:h-28 aspect-square rounded-xl bg-zinc-950/90 border border-white/10 flex items-center justify-center p-2 ${allowEdit ? 'cursor-pointer hover:border-pink-500/40' : ''} overflow-hidden relative shrink-0 transition">
         ${sp.logo
-          ? `<img src="${sp.logo}" alt="${escapeHtml(sp.name)}" class="max-h-full max-w-full object-contain" />`
-          : `<div class="text-center">
-              <i class="fa-solid fa-building text-zinc-600 text-lg"></i>
-              ${allowEdit ? '<div class="text-[10px] text-zinc-500 mt-1">Klik Upload Logo</div>' : ''}
+          ? `<img src="${sp.logo}" alt="${escapeHtml(sp.name)}" class="w-full h-full object-contain rounded-lg" />`
+          : `<div class="text-center px-1">
+              <i class="fa-solid fa-building text-zinc-600 text-xl"></i>
+              ${allowEdit ? '<div class="text-[10px] text-zinc-500 mt-1.5 leading-tight">Klik Upload</div>' : ''}
             </div>`
         }
       </div>
 
-      <div>
+      <div class="w-full">
         <div class="text-[10px] font-bold uppercase tracking-wider text-pink-400">${escapeHtml(sp.category || 'Official Partner')}</div>
         <div class="text-xs font-extrabold text-white mt-0.5 leading-snug">${escapeHtml(sp.name)}</div>
       </div>

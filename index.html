@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.16" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.17" />
 
   <script>
     tailwind.config = {
@@ -1208,9 +1208,9 @@
       <form onsubmit="handleSaveSponsor(event)" class="space-y-4">
         <input type="hidden" id="edit-sponsor-id" value="" />
         <div class="flex flex-col items-center justify-center p-4 rounded-2xl bg-kpr-elevated/70 border border-dashed border-kpr-border">
-          <div class="w-40 h-20 rounded-xl bg-zinc-900 border border-kpr-border flex items-center justify-center overflow-hidden mb-3 p-2">
-            <img id="sponsor-logo-preview-img" src="" alt="Preview Sponsor" class="max-h-full max-w-full object-contain hidden" />
-            <span id="sponsor-logo-preview-placeholder" class="text-xs font-bold text-zinc-500">Preview Logo</span>
+          <div class="w-28 h-28 aspect-square rounded-xl bg-zinc-900 border border-kpr-border flex items-center justify-center overflow-hidden mb-3 p-2">
+            <img id="sponsor-logo-preview-img" src="" alt="Preview Sponsor" class="w-full h-full object-contain rounded-lg hidden" />
+            <span id="sponsor-logo-preview-placeholder" class="text-[11px] font-bold text-zinc-500 text-center px-2">Logo Persegi 1:1</span>
           </div>
           <div class="flex items-center gap-2">
             <label for="sponsor-logo-input" class="cursor-pointer px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-1.5">
@@ -1520,6 +1520,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.16"></script>
+  <script type="module" src="./js/main.js?v=2.17"></script>
 </body>
 </html>

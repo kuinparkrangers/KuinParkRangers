@@ -507,17 +507,24 @@ async function drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, opts
       const spImg = sp.logo ? await loadImgSafe(sp.logo, null) : null;
 
       if (spImg && spImg.width > 0 && spImg.height > 0) {
-        roundRect(lx, ly, logoBoxSize, logoBoxSize, 10);
+        roundRect(lx, ly, logoBoxSize, logoBoxSize, 6);
         ctx.fillStyle = 'rgba(255,255,255,0.06)';
         ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
         const padLogo = 4;
         const maxDraw = logoBoxSize - padLogo * 2;
         const scale = Math.min(maxDraw / spImg.width, maxDraw / spImg.height);
         const dw = spImg.width * scale;
         const dh = spImg.height * scale;
+        ctx.save();
+        roundRect(lx + 2, ly + 2, logoBoxSize - 4, logoBoxSize - 4, 4);
+        ctx.clip();
         ctx.drawImage(spImg, lx + (logoBoxSize - dw) / 2, ly + (logoBoxSize - dh) / 2, dw, dh);
+        ctx.restore();
       } else {
-        roundRect(lx, ly, logoBoxSize, logoBoxSize, 10);
+        roundRect(lx, ly, logoBoxSize, logoBoxSize, 6);
         ctx.fillStyle = 'rgba(236,72,153,0.15)';
         ctx.fill();
         ctx.strokeStyle = 'rgba(236,72,153,0.4)';
