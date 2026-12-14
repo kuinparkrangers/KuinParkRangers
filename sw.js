@@ -1,9 +1,13 @@
-const CACHE_NAME = 'kpr-match-hub-v2.15';
+const CACHE_NAME = 'kpr-match-hub-v2.16';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/styles.css',
+  './assets/kpr-logo.png',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/apple-touch-icon.png',
   './assets/icon.svg',
   './js/main.js',
   './js/config.js',

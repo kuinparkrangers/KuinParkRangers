@@ -6,16 +6,17 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <meta name="theme-color" content="#ec4899" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="KPR Hub" />
+  <meta name="apple-mobile-web-app-title" content="Kuin Park Rangers" />
   <title>KUIN PARK RANGERS — Match Center, Statistic &amp; League Hub</title>
 
-  <!-- PWA Manifest & Icons -->
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
-  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <!-- PWA Manifest & Official KPR Icons (Android & iOS) -->
+  <link rel="manifest" href="./manifest.json?v=2.16" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png?v=2.16" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=2.16" />
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -29,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.15" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.16" />
 
   <script>
     tailwind.config = {
@@ -59,6 +60,33 @@
 <body class="min-h-screen flex flex-col bg-kpr-black text-zinc-100 selection:bg-pink-500 selection:text-white">
 
   <!-- ========================================================= -->
+  <!-- BRAND SPLASH / LOADING SCREEN (LOGO KUIN PARK RANGERS)    -->
+  <!-- ========================================================= -->
+  <div id="kpr-splash-screen" style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%, #23101d 0%, #0d0d11 55%, #09090b 100%);padding:24px;transition:opacity 0.45s ease, visibility 0.45s ease;">
+    <div class="flex flex-col items-center text-center max-w-xs w-full">
+      <div class="kpr-splash-logo-ring w-28 h-28 sm:w-32 sm:h-32 rounded-3xl p-1 bg-gradient-to-br from-pink-500 via-pink-600 to-zinc-800 shadow-2xl shadow-pink-500/30 mb-5">
+        <div class="w-full h-full rounded-[22px] bg-[#151517] overflow-hidden flex items-center justify-center">
+          <img src="./assets/kpr-logo.png?v=2.16" alt="Logo KUIN PARK RANGERS" class="w-full h-full object-cover" />
+        </div>
+      </div>
+
+      <h1 style="font-family:Inter,sans-serif;" class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+        KUIN PARK <span class="text-pink-500">RANGERS</span>
+      </h1>
+      <p class="text-xs font-semibold text-zinc-400 mt-1 tracking-wide">
+        Official Match Center &amp; League Hub
+      </p>
+
+      <div class="w-48 h-1.5 rounded-full bg-white/10 overflow-hidden mt-6">
+        <div class="kpr-splash-bar h-full rounded-full bg-gradient-to-r from-pink-500 via-rose-400 to-pink-500"></div>
+      </div>
+      <p id="kpr-splash-status" class="text-[11px] font-bold text-pink-300/90 mt-3 tracking-wide">
+        Memuat data liga &amp; statistik...
+      </p>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- STAGING SAFETY BANNER (AKTIF OTOMATIS DI LOCALHOST)       -->
   <!-- ========================================================= -->
   <div id="staging-env-banner" class="hidden bg-violet-950/90 border-b border-violet-500/40 text-violet-100 text-[11px] font-bold px-4 py-1.5">
@@ -83,9 +111,8 @@
         <div id="club-logo-wrapper" onclick="triggerClubLogoUpload()" title="Logo KUIN PARK RANGERS" class="relative group w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-pink-500 via-pink-600 to-zinc-900 p-0.5 cursor-pointer shadow-lg shadow-pink-500/20 shrink-0">
           <div class="w-full h-full rounded-[14px] bg-kpr-card flex items-center justify-center overflow-hidden">
             <img id="club-logo-img" src="" alt="KPR Crest" class="w-full h-full object-cover hidden" />
-            <div id="club-logo-fallback" class="flex flex-col items-center justify-center text-center leading-none">
-              <span class="text-[10px] font-black tracking-tighter text-pink-400">KPR</span>
-              <i class="fa-solid fa-shield-halved text-white text-sm mt-0.5"></i>
+            <div id="club-logo-fallback" class="w-full h-full flex items-center justify-center overflow-hidden">
+              <img src="./assets/kpr-logo.png?v=2.16" alt="KUIN PARK RANGERS" class="w-full h-full object-cover" />
             </div>
           </div>
           <div id="club-logo-hover-overlay" class="absolute inset-0 rounded-2xl bg-black/65 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
@@ -1431,6 +1458,59 @@
     </div>
   </div>
 
+  <!-- Modal: Panduan Install Aplikasi ke HP (Android & iOS) -->
+  <div id="modal-pwa-install" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+          <i class="fa-solid fa-mobile-screen-button text-pink-500"></i>
+          <span>Install Aplikasi di HP</span>
+        </h3>
+        <button onclick="closeModal('modal-pwa-install')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-kpr-elevated/80 border border-pink-500/30">
+        <img src="./assets/apple-touch-icon.png?v=2.16" alt="Ikon Aplikasi KPR" class="w-14 h-14 rounded-2xl shadow-lg border border-white/10 shrink-0" />
+        <div>
+          <div class="text-sm font-black text-white">KUIN PARK RANGERS</div>
+          <div class="text-[11px] text-zinc-400 mt-0.5">Tampil layar penuh di layar utama HP Anda dengan logo resmi KPR.</div>
+        </div>
+      </div>
+
+      <div class="space-y-3 text-xs text-zinc-300">
+        <div class="p-3.5 rounded-xl bg-zinc-950/90 border border-white/10 space-y-1.5">
+          <div class="font-extrabold text-white flex items-center gap-2">
+            <i class="fa-brands fa-apple text-base text-zinc-200"></i>
+            <span>iPhone / iPad (Buka pakai Safari)</span>
+          </div>
+          <ol class="list-decimal list-inside space-y-1 text-[11px] text-zinc-300 leading-relaxed">
+            <li>Buka website ini menggunakan browser <strong>Safari</strong>.</li>
+            <li>Ketuk tombol <strong>Bagikan / Share</strong> (<i class="fa-solid fa-arrow-up-from-bracket text-sky-400"></i>) di bagian bawah layar.</li>
+            <li>Scroll ke bawah lalu pilih <strong>Tambah ke Layar Utama</strong> (<em>Add to Home Screen</em>).</li>
+            <li>Ketuk <strong>Tambah</strong> (<em>Add</em>) di pojok kanan atas — ikon <strong>KUIN PARK RANGERS</strong> langsung muncul di Home Screen!</li>
+          </ol>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-zinc-950/90 border border-white/10 space-y-1.5">
+          <div class="font-extrabold text-emerald-300 flex items-center gap-2">
+            <i class="fa-brands fa-android text-base"></i>
+            <span>Android (Buka pakai Google Chrome)</span>
+          </div>
+          <ol class="list-decimal list-inside space-y-1 text-[11px] text-zinc-300 leading-relaxed">
+            <li>Buka website ini di <strong>Google Chrome</strong>.</li>
+            <li>Ketuk menu <strong>titik tiga (⋮)</strong> di pojok kanan atas Chrome.</li>
+            <li>Pilih <strong>Instal aplikasi</strong> (<em>Install app</em>) atau <strong>Tambahkan ke layar utama</strong>.</li>
+            <li>Ketuk <strong>Instal</strong> — aplikasi langsung terpasang seperti aplikasi Android biasa!</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closeModal('modal-pwa-install')" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-xs font-extrabold text-white">Mengerti</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast-notification" class="fixed bottom-20 sm:bottom-5 right-4 sm:right-5 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
     <div class="bg-zinc-900 border border-pink-500/40 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-xs font-bold">
@@ -1440,6 +1520,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.15"></script>
+  <script type="module" src="./js/main.js?v=2.16"></script>
 </body>
 </html>

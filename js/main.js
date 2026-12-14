@@ -93,7 +93,7 @@ import {
   shareRecapImageToWA,
   downloadFinancePNG,
   shareFinanceImageToWA
-} from './canvasExport.js?v=2.15';
+} from './canvasExport.js?v=2.16';
 import {
   renderTransferTab,
   setPlayerAttendance,
@@ -357,13 +357,26 @@ function confirmResetAllData() {
 }
 
 // =========================================================
-// PWA SERVICE WORKER & INSTALL PROMPT
+// PWA SERVICE WORKER, INSTALL PROMPT (ANDROID/IOS) & SPLASH
 // =========================================================
 let deferredInstallPrompt = null;
+
+function isStandaloneAppMode() {
+  return (
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true
+  );
+}
 
 function initPWA() {
   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  // Tampilkan tombol Install App jika belum terpasang sebagai aplikasi standalone (mendukung Android & iOS)
+  const installBtn = document.getElementById('pwa-install-btn');
+  if (installBtn && !isStandaloneAppMode()) {
+    installBtn.classList.remove('hidden');
   }
 
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -377,20 +390,38 @@ function initPWA() {
     deferredInstallPrompt = null;
     const btn = document.getElementById('pwa-install-btn');
     if (btn) btn.classList.add('hidden');
+    closeModal('modal-pwa-install');
     showToast('KUIN PARK RANGERS berhasil di-install sebagai aplikasi!');
   });
 }
 
 async function triggerPWAInstall() {
-  if (!deferredInstallPrompt) {
-    showToast('Di iOS Safari, tekan ikon Share lalu pilih "Add to Home Screen".', 'info');
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    if (choice && choice.outcome === 'accepted') {
+      const btn = document.getElementById('pwa-install-btn');
+      if (btn) btn.classList.add('hidden');
+    }
     return;
   }
-  deferredInstallPrompt.prompt();
-  await deferredInstallPrompt.userChoice;
-  deferredInstallPrompt = null;
-  const btn = document.getElementById('pwa-install-btn');
-  if (btn) btn.classList.add('hidden');
+  openModal('modal-pwa-install');
+}
+
+function hideBrandSplashScreen(minDurationMs = 700, startedAt = Date.now()) {
+  const splash = document.getElementById('kpr-splash-screen');
+  if (!splash) return;
+  const statusEl = document.getElementById('kpr-splash-status');
+  if (statusEl) statusEl.textContent = 'Siap digunakan!';
+  const elapsed = Date.now() - startedAt;
+  const wait = Math.max(0, minDurationMs - elapsed);
+  setTimeout(() => {
+    splash.classList.add('kpr-splash-hidden');
+    setTimeout(() => {
+      if (splash && splash.parentNode) splash.style.display = 'none';
+    }, 500);
+  }, wait);
 }
 
 // =========================================================
@@ -535,13 +566,36 @@ Object.assign(window, {
   triggerPWAInstall
 });
 
-function initApp() {
+async function initApp() {
+  const splashStart = Date.now();
+  const statusEl = document.getElementById('kpr-splash-status');
+
   initPWA();
   initCurrentRole();
   initEnvironmentAndBackendUrl();
   store.appState = loadInitialState();
   renderAll();
-  initBackendSync();
+
+  if (statusEl) {
+    statusEl.textContent =
+      store.envMode === 'staging'
+        ? 'Menyiapkan mode Staging Lokal...'
+        : 'Menyinkronkan data dari Google Sheets...';
+  }
+
+  // Tunggu sinkronisasi awal (maksimal 3.5 detik agar tidak menggantung jika sinyal lambat)
+  try {
+    await Promise.race([
+      initBackendSync(),
+      new Promise((resolve) => setTimeout(resolve, 3500))
+    ]);
+  } catch (e) {}
+
+  hideBrandSplashScreen(750, splashStart);
 }
 
-window.addEventListener('DOMContentLoaded', initApp);
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}

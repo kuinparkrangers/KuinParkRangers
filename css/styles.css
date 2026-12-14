@@ -146,3 +146,43 @@ select.text-\[11px\] {
   border: 1px solid rgba(255, 255, 255, 0.075);
   box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
 }
+
+/* Brand Splash / Loading Screen Animations */
+@keyframes kprSplashGlow {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 24px rgba(236, 72, 153, 0.28);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 42px rgba(236, 72, 153, 0.52);
+  }
+}
+
+@keyframes kprSplashSlide {
+  0% {
+    transform: translateX(-100%);
+    width: 45%;
+  }
+  50% {
+    width: 65%;
+  }
+  100% {
+    transform: translateX(240%);
+    width: 45%;
+  }
+}
+
+.kpr-splash-logo-ring {
+  animation: kprSplashGlow 2.1s ease-in-out infinite;
+}
+
+.kpr-splash-bar {
+  animation: kprSplashSlide 1.35s ease-in-out infinite;
+}
+
+#kpr-splash-screen.kpr-splash-hidden {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
