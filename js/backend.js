@@ -5,6 +5,7 @@
 import {
   DEFAULT_GAS_WEBAPP_URL,
   STAGING_STORAGE_KEY,
+  PROD_CACHE_STORAGE_KEY,
   ENV_SESSION_KEY,
   isLocalhostEnv
 } from './config.js';
@@ -106,18 +107,37 @@ export function isStagingMode() {
   return store.envMode === 'staging';
 }
 
-export function loadInitialState() {
-  if (isStagingMode()) {
-    try {
-      const saved = localStorage.getItem(STAGING_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && Array.isArray(parsed.players) && Array.isArray(parsed.weeks)) {
-          return normalizeState(parsed);
-        }
-      }
-    } catch (e) {}
+export function hasProductionCache() {
+  try {
+    const saved = localStorage.getItem(PROD_CACHE_STORAGE_KEY);
+    if (!saved) return false;
+    const parsed = JSON.parse(saved);
+    return Boolean(parsed && Array.isArray(parsed.players) && Array.isArray(parsed.weeks));
+  } catch (e) {
+    return false;
   }
+}
+
+function saveProductionCache() {
+  if (isStagingMode() || !store.appState) return;
+  try {
+    localStorage.setItem(PROD_CACHE_STORAGE_KEY, JSON.stringify(store.appState));
+  } catch (e) {
+    // Abaikan jika quota localStorage terbatas
+  }
+}
+
+export function loadInitialState() {
+  const key = isStagingMode() ? STAGING_STORAGE_KEY : PROD_CACHE_STORAGE_KEY;
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && Array.isArray(parsed.players) && Array.isArray(parsed.weeks)) {
+        return normalizeState(parsed);
+      }
+    }
+  } catch (e) {}
   return createSeedData();
 }
 
@@ -211,6 +231,7 @@ export async function pushToBackendServer(notifyUser = false) {
           store.appState = normalizeState(res.state);
           if (preservedPins) store.appState.rolePins = preservedPins;
         }
+        saveProductionCache();
         updateBackendIndicator('connected', 'Cloud Sheets');
         if (notifyUser) {
           triggerRenderAll();
@@ -250,6 +271,7 @@ export async function pushToBackendServer(notifyUser = false) {
         store.appState = normalizeState(data.state);
         if (preservedPins) store.appState.rolePins = preservedPins;
       }
+      saveProductionCache();
       updateBackendIndicator('connected', 'Cloud Sheets');
       if (notifyUser) {
         triggerRenderAll();
@@ -286,6 +308,7 @@ export async function pullFromBackendServer(notifyUser = true, allowFromStaging 
         if (isStagingMode()) {
           saveToStagingStorage();
         } else {
+          saveProductionCache();
           updateBackendIndicator('connected', 'Cloud Sheets');
         }
         triggerRenderAll();
@@ -314,6 +337,7 @@ export async function pullFromBackendServer(notifyUser = true, allowFromStaging 
           showToast('Salinan data Production berhasil ditarik ke Staging Lokal (perubahan lokal tetap aman!).');
         }
       } else {
+        saveProductionCache();
         updateBackendIndicator('connected', 'Cloud Sheets');
         if (notifyUser) showToast('Data terbaru berhasil dimuat dari Google Sheets!');
       }
@@ -328,50 +352,74 @@ export async function pullFromBackendServer(notifyUser = true, allowFromStaging 
 export async function initBackendSync() {
   if (isStagingMode()) {
     updateBackendIndicator('staging', 'Staging Lokal');
-    return;
+    return false;
   }
 
   try {
     if (isGoogleAppsScriptEnv()) {
       updateBackendIndicator('syncing', 'Memuat...');
-      const health = await runGasMethod('apiHealthCheck');
+      const [healthRes, stateRes] = await Promise.allSettled([
+        runGasMethod('apiHealthCheck'),
+        runGasMethod('apiGetState')
+      ]);
+      const health = healthRes.status === 'fulfilled' ? healthRes.value : null;
+      const payload = stateRes.status === 'fulfilled' ? stateRes.value : null;
       if (health && health.ok) {
         store.serverAuthSupported = Boolean(health.authV2);
-        updateBackendIndicator('connected', 'Cloud Sheets');
-        const stateRes = await runGasMethod('apiGetState');
-        if (stateRes && stateRes.ok && stateRes.state && Array.isArray(stateRes.state.players)) {
-          store.appState = normalizeState(stateRes.state);
-          triggerRenderAll();
-        }
-        return;
       }
+      if (payload && payload.ok && payload.state && Array.isArray(payload.state.players)) {
+        store.appState = normalizeState(payload.state);
+        saveProductionCache();
+        updateBackendIndicator('connected', 'Cloud Sheets');
+        triggerRenderAll();
+        return true;
+      }
+      if (health && health.ok) {
+        updateBackendIndicator('connected', 'Cloud Sheets');
+        return true;
+      }
+      return false;
     }
 
     const apiUrl = getBackendApiUrl();
     if (!apiUrl) {
       updateBackendIndicator('offline', 'Memori');
-      return;
+      return false;
     }
 
     updateBackendIndicator('syncing', 'Memuat...');
     const sep = apiUrl.indexOf('?') === -1 ? '?' : '&';
-    const res = await fetch(`${apiUrl}${sep}action=health`);
-    if (!res.ok) throw new Error('Offline');
-    const health = await res.json();
+
+    // Jalankan action=state dan action=health SECARA PARALEL agar waktu muat 2x lebih cepat
+    const [stateSettled, healthSettled] = await Promise.allSettled([
+      fetch(`${apiUrl}${sep}action=state`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+      fetch(`${apiUrl}${sep}action=health`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null))
+    ]);
+
+    const payload = stateSettled.status === 'fulfilled' ? stateSettled.value : null;
+    const health = healthSettled.status === 'fulfilled' ? healthSettled.value : null;
+
     if (health && health.ok) {
       store.serverAuthSupported = Boolean(health.authV2);
-      updateBackendIndicator('connected', 'Cloud Sheets');
-      const stateRes = await fetch(`${apiUrl}${sep}action=state`);
-      if (stateRes.ok) {
-        const payload = await stateRes.json();
-        if (payload && payload.ok && payload.state && Array.isArray(payload.state.players)) {
-          store.appState = normalizeState(payload.state);
-          triggerRenderAll();
-        }
-      }
     }
+
+    if (payload && payload.ok && payload.state && Array.isArray(payload.state.players)) {
+      store.appState = normalizeState(payload.state);
+      saveProductionCache();
+      updateBackendIndicator('connected', 'Cloud Sheets');
+      triggerRenderAll();
+      return true;
+    }
+
+    if (health && health.ok) {
+      updateBackendIndicator('connected', 'Cloud Sheets');
+      return true;
+    }
+
+    throw new Error('Offline');
   } catch (err) {
-    updateBackendIndicator('offline', 'Memori');
+    updateBackendIndicator('offline', hasProductionCache() ? 'Cache Lokal' : 'Memori');
+    return false;
   }
 }
 

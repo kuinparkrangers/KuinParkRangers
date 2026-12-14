@@ -41,6 +41,7 @@ export const POS_LABELS = {
 };
 
 export const STAGING_STORAGE_KEY = 'kpr_staging_state_v2';
+export const PROD_CACHE_STORAGE_KEY = 'kpr_prod_cache_v2';
 export const ENV_SESSION_KEY = 'kpr_env_mode_session';
 
 export function isLocalhostEnv() {

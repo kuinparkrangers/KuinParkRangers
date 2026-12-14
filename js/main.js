@@ -12,6 +12,7 @@ import {
 import {
   initEnvironmentAndBackendUrl,
   loadInitialState,
+  hasProductionCache,
   initBackendSync,
   saveState,
   pushToBackendServer,
@@ -573,25 +574,41 @@ async function initApp() {
   initPWA();
   initCurrentRole();
   initEnvironmentAndBackendUrl();
+
+  const isProdFirstLoad = store.envMode === 'production' && !hasProductionCache();
   store.appState = loadInitialState();
-  renderAll();
+
+  // Jika sudah ada cache data Production atau di Staging, langsung render di belakang splash.
+  // Jika kunjungan pertama Production (belum ada cache), tunggu data asli Google Sheets dulu agar tidak tampil data simulasi awal!
+  if (!isProdFirstLoad) {
+    renderAll();
+  }
 
   if (statusEl) {
     statusEl.textContent =
       store.envMode === 'staging'
         ? 'Menyiapkan mode Staging Lokal...'
-        : 'Menyinkronkan data dari Google Sheets...';
+        : isProdFirstLoad
+        ? 'Mengambil data terbaru KUIN PARK RANGERS...'
+        : 'Menyinkronkan pembaruan dari Google Sheets...';
   }
 
-  // Tunggu sinkronisasi awal (maksimal 3.5 detik agar tidak menggantung jika sinyal lambat)
+  // Kunjungan pertama tanpa cache: tunggu hingga maksimal 12 detik agar data asli benar-benar masuk sebelum splash ditutup.
+  // Kunjungan berikutnya (sudah ada cache data asli): maksimal 2.2 detik lalu lanjut sync di background.
+  const maxWaitMs = isProdFirstLoad ? 12000 : 2200;
+  let synced = false;
   try {
-    await Promise.race([
+    synced = await Promise.race([
       initBackendSync(),
-      new Promise((resolve) => setTimeout(resolve, 3500))
+      new Promise((resolve) => setTimeout(() => resolve(false), maxWaitMs))
     ]);
   } catch (e) {}
 
-  hideBrandSplashScreen(750, splashStart);
+  if (isProdFirstLoad && !synced) {
+    renderAll();
+  }
+
+  hideBrandSplashScreen(700, splashStart);
 }
 
 if (document.readyState === 'loading') {
