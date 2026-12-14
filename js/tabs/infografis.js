@@ -434,14 +434,14 @@ function renderMotmSpotlightTemplate(week, gridEl) {
       </div>
 
       <div class="relative z-10 flex flex-col items-center text-center my-auto py-4">
-        <div class="relative">
-          <img src="${player.photo || buildAvatarDataUri(player.name, team.color)}" alt="${escapeHtml(player.name)}" class="w-32 h-32 sm:w-36 sm:h-36 rounded-full object-cover border-4 border-amber-400 shadow-2xl" />
+        <div onclick="openPlayerProfileModal('${player.id}')" class="relative cursor-pointer group" title="Lihat Kartu Profil &amp; Statistik Karier">
+          <img src="${player.photo || buildAvatarDataUri(player.name, team.color)}" alt="${escapeHtml(player.name)}" class="w-32 h-32 sm:w-36 sm:h-36 rounded-full object-cover border-4 border-amber-400 shadow-2xl group-hover:scale-105 transition" />
           <span class="absolute -bottom-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full text-base font-black text-white shadow-lg" style="background-color:${getRatingBadgeHex(motm.rating)};">
             ${formatRatingComma(motm.rating)}
           </span>
         </div>
         <div class="mt-6 text-[11px] font-black uppercase tracking-widest text-pink-400">${escapeHtml(team.name)} • ${motm.pos}</div>
-        <h3 class="text-2xl sm:text-3xl font-black text-white mt-1">${escapeHtml(player.name)}</h3>
+        <h3 onclick="openPlayerProfileModal('${player.id}')" class="text-2xl sm:text-3xl font-black text-white hover:text-amber-300 cursor-pointer transition mt-1" title="Lihat Kartu Profil &amp; Statistik Karier">${escapeHtml(player.name)}</h3>
         <div class="mt-4 grid grid-cols-3 gap-2.5 w-full max-w-xs">
           <div class="rounded-xl bg-white/5 border border-white/10 p-2.5">
             <div class="text-lg font-black text-emerald-400">${motm.goals || 0}</div>

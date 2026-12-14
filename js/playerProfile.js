@@ -12,6 +12,86 @@ import {
   openModal
 } from './utils.js';
 
+function shortWeekTick(name, maxLen = 12) {
+  const s = String(name || '').trim();
+  return s.length > maxLen ? s.slice(0, maxLen - 1) + '…' : s;
+}
+
+function buildGoalAssistTrendSVG(trend) {
+  if (!trend || trend.length === 0) {
+    return `<div class="text-center py-6 text-xs text-zinc-500">Belum ada riwayat pertandingan selesai untuk menampilkan grafik Goal &amp; Assist.</div>`;
+  }
+
+  const width = 440;
+  const height = 158;
+  const padLeft = 30;
+  const padRight = 18;
+  const padTop = 24;
+  const padBottom = 26;
+  const plotW = width - padLeft - padRight;
+  const plotH = height - padTop - padBottom;
+
+  const maxRaw = Math.max(
+    1,
+    ...trend.map((t) => Math.max(Number(t.goals) || 0, Number(t.assists) || 0))
+  );
+  const maxVal = maxRaw <= 2 ? 2 : maxRaw <= 4 ? 4 : Math.ceil(maxRaw / 2) * 2;
+  const tickValues = maxVal <= 2 ? [0, 1, 2] : [0, Math.round(maxVal / 2), maxVal];
+
+  const groupSlotW = plotW / trend.length;
+  const barW = Math.min(20, Math.max(10, groupSlotW * 0.28));
+  const barGap = Math.min(6, Math.max(3, barW * 0.25));
+
+  return `
+    <svg viewBox="0 0 ${width} ${height}" class="w-full h-40 overflow-visible">
+      <defs>
+        <linearGradient id="goalBarGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#34d399" />
+          <stop offset="100%" stop-color="#059669" />
+        </linearGradient>
+        <linearGradient id="assistBarGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#38bdf8" />
+          <stop offset="100%" stop-color="#0284c7" />
+        </linearGradient>
+      </defs>
+
+      ${tickValues.map((tv) => {
+        const gy = padTop + plotH - (tv / maxVal) * plotH;
+        return `
+          <line x1="${padLeft}" y1="${gy}" x2="${width - padRight}" y2="${gy}" stroke="rgba(255,255,255,${tv === 0 ? '0.14' : '0.07'})" ${tv === 0 ? '' : 'stroke-dasharray="3 3"'} />
+          <text x="${padLeft - 7}" y="${gy + 3}" text-anchor="end" fill="#71717a" font-size="9" font-weight="700">${tv}</text>
+        `;
+      }).join('')}
+
+      ${trend.map((item, idx) => {
+        const g = Number(item.goals) || 0;
+        const a = Number(item.assists) || 0;
+        const centerX = padLeft + groupSlotW * (idx + 0.5);
+        const gx = centerX - barW - barGap / 2;
+        const ax = centerX + barGap / 2;
+
+        const gH = g > 0 ? Math.max(6, (g / maxVal) * plotH) : 3;
+        const aH = a > 0 ? Math.max(6, (a / maxVal) * plotH) : 3;
+        const gy = padTop + plotH - gH;
+        const ay = padTop + plotH - aH;
+
+        return `
+          <g>
+            <title>${escapeHtml(item.fullWeekName || item.weekName)}: ${g} Goal, ${a} Assist (${item.matches} Match)</title>
+            <rect x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" width="${barW.toFixed(1)}" height="${gH.toFixed(1)}" rx="4" fill="${g > 0 ? 'url(#goalBarGrad)' : 'rgba(52,211,153,0.18)'}" />
+            <text x="${(gx + barW / 2).toFixed(1)}" y="${(gy - 5).toFixed(1)}" text-anchor="middle" fill="${g > 0 ? '#6ee7b7' : '#52525b'}" font-size="9.5" font-weight="800">${g}</text>
+
+            <rect x="${ax.toFixed(1)}" y="${ay.toFixed(1)}" width="${barW.toFixed(1)}" height="${aH.toFixed(1)}" rx="4" fill="${a > 0 ? 'url(#assistBarGrad)' : 'rgba(56,189,248,0.18)'}" />
+            <text x="${(ax + barW / 2).toFixed(1)}" y="${(ay - 5).toFixed(1)}" text-anchor="middle" fill="${a > 0 ? '#7dd3fc' : '#52525b'}" font-size="9.5" font-weight="800">${a}</text>
+
+            <text x="${centerX.toFixed(1)}" y="${height - 6}" text-anchor="middle" fill="#a1a1aa" font-size="9" font-weight="700">${escapeHtml(shortWeekTick(item.weekName, trend.length > 5 ? 9 : 13))}</text>
+          </g>
+        `;
+      }).join('')}
+    </svg>
+  `;
+}
+
 function buildTrendSVG(trend) {
   if (!trend || trend.length === 0) {
     return `<div class="text-center py-6 text-xs text-zinc-500">Belum ada riwayat pertandingan selesai untuk menampilkan grafik tren.</div>`;
@@ -57,7 +137,7 @@ function buildTrendSVG(trend) {
       ${pts.map((p) => `
         <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="${getRatingBadgeHex(p.avgRating)}" stroke="#09090b" stroke-width="2" />
         <text x="${p.x}" y="${p.y - 9}" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800">${formatRatingComma(p.avgRating)}</text>
-        <text x="${p.x}" y="${height - 4}" text-anchor="middle" fill="#a1a1aa" font-size="9" font-weight="700">${escapeHtml(p.weekName)}</text>
+        <text x="${p.x}" y="${height - 4}" text-anchor="middle" fill="#a1a1aa" font-size="9" font-weight="700">${escapeHtml(shortWeekTick(p.weekName, trend.length > 5 ? 9 : 13))}</text>
       `).join('')}
     </svg>
   `;
@@ -144,6 +224,27 @@ export function openPlayerProfileModal(playerId) {
         <span class="text-[10px] text-zinc-500">${stats.weeklyTrend.length} pekan tercatat</span>
       </div>
       ${buildTrendSVG(stats.weeklyTrend)}
+    </div>
+
+    <!-- Weekly Goal & Assist Chart -->
+    <div class="bg-kpr-elevated/70 rounded-2xl border border-kpr-border p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+          <i class="fa-solid fa-chart-column text-emerald-400"></i>
+          <span>Grafik Goal &amp; Assist Per Pekan</span>
+        </h5>
+        <div class="flex items-center gap-3 text-[10px] font-bold">
+          <span class="flex items-center gap-1.5 text-emerald-300">
+            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span>
+            Goal (${stats.goals})
+          </span>
+          <span class="flex items-center gap-1.5 text-sky-300">
+            <span class="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block"></span>
+            Assist (${stats.assists})
+          </span>
+        </div>
+      </div>
+      ${buildGoalAssistTrendSVG(stats.weeklyTrend)}
     </div>
 
     <!-- Recent Matches -->

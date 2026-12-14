@@ -255,18 +255,24 @@ export function computePlayersStats(targetWeeks) {
           isMotm
         });
 
-        if (!weekPlayerSum[pid]) weekPlayerSum[pid] = { sum: 0, count: 0 };
+        if (!weekPlayerSum[pid]) weekPlayerSum[pid] = { sum: 0, count: 0, goals: 0, assists: 0 };
         weekPlayerSum[pid].sum += entry.rating;
         weekPlayerSum[pid].count += 1;
+        weekPlayerSum[pid].goals += Number(entry.goals) || 0;
+        weekPlayerSum[pid].assists += Number(entry.assists) || 0;
       });
     });
 
     Object.entries(weekPlayerSum).forEach(([pid, agg]) => {
       if (playerStatsMap[pid] && agg.count > 0) {
+        const cleanWeekName = w.name.split('—')[0].trim();
         playerStatsMap[pid].weeklyTrend.push({
           weekId: w.id,
-          weekName: w.name.split('—')[0].trim(),
+          weekName: cleanWeekName,
+          fullWeekName: w.name,
           avgRating: Math.round((agg.sum / agg.count) * 10) / 10,
+          goals: agg.goals,
+          assists: agg.assists,
           matches: agg.count
         });
       }

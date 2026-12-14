@@ -248,10 +248,10 @@ export function renderFinanceTab() {
         return `
           <tr class="hover:bg-white/[0.02]">
             <td class="py-2.5 px-4">
-              <div class="flex items-center gap-2.5">
-                <img src="${r.player.photo || buildAvatarDataUri(r.player.name)}" alt="${escapeHtml(r.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
+              <div onclick="openPlayerProfileModal('${r.player.id}')" class="flex items-center gap-2.5 cursor-pointer group" title="Lihat Kartu Profil &amp; Statistik Karier">
+                <img src="${r.player.photo || buildAvatarDataUri(r.player.name)}" alt="${escapeHtml(r.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 group-hover:ring-2 group-hover:ring-pink-400 transition" />
                 <div>
-                  <div class="font-extrabold text-white flex items-center gap-1.5">
+                  <div class="font-extrabold text-white group-hover:text-pink-400 transition flex items-center gap-1.5">
                     <span>${escapeHtml(r.player.name)}</span>
                     ${r.isGK ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/30 text-[9px] font-black text-sky-300">GK • FREE</span>` : ''}
                   </div>

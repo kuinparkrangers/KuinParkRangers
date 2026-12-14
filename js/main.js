@@ -46,7 +46,7 @@ import {
   triggerQuickSponsorLogo,
   handleQuickSponsorLogoChange,
   deleteSponsor
-} from './sponsors.js?v=2.18';
+} from './sponsors.js?v=2.19';
 import {
   renderMatchTab,
   handleUpdateCurrentWeekMeta,
@@ -93,7 +93,7 @@ import {
   shareRecapImageToWA,
   downloadFinancePNG,
   shareFinanceImageToWA
-} from './canvasExport.js?v=2.18';
+} from './canvasExport.js?v=2.19';
 import {
   renderTransferTab,
   setPlayerAttendance,
@@ -138,7 +138,7 @@ import {
   handleAddClubTransaction,
   deleteClubTransaction
 } from './tabs/finance.js';
-import { openPlayerProfileModal } from './playerProfile.js';
+import { openPlayerProfileModal } from './playerProfile.js?v=2.19';
 import {
   shareMatchWhatsApp,
   shareRecapWhatsApp,
