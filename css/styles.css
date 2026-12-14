@@ -76,9 +76,9 @@ body {
     padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
   .stat-stepper-btn {
-    min-width: 34px;
-    min-height: 34px;
-    font-size: 14px;
+    min-width: 28px;
+    min-height: 28px;
+    font-size: 13px;
   }
 }
 

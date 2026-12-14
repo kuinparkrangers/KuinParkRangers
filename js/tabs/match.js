@@ -320,14 +320,19 @@ export function renderMatchTab() {
   `;
 }
 
-function renderStatControl(matchId, side, playerId, field, value, iconHtml, label, accentClass, allowScoreEdit) {
+function renderStatControl(matchId, side, playerId, field, value, iconHtml, label, accentClass, allowScoreEdit, activeBorderClass = 'border-white/20') {
+  const num = Number(value) || 0;
+  const isActive = num > 0;
   return `
-    <div class="flex items-center justify-between bg-zinc-900/90 rounded-lg px-2 py-1 gap-1">
-      <span class="text-zinc-400 font-semibold flex items-center gap-1 text-[11px] truncate">${iconHtml}<span>${label}</span></span>
-      <div class="flex items-center gap-1 shrink-0">
-        ${allowScoreEdit ? `<button type="button" onclick="updatePlayerMatchStat('${matchId}', '${side}', '${playerId}', '${field}', -1)" class="stat-stepper-btn bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs">-</button>` : ''}
-        <span class="font-black text-white min-w-[16px] text-center text-xs">${value || 0}</span>
-        ${allowScoreEdit ? `<button type="button" onclick="updatePlayerMatchStat('${matchId}', '${side}', '${playerId}', '${field}', 1)" class="stat-stepper-btn ${accentClass} text-white text-xs">+</button>` : ''}
+    <div class="min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between bg-zinc-900/95 border ${isActive ? activeBorderClass : 'border-white/[0.06]'} rounded-xl px-2.5 py-1.5 gap-1.5 transition">
+      <span class="${isActive ? 'text-white' : 'text-zinc-300'} font-bold flex items-center justify-center sm:justify-start gap-1.5 text-[11px] leading-none whitespace-nowrap">
+        <span class="shrink-0 inline-flex items-center justify-center">${iconHtml}</span>
+        <span>${label}</span>
+      </span>
+      <div class="flex items-center justify-center gap-1.5 shrink-0">
+        ${allowScoreEdit ? `<button type="button" onclick="updatePlayerMatchStat('${matchId}', '${side}', '${playerId}', '${field}', -1)" class="stat-stepper-btn bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs" aria-label="Kurangi ${label}">-</button>` : ''}
+        <span class="font-black ${isActive ? 'text-white' : 'text-zinc-300'} min-w-[18px] text-center text-xs tabular-nums">${num}</span>
+        ${allowScoreEdit ? `<button type="button" onclick="updatePlayerMatchStat('${matchId}', '${side}', '${playerId}', '${field}', 1)" class="stat-stepper-btn ${accentClass} text-white text-xs" aria-label="Tambah ${label}">+</button>` : ''}
       </div>
     </div>
   `;
@@ -396,7 +401,7 @@ function renderSideFormationColumn(week, match, side, team, ratedPlayers, isClea
             ${line.list.length === 0 ? `
               <div class="text-center py-2 text-[11px] text-zinc-600 italic">Tidak ada pemain di lini ini</div>
             ` : `
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="grid grid-cols-1 gap-2.5">
                 ${line.list.map((entry) => {
                   const player = getPlayerById(entry.playerId);
                   const isMotm = motm && motm.playerId === entry.playerId && motm.side === side;
@@ -444,18 +449,18 @@ function renderSideFormationColumn(week, match, side, team, ratedPlayers, isClea
                         </div>
                       </div>
 
-                      <!-- Primary Stats: Gol & Assist -->
-                      <div class="mt-2 pt-2 border-t border-white/5 grid grid-cols-2 gap-1.5">
-                        ${renderStatControl(match.id, side, entry.playerId, 'goals', entry.goals, getSoccerBallSVG(12), 'Gol', 'bg-pink-600 hover:bg-pink-500', allowScoreEdit)}
-                        ${renderStatControl(match.id, side, entry.playerId, 'assists', entry.assists, getAdidasBootSVG(13), 'Ast', 'bg-sky-600 hover:bg-sky-500', allowScoreEdit)}
+                      <!-- Primary Stats: Goal & Assist -->
+                      <div class="mt-2.5 pt-2.5 border-t border-white/5 grid grid-cols-2 gap-2">
+                        ${renderStatControl(match.id, side, entry.playerId, 'goals', entry.goals, getSoccerBallSVG(14), 'Goal', 'bg-pink-600 hover:bg-pink-500', allowScoreEdit, 'border-pink-500/45 bg-pink-500/10')}
+                        ${renderStatControl(match.id, side, entry.playerId, 'assists', entry.assists, getAdidasBootSVG(15), 'Assist', 'bg-sky-600 hover:bg-sky-500', allowScoreEdit, 'border-sky-500/45 bg-sky-500/10')}
                       </div>
 
                       <!-- Extra Stats: OG / KK / KM -->
                       ${(allowScoreEdit || hasExtraBadges) ? `
-                      <div class="mt-1.5 grid grid-cols-3 gap-1.5">
-                        ${renderStatControl(match.id, side, entry.playerId, 'ownGoals', entry.ownGoals, getOwnGoalBallSVG(12), 'OG', 'bg-rose-600 hover:bg-rose-500', allowScoreEdit)}
-                        ${renderStatControl(match.id, side, entry.playerId, 'yellowCards', entry.yellowCards, getCardSVG('yellow', 11), 'KK', 'bg-amber-600 hover:bg-amber-500', allowScoreEdit)}
-                        ${renderStatControl(match.id, side, entry.playerId, 'redCards', entry.redCards, getCardSVG('red', 11), 'KM', 'bg-red-600 hover:bg-red-500', allowScoreEdit)}
+                      <div class="mt-2 grid grid-cols-3 gap-2">
+                        ${renderStatControl(match.id, side, entry.playerId, 'ownGoals', entry.ownGoals, getOwnGoalBallSVG(13), 'OG', 'bg-rose-600 hover:bg-rose-500', allowScoreEdit, 'border-rose-500/45 bg-rose-500/10')}
+                        ${renderStatControl(match.id, side, entry.playerId, 'yellowCards', entry.yellowCards, getCardSVG('yellow', 12), 'KK', 'bg-amber-600 hover:bg-amber-500', allowScoreEdit, 'border-amber-500/45 bg-amber-500/10')}
+                        ${renderStatControl(match.id, side, entry.playerId, 'redCards', entry.redCards, getCardSVG('red', 12), 'KM', 'bg-red-600 hover:bg-red-500', allowScoreEdit, 'border-red-500/45 bg-red-500/10')}
                       </div>` : ''}
                     </div>
                   `;
