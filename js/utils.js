@@ -123,7 +123,8 @@ export function formatRupiah(amount) {
 }
 
 export function getRatingBadgeHex(rating) {
-  const val = Number(rating || 0);
+  const val = Math.round(Number(rating || 0) * 10) / 10;
+  if (val >= 8.0) return '#3b82f6';
   if (val >= 7.0) return '#22c55e';
   if (val >= 6.0) return '#f97316';
   return '#ef4444';

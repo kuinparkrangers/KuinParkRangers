@@ -449,10 +449,10 @@ function getSponsorBarMetrics(sponsors, canvasW) {
   if (!sponsors || sponsors.length === 0) {
     return { height: 0, rows: 0, cols: 0, itemH: 0, rowGap: 12 };
   }
-  const maxPerRow = canvasW < 760 ? 2 : 4;
+  const maxPerRow = canvasW < 620 ? 1 : (canvasW < 920 || sponsors.length === 4 ? 2 : 3);
   const cols = Math.min(maxPerRow, sponsors.length);
   const rows = Math.ceil(sponsors.length / cols);
-  const itemH = canvasW < 760 ? 70 : 84;
+  const itemH = canvasW < 760 ? 84 : 94;
   const rowGap = 12;
   const height = 42 + rows * itemH + (rows - 1) * rowGap + 16;
   return { height, rows, cols, itemH, rowGap };
@@ -483,9 +483,58 @@ async function drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, opts
   const availW = width - innerPad * 2;
   const totalRows = Math.ceil(sponsors.length / cols);
 
+  // Helper wrap teks penuh (tidak pernah memotong nama sponsor dengan "...")
+  const wrapFullText = (text, maxW, startSize, minSize, maxLines) => {
+    const clean = String(text || '').trim();
+    if (!clean) return { lines: [''], fontSize: startSize };
+    const words = clean.split(/\s+/);
+
+    for (let sz = startSize; sz >= minSize; sz -= 1) {
+      ctx.font = `800 ${sz}px Inter, Arial, sans-serif`;
+      const lines = [];
+      let current = '';
+      let overflowedWord = false;
+
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        if (ctx.measureText(w).width > maxW) {
+          overflowedWord = true;
+          break;
+        }
+        const test = current ? `${current} ${w}` : w;
+        if (ctx.measureText(test).width <= maxW) {
+          current = test;
+        } else {
+          if (current) lines.push(current);
+          current = w;
+        }
+      }
+      if (current) lines.push(current);
+      if (!overflowedWord && lines.length <= maxLines) {
+        return { lines, fontSize: sz };
+      }
+    }
+
+    // Jika masih sangat panjang pada ukuran minimum, bungkus karakter tanpa memotong teks
+    ctx.font = `800 ${minSize}px Inter, Arial, sans-serif`;
+    const fallbackLines = [];
+    let cur = '';
+    for (let i = 0; i < words.length; i++) {
+      const test = cur ? `${cur} ${words[i]}` : words[i];
+      if (ctx.measureText(test).width <= maxW || !cur) {
+        cur = test;
+      } else {
+        fallbackLines.push(cur);
+        cur = words[i];
+      }
+    }
+    if (cur) fallbackLines.push(cur);
+    return { lines: fallbackLines, fontSize: minSize };
+  };
+
   for (let r = 0; r < totalRows; r++) {
     const rowItems = sponsors.slice(r * cols, (r + 1) * cols);
-    const maxItemW = Math.min(460, (availW - (cols - 1) * gapX) / cols);
+    const maxItemW = Math.min(540, (availW - (cols - 1) * gapX) / cols);
     const rowTotalW = rowItems.length * maxItemW + (rowItems.length - 1) * gapX;
     const rowStartX = x + (width - rowTotalW) / 2;
     const ry = y + 42 + r * (itemH + rowGap);
@@ -501,9 +550,9 @@ async function drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, opts
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      const logoBoxSize = itemH - 16;
+      const logoBoxSize = itemH - 18;
       const lx = ix + 10;
-      const ly = ry + 8;
+      const ly = ry + 9;
       const spImg = sp.logo ? await loadImgSafe(sp.logo, null) : null;
 
       if (spImg && spImg.width > 0 && spImg.height > 0) {
@@ -537,28 +586,32 @@ async function drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, opts
       }
 
       const textX = lx + logoBoxSize + 14;
-      const textMaxW = Math.max(40, maxItemW - (logoBoxSize + 34));
-      const clipText = (str, fontStr) => {
-        ctx.font = fontStr;
-        let out = String(str || '');
-        if (ctx.measureText(out).width <= textMaxW) return out;
-        while (out.length > 3 && ctx.measureText(out + '…').width > textMaxW) {
-          out = out.slice(0, -1);
-        }
-        return out + '…';
-      };
+      const textMaxW = Math.max(60, maxItemW - (logoBoxSize + 34));
+      const startNameSz = width < 700 ? 13.5 : 16;
+      const minNameSz = width < 700 ? 10 : 11;
+      const wrapped = wrapFullText(sp.name || 'Official Partner', textMaxW, startNameSz, minNameSz, 2);
 
-      const nameFont = width < 700 ? '800 13.5px Inter, Arial, sans-serif' : '800 16.5px Inter, Arial, sans-serif';
-      const catFont = width < 700 ? '600 11px Inter, Arial, sans-serif' : '600 13px Inter, Arial, sans-serif';
+      const lineH = wrapped.fontSize + 3.5;
+      const catSize = width < 700 ? 10.5 : 12.5;
+      const totalBlockH = wrapped.lines.length * lineH + 4 + catSize;
+      const startTextY = ry + (itemH - totalBlockH) / 2 + wrapped.fontSize * 0.85;
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#ffffff';
-      ctx.font = nameFont;
-      ctx.fillText(clipText(sp.name || 'Official Partner', nameFont), textX, ry + itemH / 2 - 4);
+      ctx.font = `800 ${wrapped.fontSize}px Inter, Arial, sans-serif`;
+      wrapped.lines.forEach((lineStr, lIdx) => {
+        ctx.fillText(lineStr, textX, startTextY + lIdx * lineH);
+      });
 
+      const catText = String(sp.category || 'Official Sponsor').trim();
+      let finalCatSz = catSize;
+      ctx.font = `600 ${finalCatSz}px Inter, Arial, sans-serif`;
+      while (finalCatSz > 9 && ctx.measureText(catText).width > textMaxW) {
+        finalCatSz -= 0.5;
+        ctx.font = `600 ${finalCatSz}px Inter, Arial, sans-serif`;
+      }
       ctx.fillStyle = '#a1a1aa';
-      ctx.font = catFont;
-      ctx.fillText(clipText(sp.category || 'Official Sponsor', catFont), textX, ry + itemH / 2 + 16);
+      ctx.fillText(catText, textX, startTextY + wrapped.lines.length * lineH + 2);
     }
   }
 }
