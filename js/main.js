@@ -93,7 +93,7 @@ import {
   shareRecapImageToWA,
   downloadFinancePNG,
   shareFinanceImageToWA
-} from './canvasExport.js?v=2.14';
+} from './canvasExport.js?v=2.15';
 import {
   renderTransferTab,
   setPlayerAttendance,
