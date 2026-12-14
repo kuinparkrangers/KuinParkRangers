@@ -1,0 +1,487 @@
+// =========================================================
+// CENTRAL APP STORE, SEED DATA & NORMALISASI STATE
+// =========================================================
+
+import {
+  DEFAULT_ROLE_PINS,
+  DEFAULT_RATING_WEIGHTS,
+  DEFAULT_WEEKLY_FEE
+} from './config.js';
+import { buildAvatarDataUri } from './utils.js';
+
+export const store = {
+  appState: null,
+  envMode: 'staging', // 'staging' (aman di localhost) atau 'production' (Google Sheets live)
+  runtimeBackendUrl: '',
+  isBackendConnected: false,
+  serverAuthSupported: false,
+  authToken: '',
+  currentRole: 'viewer',
+  currentTab: 'match',
+  infografisMode: 'match',
+  infografisTemplate: 'pitch', // 'pitch' | 'totw' | 'motm' | 'matchday' | 'standings'
+  infografisRatio: 'standard', // 'standard' | 'square' | 'story'
+  matchStatusFilter: 'ALL',
+  tempPlayerPhoto: '',
+  tempTeamLogo: '',
+  tempSponsorLogo: '',
+  quickReplaceTeamId: '',
+  quickReplaceSponsorId: '',
+  currentRenderedTeamCards: [],
+  currentScoreBannerData: null,
+  activeProfilePlayerId: null,
+  autoBalancePreview: null
+};
+
+let renderAllCallback = null;
+export function registerRenderAll(fn) {
+  renderAllCallback = fn;
+}
+export function triggerRenderAll() {
+  if (typeof renderAllCallback === 'function') {
+    renderAllCallback();
+  }
+}
+
+export function buildSampleWeekMatches(weekId, homeTeamId, awayTeamId, homeRoster, awayRoster) {
+  const scorePairs = [
+    [2, 1], [1, 1], [3, 0], [0, 2], [2, 2], [1, 0],
+    [3, 1], [0, 0], [2, 1], [1, 2], [0, 0], [0, 0]
+  ];
+  const matches = [];
+  for (let i = 0; i < 12; i++) {
+    const isSwapped = i % 2 === 1;
+    const hId = isSwapped ? awayTeamId : homeTeamId;
+    const aId = isSwapped ? homeTeamId : awayTeamId;
+    const hRos = isSwapped ? awayRoster : homeRoster;
+    const aRos = isSwapped ? homeRoster : awayRoster;
+    const [gH, gA] = scorePairs[i % scorePairs.length];
+
+    const hLineup = hRos.map((item, idx) => ({
+      playerId: item.playerId,
+      pos: item.pos,
+      goals: i < 10 && idx === hRos.length - 1 ? gH : 0,
+      assists: i < 10 && idx === hRos.length - 2 && gH > 0 ? Math.min(gH, 1) : 0,
+      saves: i < 10 && item.pos === 'GK' ? ((i + 1) % 3) + 1 : 0,
+      ownGoals: 0,
+      yellowCards: i === 2 && idx === 1 ? 1 : 0,
+      redCards: 0
+    }));
+
+    const aLineup = aRos.map((item, idx) => ({
+      playerId: item.playerId,
+      pos: item.pos,
+      goals: i < 10 && idx === aRos.length - 1 ? gA : 0,
+      assists: i < 10 && idx === aRos.length - 2 && gA > 0 ? Math.min(gA, 1) : 0,
+      saves: i < 10 && item.pos === 'GK' ? ((i + 2) % 3) : 0,
+      ownGoals: 0,
+      yellowCards: 0,
+      redCards: 0
+    }));
+
+    matches.push({
+      id: `${weekId}_m${i + 1}`,
+      title: `Match #${i + 1}`,
+      homeTeamId: String(hId),
+      awayTeamId: String(aId),
+      played: i < 10,
+      homeCleanSheetOverride: null,
+      awayCleanSheetOverride: null,
+      lineups: {
+        home: hLineup,
+        away: aLineup
+      }
+    });
+  }
+  return matches;
+}
+
+export function createSeedData() {
+  const players = [
+    { id: 'p1', name: 'Rizky Pratama', number: '10', preferredPos: 'FWD', photo: buildAvatarDataUri('Rizky Pratama', '#ec4899') },
+    { id: 'p2', name: 'Bagas Kurniawan', number: '9', preferredPos: 'FWD', photo: buildAvatarDataUri('Bagas Kurniawan', '#3b82f6') },
+    { id: 'p3', name: 'Dimas Saputra', number: '7', preferredPos: 'MID', photo: buildAvatarDataUri('Dimas Saputra', '#10b981') },
+    { id: 'p4', name: 'Fajar Nugroho', number: '8', preferredPos: 'MID', photo: buildAvatarDataUri('Fajar Nugroho', '#f59e0b') },
+    { id: 'p5', name: 'Arif Hidayat', number: '4', preferredPos: 'DEF', photo: buildAvatarDataUri('Arif Hidayat', '#8b5cf6') },
+    { id: 'p6', name: 'Ilham Ramadhan', number: '5', preferredPos: 'DEF', photo: buildAvatarDataUri('Ilham Ramadhan', '#06b6d4') },
+    { id: 'p7', name: 'Hendra Wijaya', number: '1', preferredPos: 'GK', photo: buildAvatarDataUri('Hendra Wijaya', '#f43f5e') },
+    { id: 'p8', name: 'Bima Sakti', number: '11', preferredPos: 'FWD', photo: buildAvatarDataUri('Bima Sakti', '#eab308') },
+    { id: 'p9', name: 'Reza Pahlevi', number: '6', preferredPos: 'MID', photo: buildAvatarDataUri('Reza Pahlevi', '#14b8a6') },
+    { id: 'p10', name: 'Yoga Permana', number: '3', preferredPos: 'DEF', photo: buildAvatarDataUri('Yoga Permana', '#6366f1') },
+    { id: 'p11', name: 'Andi Setiawan', number: '2', preferredPos: 'DEF', photo: buildAvatarDataUri('Andi Setiawan', '#a855f7') },
+    { id: 'p12', name: 'Nanda Putra', number: '12', preferredPos: 'GK', photo: buildAvatarDataUri('Nanda Putra', '#ec4899') },
+    { id: 'p13', name: 'Bayu Anggara', number: '14', preferredPos: 'FWD', photo: buildAvatarDataUri('Bayu Anggara', '#22c55e') },
+    { id: 'p14', name: 'Sandi Maulana', number: '17', preferredPos: 'MID', photo: buildAvatarDataUri('Sandi Maulana', '#f97316') }
+  ];
+
+  const w1PinkRoster = [
+    { playerId: 'p7', pos: 'GK' },
+    { playerId: 'p5', pos: 'DEF' },
+    { playerId: 'p6', pos: 'DEF' },
+    { playerId: 'p3', pos: 'MID' },
+    { playerId: 'p4', pos: 'MID' },
+    { playerId: 'p1', pos: 'FWD' },
+    { playerId: 'p13', pos: 'FWD' }
+  ];
+
+  const w1BlackRoster = [
+    { playerId: 'p12', pos: 'GK' },
+    { playerId: 'p10', pos: 'DEF' },
+    { playerId: 'p11', pos: 'DEF' },
+    { playerId: 'p9', pos: 'MID' },
+    { playerId: 'p14', pos: 'MID' },
+    { playerId: 'p2', pos: 'FWD' },
+    { playerId: 'p8', pos: 'FWD' }
+  ];
+
+  const w2PinkRoster = [
+    { playerId: 'p7', pos: 'GK' },
+    { playerId: 'p5', pos: 'DEF' },
+    { playerId: 'p6', pos: 'DEF' },
+    { playerId: 'p3', pos: 'MID' },
+    { playerId: 'p4', pos: 'MID' },
+    { playerId: 'p2', pos: 'FWD' },
+    { playerId: 'p13', pos: 'FWD' }
+  ];
+
+  const w2BlackRoster = [
+    { playerId: 'p12', pos: 'GK' },
+    { playerId: 'p10', pos: 'DEF' },
+    { playerId: 'p11', pos: 'DEF' },
+    { playerId: 'p9', pos: 'MID' },
+    { playerId: 'p14', pos: 'MID' },
+    { playerId: 'p1', pos: 'FWD' },
+    { playerId: 'p8', pos: 'FWD' }
+  ];
+
+  const buildPosMap = (ros) => {
+    const m = {};
+    ros.forEach((r) => { m[r.playerId] = r.pos; });
+    return m;
+  };
+
+  const defaultAttendance = {};
+  const defaultPaymentsW1 = {};
+  const defaultPaymentsW2 = {};
+  players.forEach((p, idx) => {
+    defaultAttendance[p.id] = 'HADIR';
+    const isGk = p.preferredPos === 'GK';
+    defaultPaymentsW1[p.id] = isGk
+      ? { status: 'GRATIS', amount: 0 }
+      : { status: 'LUNAS', amount: DEFAULT_WEEKLY_FEE };
+    defaultPaymentsW2[p.id] = isGk
+      ? { status: 'GRATIS', amount: 0 }
+      : { status: idx < 11 ? 'LUNAS' : 'BELUM', amount: DEFAULT_WEEKLY_FEE };
+  });
+
+  const weeks = [
+    {
+      id: 'w1',
+      name: 'Pekan 1 — KPR Fun League',
+      date: '2026-12-06',
+      venue: 'Kuin Mini Soccer Arena',
+      attendance: { ...defaultAttendance },
+      finance: {
+        feePerPlayer: DEFAULT_WEEKLY_FEE,
+        fieldCost: 400000,
+        otherIncome: 0,
+        otherIncomes: [],
+        otherExpense: 30000,
+        otherExpenses: [
+          { id: 'oe_w1_1', label: 'Air Mineral 2 Dus', amount: 20000 },
+          { id: 'oe_w1_2', label: 'Es Batu', amount: 10000 }
+        ],
+        note: 'Sewa lapangan 2 jam',
+        payments: defaultPaymentsW1
+      },
+      teams: [
+        {
+          id: 'w1_t_pink',
+          name: 'KPR PINK',
+          color: '#ec4899',
+          logo: '',
+          playerIds: w1PinkRoster.map((r) => r.playerId),
+          playerPositions: buildPosMap(w1PinkRoster)
+        },
+        {
+          id: 'w1_t_black',
+          name: 'KPR BLACK',
+          color: '#3f3f46',
+          logo: '',
+          playerIds: w1BlackRoster.map((r) => r.playerId),
+          playerPositions: buildPosMap(w1BlackRoster)
+        }
+      ],
+      matches: buildSampleWeekMatches('w1', 'w1_t_pink', 'w1_t_black', w1PinkRoster, w1BlackRoster)
+    },
+    {
+      id: 'w2',
+      name: 'Pekan 2 — KPR Fun League',
+      date: '2026-12-13',
+      venue: 'Kuin Mini Soccer Arena',
+      attendance: { ...defaultAttendance },
+      finance: {
+        feePerPlayer: DEFAULT_WEEKLY_FEE,
+        fieldCost: 400000,
+        otherIncome: 50000,
+        otherIncomes: [
+          { id: 'oi_w2_1', label: 'Donasi Tambahan Kas Member', amount: 50000 }
+        ],
+        otherExpense: 25000,
+        otherExpenses: [
+          { id: 'oe_w2_1', label: 'Air Mineral', amount: 15000 },
+          { id: 'oe_w2_2', label: 'Es Batu & Parkir', amount: 10000 }
+        ],
+        note: 'Sewa lapangan 2 jam',
+        payments: defaultPaymentsW2
+      },
+      teams: [
+        {
+          id: 'w2_t_pink',
+          name: 'KPR PINK',
+          color: '#ec4899',
+          logo: '',
+          playerIds: w2PinkRoster.map((r) => r.playerId),
+          playerPositions: buildPosMap(w2PinkRoster)
+        },
+        {
+          id: 'w2_t_black',
+          name: 'KPR BLACK',
+          color: '#3f3f46',
+          logo: '',
+          playerIds: w2BlackRoster.map((r) => r.playerId),
+          playerPositions: buildPosMap(w2BlackRoster)
+        }
+      ],
+      matches: buildSampleWeekMatches('w2', 'w2_t_pink', 'w2_t_black', w2PinkRoster, w2BlackRoster)
+    }
+  ];
+
+  return {
+    clubLogo: '',
+    waGroupUrl: '',
+    rolePins: { ...DEFAULT_ROLE_PINS },
+    ratingWeights: { ...DEFAULT_RATING_WEIGHTS },
+    activeWeekId: 'w2',
+    activeMatchId: 'w2_m1',
+    players,
+    weeks,
+    clubTransactions: [],
+    sponsors: [
+      {
+        id: 'sp1',
+        name: 'PT. BANJAR BAKULA PROPERTI',
+        category: 'Official Main Sponsor',
+        logo: ''
+      },
+      {
+        id: 'sp2',
+        name: 'CV. BAKULA NUSANTARA ENGINEERING',
+        category: 'Official Engineering Partner',
+        logo: ''
+      }
+    ]
+  };
+}
+
+function normalizeLineupEntry(entry, defaultPos = 'MID') {
+  return {
+    playerId: String(entry.playerId),
+    pos: entry.pos || defaultPos,
+    goals: Number(entry.goals) || 0,
+    assists: Number(entry.assists) || 0,
+    saves: Number(entry.saves) || 0,
+    ownGoals: Number(entry.ownGoals) || 0,
+    yellowCards: Number(entry.yellowCards) || 0,
+    redCards: Number(entry.redCards) || 0
+  };
+}
+
+export function normalizeState(rawState) {
+  const seed = createSeedData();
+  const rawWeights = (rawState && rawState.ratingWeights) || {};
+  const legacyBase = rawWeights.base !== undefined ? Number(rawWeights.base) : 6.0;
+
+  const mergedWeights = {
+    ...DEFAULT_RATING_WEIGHTS,
+    ...rawWeights,
+    baseGK: rawWeights.baseGK !== undefined ? Number(rawWeights.baseGK) : legacyBase,
+    baseDEF: rawWeights.baseDEF !== undefined ? Number(rawWeights.baseDEF) : legacyBase,
+    baseMID: rawWeights.baseMID !== undefined ? Number(rawWeights.baseMID) : legacyBase,
+    baseFWD: rawWeights.baseFWD !== undefined ? Number(rawWeights.baseFWD) : legacyBase,
+    winBonus: rawWeights.winBonus !== undefined ? Number(rawWeights.winBonus) : DEFAULT_RATING_WEIGHTS.winBonus,
+    saveGK: rawWeights.saveGK !== undefined ? Number(rawWeights.saveGK) : DEFAULT_RATING_WEIGHTS.saveGK,
+    ownGoal: rawWeights.ownGoal !== undefined ? Number(rawWeights.ownGoal) : DEFAULT_RATING_WEIGHTS.ownGoal,
+    yellowCard: rawWeights.yellowCard !== undefined ? Number(rawWeights.yellowCard) : DEFAULT_RATING_WEIGHTS.yellowCard,
+    redCard: rawWeights.redCard !== undefined ? Number(rawWeights.redCard) : DEFAULT_RATING_WEIGHTS.redCard
+  };
+
+  const st = {
+    ...seed,
+    ...(rawState || {}),
+    waGroupUrl: (rawState && rawState.waGroupUrl) || '',
+    rolePins: { ...DEFAULT_ROLE_PINS, ...((rawState && rawState.rolePins) || {}) },
+    ratingWeights: mergedWeights,
+    clubTransactions: Array.isArray(rawState && rawState.clubTransactions) ? rawState.clubTransactions : []
+  };
+
+  if (Array.isArray(st.players)) {
+    st.players.forEach((p) => {
+      p.id = String(p.id);
+      if (!p.preferredPos) p.preferredPos = 'MID';
+    });
+  } else {
+    st.players = seed.players;
+  }
+
+  if (!Array.isArray(st.weeks) || st.weeks.length === 0) {
+    st.weeks = seed.weeks;
+  }
+
+  st.weeks.forEach((w) => {
+    w.id = String(w.id);
+    if (!w.attendance || typeof w.attendance !== 'object') {
+      w.attendance = {};
+      (w.teams || []).forEach((t) => {
+        (t.playerIds || []).forEach((pid) => {
+          w.attendance[String(pid)] = 'HADIR';
+        });
+      });
+    }
+    if (!w.finance || typeof w.finance !== 'object') {
+      w.finance = {
+        feePerPlayer: DEFAULT_WEEKLY_FEE,
+        fieldCost: 0,
+        otherIncome: 0,
+        otherIncomes: [],
+        otherExpense: 0,
+        otherExpenses: [],
+        note: '',
+        payments: {}
+      };
+    } else {
+      w.finance.feePerPlayer = Number(w.finance.feePerPlayer) >= 0 ? Number(w.finance.feePerPlayer) : DEFAULT_WEEKLY_FEE;
+      w.finance.fieldCost = Number(w.finance.fieldCost) || 0;
+      if (!Array.isArray(w.finance.otherIncomes)) {
+        const legacyInc = Number(w.finance.otherIncome) || 0;
+        w.finance.otherIncomes = legacyInc > 0
+          ? [{ id: `oi_legacy_${w.id}`, label: 'Dana Masuk Lainnya', amount: legacyInc }]
+          : [];
+      } else {
+        w.finance.otherIncomes = w.finance.otherIncomes
+          .filter((item) => item && (item.label || Number(item.amount) > 0))
+          .map((item, idx) => ({
+            id: String(item.id || `oi_${w.id}_${idx}`),
+            label: String(item.label || 'Dana Masuk').trim(),
+            amount: Math.max(0, Number(item.amount) || 0)
+          }));
+      }
+      w.finance.otherIncome = w.finance.otherIncomes.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      if (!Array.isArray(w.finance.otherExpenses)) {
+        const legacyAmt = Number(w.finance.otherExpense) || 0;
+        w.finance.otherExpenses = legacyAmt > 0
+          ? [{ id: `oe_legacy_${w.id}`, label: w.finance.note || 'Biaya Lainnya', amount: legacyAmt }]
+          : [];
+      } else {
+        w.finance.otherExpenses = w.finance.otherExpenses
+          .filter((item) => item && (item.label || Number(item.amount) > 0))
+          .map((item, idx) => ({
+            id: String(item.id || `oe_${w.id}_${idx}`),
+            label: String(item.label || 'Biaya Lainnya').trim(),
+            amount: Math.max(0, Number(item.amount) || 0)
+          }));
+      }
+      w.finance.otherExpense = w.finance.otherExpenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      w.finance.note = w.finance.note || '';
+      if (!w.finance.payments || typeof w.finance.payments !== 'object') {
+        w.finance.payments = {};
+      }
+    }
+
+    (w.teams || []).forEach((t) => {
+      t.id = String(t.id);
+      t.playerIds = Array.isArray(t.playerIds) ? [...new Set(t.playerIds.map((pid) => String(pid)))] : [];
+      if (!t.playerPositions) t.playerPositions = {};
+    });
+
+    (w.matches || []).forEach((m) => {
+      m.id = String(m.id);
+      m.homeTeamId = String(m.homeTeamId);
+      m.awayTeamId = String(m.awayTeamId);
+      if (!m.lineups) m.lineups = { home: [], away: [] };
+      if (!Array.isArray(m.lineups.home)) m.lineups.home = [];
+      if (!Array.isArray(m.lineups.away)) m.lineups.away = [];
+      if (!Array.isArray(m.excludedHomeIds)) m.excludedHomeIds = [];
+      if (!Array.isArray(m.excludedAwayIds)) m.excludedAwayIds = [];
+
+      m.lineups.home = m.lineups.home.map((entry) => normalizeLineupEntry(entry));
+      m.lineups.away = m.lineups.away.map((entry) => normalizeLineupEntry(entry));
+
+      const homeTeam = (w.teams || []).find((t) => t.id === m.homeTeamId);
+      if (homeTeam) {
+        homeTeam.playerIds.forEach((pid) => {
+          const sPid = String(pid);
+          if (!m.excludedHomeIds.includes(sPid) && !m.lineups.home.some((x) => String(x.playerId) === sPid)) {
+            m.lineups.home.push(normalizeLineupEntry({
+              playerId: sPid,
+              pos: (homeTeam.playerPositions && homeTeam.playerPositions[sPid]) || 'MID'
+            }));
+          }
+        });
+      }
+
+      const awayTeam = (w.teams || []).find((t) => t.id === m.awayTeamId);
+      if (awayTeam) {
+        awayTeam.playerIds.forEach((pid) => {
+          const sPid = String(pid);
+          if (!m.excludedAwayIds.includes(sPid) && !m.lineups.away.some((x) => String(x.playerId) === sPid)) {
+            m.lineups.away.push(normalizeLineupEntry({
+              playerId: sPid,
+              pos: (awayTeam.playerPositions && awayTeam.playerPositions[sPid]) || 'MID'
+            }));
+          }
+        });
+      }
+    });
+  });
+
+  if (!st.weeks.some((w) => w.id === st.activeWeekId)) {
+    st.activeWeekId = st.weeks[0].id;
+  }
+  const activeWeek = st.weeks.find((w) => w.id === st.activeWeekId);
+  if (activeWeek && activeWeek.matches.length > 0 && !activeWeek.matches.some((m) => m.id === st.activeMatchId)) {
+    st.activeMatchId = activeWeek.matches[0].id;
+  }
+  return st;
+}
+
+export function getActiveWeek() {
+  if (!store.appState || !store.appState.weeks) return null;
+  return store.appState.weeks.find((w) => w.id === store.appState.activeWeekId) || store.appState.weeks[0];
+}
+
+export function getPlayerById(id) {
+  const targetId = String(id);
+  const found = (store.appState && store.appState.players || []).find((p) => String(p.id) === targetId);
+  return found || { id: targetId, name: 'Pemain', number: '', preferredPos: 'MID', photo: '' };
+}
+
+export function getTeamById(week, teamId) {
+  if (!week) return { id: teamId, name: 'Tim', color: '#ec4899', logo: '', playerIds: [], playerPositions: {} };
+  return week.teams.find((t) => String(t.id) === String(teamId)) || {
+    id: teamId, name: 'Tim', color: '#ec4899', logo: '', playerIds: [], playerPositions: {}
+  };
+}
+
+export function getPlayerPreferredPos(playerId, week = null) {
+  const sPid = String(playerId);
+  if (week && Array.isArray(week.teams)) {
+    for (const t of week.teams) {
+      if (t.playerPositions && t.playerPositions[sPid]) {
+        return t.playerPositions[sPid];
+      }
+    }
+  }
+  const master = getPlayerById(sPid);
+  return master.preferredPos || 'MID';
+}

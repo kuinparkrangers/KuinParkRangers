@@ -1,0 +1,403 @@
+// =========================================================
+// MESIN PERHITUNGAN RATING, MOTM, KLASEMEN & TEAM OF THE WEEK
+// =========================================================
+
+import { DEFAULT_RATING_WEIGHTS } from './config.js';
+import { store, getPlayerById, getTeamById } from './state.js';
+
+export function getMatchEffectiveScores(match) {
+  const homeLineup = (match.lineups && match.lineups.home) || [];
+  const awayLineup = (match.lineups && match.lineups.away) || [];
+
+  const homeGoals = homeLineup.reduce((sum, p) => sum + (Number(p.goals) || 0), 0);
+  const awayGoals = awayLineup.reduce((sum, p) => sum + (Number(p.goals) || 0), 0);
+  const homeOG = homeLineup.reduce((sum, p) => sum + (Number(p.ownGoals) || 0), 0);
+  const awayOG = awayLineup.reduce((sum, p) => sum + (Number(p.ownGoals) || 0), 0);
+
+  // Own goal tim lawan menambah skor tim ini
+  const homeScore = homeGoals + awayOG;
+  const awayScore = awayGoals + homeOG;
+
+  const homeCS = match.homeCleanSheetOverride !== null && match.homeCleanSheetOverride !== undefined
+    ? Boolean(match.homeCleanSheetOverride)
+    : (awayScore === 0);
+
+  const awayCS = match.awayCleanSheetOverride !== null && match.awayCleanSheetOverride !== undefined
+    ? Boolean(match.awayCleanSheetOverride)
+    : (homeScore === 0);
+
+  return { homeScore, awayScore, homeCS, awayCS, homeOG, awayOG };
+}
+
+export function calculatePlayerMatchRating(entry, teamCleanSheet, teamWon = false) {
+  const w = (store.appState && store.appState.ratingWeights) || DEFAULT_RATING_WEIGHTS;
+  const pos = entry.pos || 'MID';
+  const goals = Number(entry.goals) || 0;
+  const assists = Number(entry.assists) || 0;
+  const saves = Number(entry.saves) || 0;
+  const ownGoals = Number(entry.ownGoals) || 0;
+  const yellowCards = Number(entry.yellowCards) || 0;
+  const redCards = Number(entry.redCards) || 0;
+
+  const fallbackBase = w.base !== undefined ? Number(w.base) : 6.0;
+  let baseRating = fallbackBase;
+  if (pos === 'GK') baseRating = w.baseGK !== undefined ? Number(w.baseGK) : fallbackBase;
+  else if (pos === 'DEF') baseRating = w.baseDEF !== undefined ? Number(w.baseDEF) : fallbackBase;
+  else if (pos === 'MID') baseRating = w.baseMID !== undefined ? Number(w.baseMID) : fallbackBase;
+  else if (pos === 'FWD') baseRating = w.baseFWD !== undefined ? Number(w.baseFWD) : fallbackBase;
+
+  const winBonus = teamWon ? (w.winBonus !== undefined ? Number(w.winBonus) : 0.5) : 0;
+
+  let csBonus = 0;
+  let csEligible = false;
+  if (teamCleanSheet) {
+    if (pos === 'GK') {
+      csBonus = Number(w.csGK) || 0;
+      csEligible = true;
+    } else if (pos === 'DEF') {
+      csBonus = Number(w.csDEF) || 0;
+      csEligible = true;
+    } else if (pos === 'MID') {
+      csBonus = Number(w.csMID) || 0;
+      csEligible = true;
+    }
+  }
+
+  const ogPenalty = ownGoals * (w.ownGoal !== undefined ? Number(w.ownGoal) : DEFAULT_RATING_WEIGHTS.ownGoal);
+  const ycPenalty = yellowCards * (w.yellowCard !== undefined ? Number(w.yellowCard) : DEFAULT_RATING_WEIGHTS.yellowCard);
+  const rcPenalty = redCards * (w.redCard !== undefined ? Number(w.redCard) : DEFAULT_RATING_WEIGHTS.redCard);
+
+  const raw =
+    baseRating +
+    winBonus +
+    goals * (Number(w.goal) || 0) +
+    assists * (Number(w.assist) || 0) +
+    csBonus +
+    ogPenalty +
+    ycPenalty +
+    rcPenalty;
+
+  const rating = Math.round(Math.min(10.0, Math.max(1.0, raw)) * 10) / 10;
+  return { rating, csBonus, csEligible, winBonus };
+}
+
+export function evaluateMatchRatingsAndMOTM(match) {
+  const scores = getMatchEffectiveScores(match);
+  const homeLineup = (match.lineups && match.lineups.home) || [];
+  const awayLineup = (match.lineups && match.lineups.away) || [];
+  const homeWon = scores.homeScore > scores.awayScore;
+  const awayWon = scores.awayScore > scores.homeScore;
+
+  const ratedHome = homeLineup.map((entry) => {
+    const calc = calculatePlayerMatchRating(entry, scores.homeCS, homeWon);
+    return { ...entry, playerId: String(entry.playerId), side: 'home', ...calc };
+  });
+
+  const ratedAway = awayLineup.map((entry) => {
+    const calc = calculatePlayerMatchRating(entry, scores.awayCS, awayWon);
+    return { ...entry, playerId: String(entry.playerId), side: 'away', ...calc };
+  });
+
+  const allRated = [...ratedHome, ...ratedAway];
+  let motm = null;
+  if (allRated.length > 0) {
+    const sorted = [...allRated].sort(
+      (a, b) => b.rating - a.rating || (b.goals || 0) - (a.goals || 0) || (b.assists || 0) - (a.assists || 0)
+    );
+    motm = sorted[0];
+  }
+
+  return { scores, ratedHome, ratedAway, motm };
+}
+
+export function computeStandings(targetWeeks) {
+  const standingsMap = {};
+  (targetWeeks || []).forEach((w) => {
+    (w.teams || []).forEach((t) => {
+      if (!standingsMap[t.name]) {
+        standingsMap[t.name] = { name: t.name, color: t.color, logo: t.logo || '', p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+      } else if (t.logo && !standingsMap[t.name].logo) {
+        standingsMap[t.name].logo = t.logo;
+      }
+    });
+
+    (w.matches || []).filter((m) => m.played).forEach((m) => {
+      const ht = getTeamById(w, m.homeTeamId);
+      const at = getTeamById(w, m.awayTeamId);
+      const { scores } = evaluateMatchRatingsAndMOTM(m);
+
+      if (!standingsMap[ht.name]) standingsMap[ht.name] = { name: ht.name, color: ht.color, logo: ht.logo || '', p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+      if (!standingsMap[at.name]) standingsMap[at.name] = { name: at.name, color: at.color, logo: at.logo || '', p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+
+      const hRec = standingsMap[ht.name];
+      const aRec = standingsMap[at.name];
+
+      hRec.p += 1; aRec.p += 1;
+      hRec.gf += scores.homeScore; hRec.ga += scores.awayScore;
+      aRec.gf += scores.awayScore; aRec.ga += scores.homeScore;
+
+      if (scores.homeScore > scores.awayScore) {
+        hRec.w += 1; hRec.pts += 3; aRec.l += 1;
+      } else if (scores.homeScore < scores.awayScore) {
+        aRec.w += 1; aRec.pts += 3; hRec.l += 1;
+      } else {
+        hRec.d += 1; aRec.d += 1; hRec.pts += 1; aRec.pts += 1;
+      }
+    });
+  });
+
+  return Object.values(standingsMap).sort(
+    (a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf
+  );
+}
+
+export function computePlayersStats(targetWeeks) {
+  const playerStatsMap = {};
+  (store.appState.players || []).forEach((p) => {
+    playerStatsMap[p.id] = {
+      player: p,
+      teamHistory: [],
+      weeklyTrend: [],
+      matches: 0,
+      wins: 0,
+      draws: 0,
+      losses: 0,
+      goals: 0,
+      assists: 0,
+      ownGoals: 0,
+      yellowCards: 0,
+      redCards: 0,
+      cleanSheets: 0,
+      motmCount: 0,
+      totalRatingPoints: 0,
+      bestRating: 0,
+      posCounts: { GK: 0, DEF: 0, MID: 0, FWD: 0 },
+      recentMatches: []
+    };
+  });
+
+  (targetWeeks || []).forEach((w) => {
+    const weekPlayerSum = {};
+
+    (w.teams || []).forEach((t) => {
+      (t.playerIds || []).forEach((pid) => {
+        const sPid = String(pid);
+        if (playerStatsMap[sPid]) {
+          const lastTeam = playerStatsMap[sPid].teamHistory[playerStatsMap[sPid].teamHistory.length - 1];
+          if (!lastTeam || lastTeam.teamName !== t.name) {
+            playerStatsMap[sPid].teamHistory.push({ weekName: w.name, teamName: t.name, color: t.color });
+          }
+        }
+      });
+    });
+
+    (w.matches || []).filter((m) => m.played).forEach((m, mIdx) => {
+      const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(m);
+      const ht = getTeamById(w, m.homeTeamId);
+      const at = getTeamById(w, m.awayTeamId);
+      const allEntries = [...ratedHome, ...ratedAway];
+
+      allEntries.forEach((entry) => {
+        const pid = String(entry.playerId);
+        if (!playerStatsMap[pid]) {
+          playerStatsMap[pid] = {
+            player: getPlayerById(pid),
+            teamHistory: [],
+            weeklyTrend: [],
+            matches: 0,
+            wins: 0,
+            draws: 0,
+            losses: 0,
+            goals: 0,
+            assists: 0,
+            ownGoals: 0,
+            yellowCards: 0,
+            redCards: 0,
+            cleanSheets: 0,
+            motmCount: 0,
+            totalRatingPoints: 0,
+            bestRating: 0,
+            posCounts: { GK: 0, DEF: 0, MID: 0, FWD: 0 },
+            recentMatches: []
+          };
+        }
+        const rec = playerStatsMap[pid];
+        const isHome = entry.side === 'home';
+        const myScore = isHome ? scores.homeScore : scores.awayScore;
+        const oppScore = isHome ? scores.awayScore : scores.homeScore;
+        const isMotm = Boolean(motm && motm.playerId === pid && motm.side === entry.side);
+
+        rec.matches += 1;
+        if (myScore > oppScore) rec.wins += 1;
+        else if (myScore === oppScore) rec.draws += 1;
+        else rec.losses += 1;
+        rec.goals += Number(entry.goals) || 0;
+        rec.assists += Number(entry.assists) || 0;
+        rec.ownGoals += Number(entry.ownGoals) || 0;
+        rec.yellowCards += Number(entry.yellowCards) || 0;
+        rec.redCards += Number(entry.redCards) || 0;
+        if (entry.csEligible) rec.cleanSheets += 1;
+        rec.totalRatingPoints += entry.rating;
+        if (entry.rating > rec.bestRating) rec.bestRating = entry.rating;
+        if (isMotm) rec.motmCount += 1;
+        if (rec.posCounts[entry.pos] !== undefined) rec.posCounts[entry.pos] += 1;
+
+        rec.recentMatches.push({
+          weekName: w.name,
+          matchLabel: `M#${mIdx + 1}`,
+          teamName: isHome ? ht.name : at.name,
+          oppName: isHome ? at.name : ht.name,
+          scoreLabel: isHome ? `${scores.homeScore}-${scores.awayScore}` : `${scores.awayScore}-${scores.homeScore}`,
+          pos: entry.pos,
+          goals: Number(entry.goals) || 0,
+          assists: Number(entry.assists) || 0,
+          rating: entry.rating,
+          isMotm
+        });
+
+        if (!weekPlayerSum[pid]) weekPlayerSum[pid] = { sum: 0, count: 0 };
+        weekPlayerSum[pid].sum += entry.rating;
+        weekPlayerSum[pid].count += 1;
+      });
+    });
+
+    Object.entries(weekPlayerSum).forEach(([pid, agg]) => {
+      if (playerStatsMap[pid] && agg.count > 0) {
+        playerStatsMap[pid].weeklyTrend.push({
+          weekId: w.id,
+          weekName: w.name.split('—')[0].trim(),
+          avgRating: Math.round((agg.sum / agg.count) * 10) / 10,
+          matches: agg.count
+        });
+      }
+    });
+  });
+
+  return Object.values(playerStatsMap).map((rec) => {
+    const primaryPos = Object.entries(rec.posCounts).sort((a, b) => b[1] - a[1])[0];
+    return {
+      ...rec,
+      points: rec.wins * 3 + rec.draws,
+      primaryPos: primaryPos && primaryPos[1] > 0 ? primaryPos[0] : (rec.player.preferredPos || 'MID'),
+      avgRating: rec.matches > 0 ? Math.round((rec.totalRatingPoints / rec.matches) * 10) / 10 : 0,
+      winRate: rec.matches > 0 ? Math.round((rec.wins / rec.matches) * 100) : 0,
+      totalRatingPoints: Math.round(rec.totalRatingPoints * 10) / 10
+    };
+  });
+}
+
+export function computePlayerCareerStats(playerId) {
+  const all = computePlayersStats(store.appState.weeks || []);
+  return all.find((r) => String(r.player.id) === String(playerId)) || null;
+}
+
+export function computeTeamOfTheWeek(week, targetSize = 7) {
+  if (!week) return [];
+  const agg = {};
+  (week.matches || []).filter((m) => m.played).forEach((m) => {
+    const { ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(m);
+    const ht = getTeamById(week, m.homeTeamId);
+    const at = getTeamById(week, m.awayTeamId);
+
+    [...ratedHome, ...ratedAway].forEach((entry) => {
+      const pid = String(entry.playerId);
+      const team = entry.side === 'home' ? ht : at;
+      if (!agg[pid]) {
+        const master = getPlayerById(pid);
+        agg[pid] = {
+          playerId: pid,
+          name: master.name,
+          number: master.number || '',
+          photo: master.photo || '',
+          teamName: team.name,
+          teamColor: team.color || '#ec4899',
+          pos: entry.pos || 'MID',
+          goals: 0,
+          assists: 0,
+          saves: 0,
+          cleanSheets: 0,
+          motmCount: 0,
+          ratingSum: 0,
+          matchesCount: 0
+        };
+      }
+      agg[pid].pos = entry.pos || agg[pid].pos;
+      agg[pid].goals += Number(entry.goals) || 0;
+      agg[pid].assists += Number(entry.assists) || 0;
+      agg[pid].saves += Number(entry.saves) || 0;
+      if (entry.csEligible) agg[pid].cleanSheets += 1;
+      if (motm && motm.playerId === pid && motm.side === entry.side) agg[pid].motmCount += 1;
+      agg[pid].ratingSum += entry.rating;
+      agg[pid].matchesCount += 1;
+    });
+  });
+
+  const pool = Object.values(agg)
+    .map((p) => ({
+      ...p,
+      rating: p.matchesCount > 0 ? Math.round((p.ratingSum / p.matchesCount) * 10) / 10 : 6.0
+    }))
+    .sort((a, b) => b.rating - a.rating || b.goals - a.goals || b.assists - a.assists);
+
+  // Target komposisi Best 7 (1 GK, 2 DEF, 2 MID, 2 FWD) atau Best 11
+  const quotas = targetSize >= 11
+    ? { GK: 1, DEF: 4, MID: 3, FWD: 3 }
+    : { GK: 1, DEF: 2, MID: 2, FWD: 2 };
+
+  const selected = [];
+  const used = new Set();
+
+  ['GK', 'DEF', 'MID', 'FWD'].forEach((pos) => {
+    const candidates = pool.filter((p) => p.pos === pos && !used.has(p.playerId)).slice(0, quotas[pos]);
+    candidates.forEach((c) => {
+      selected.push(c);
+      used.add(c.playerId);
+    });
+  });
+
+  // Lengkapi jika ada posisi kurang dari kuota
+  for (const p of pool) {
+    if (selected.length >= targetSize) break;
+    if (!used.has(p.playerId)) {
+      selected.push(p);
+      used.add(p.playerId);
+    }
+  }
+
+  // Tandai pemain rating tertinggi sebagai MVP TOTW
+  if (selected.length > 0) {
+    const top = [...selected].sort((a, b) => b.rating - a.rating || b.goals - a.goals)[0];
+    selected.forEach((p) => { p.isMotm = p.playerId === top.playerId; });
+  }
+
+  return selected;
+}
+
+export function computeWeekLeaders(targetWeeks) {
+  const stats = computePlayersStats(targetWeeks || []);
+  const active = stats.filter((s) => s.matches > 0);
+
+  const topScorer = [...active].sort(
+    (a, b) => b.goals - a.goals || b.assists - a.assists || b.avgRating - a.avgRating
+  )[0] || null;
+
+  const topAssist = [...active].sort(
+    (a, b) => b.assists - a.assists || b.goals - a.goals || b.avgRating - a.avgRating
+  )[0] || null;
+
+  const defenders = active.filter((s) => (s.posCounts && s.posCounts.DEF > 0) || s.primaryPos === 'DEF');
+  const bestDefender = [...defenders].sort(
+    (a, b) => b.avgRating - a.avgRating || b.cleanSheets - a.cleanSheets || b.points - a.points
+  )[0] || null;
+
+  const keepers = active.filter((s) => (s.posCounts && s.posCounts.GK > 0) || s.primaryPos === 'GK');
+  const bestGoalkeeper = [...keepers].sort(
+    (a, b) => b.avgRating - a.avgRating || b.cleanSheets - a.cleanSheets || b.points - a.points
+  )[0] || null;
+
+  const mvp = [...active].sort(
+    (a, b) => b.points - a.points || b.avgRating - a.avgRating || b.motmCount - a.motmCount || b.goals - a.goals
+  )[0] || null;
+
+  return { topScorer, topAssist, bestDefender, bestGoalkeeper, mvp };
+}

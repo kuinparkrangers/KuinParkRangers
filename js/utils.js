@@ -1,0 +1,218 @@
+// =========================================================
+// UTILITAS, SVG IKON, FORMATTER, MODAL & TOAST
+// =========================================================
+
+export function getSoccerBallSVG(size = 14) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+    <circle cx="12" cy="12" r="10.5" fill="#ffffff" stroke="#18181b" stroke-width="1.6"/>
+    <polygon points="12,7.2 16.4,10.4 14.7,15.5 9.3,15.5 7.6,10.4" fill="#18181b"/>
+    <line x1="12" y1="7.2" x2="12" y2="2" stroke="#18181b" stroke-width="1.4"/>
+    <line x1="16.4" y1="10.4" x2="21.2" y2="8.8" stroke="#18181b" stroke-width="1.4"/>
+    <line x1="14.7" y1="15.5" x2="18.2" y2="20" stroke="#18181b" stroke-width="1.4"/>
+    <line x1="9.3" y1="15.5" x2="5.8" y2="20" stroke="#18181b" stroke-width="1.4"/>
+    <line x1="7.6" y1="10.4" x2="2.8" y2="8.8" stroke="#18181b" stroke-width="1.4"/>
+  </svg>`;
+}
+
+export function getOwnGoalBallSVG(size = 14) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+    <circle cx="12" cy="12" r="10.5" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.6"/>
+    <polygon points="12,7.2 16.4,10.4 14.7,15.5 9.3,15.5 7.6,10.4" fill="#ffffff"/>
+  </svg>`;
+}
+
+export function getAdidasBootSVG(size = 15) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+    <path d="M3 16.5C3 14.8 4.2 13.5 6 13.2L10.2 12.4L12.5 7.5C13 6.5 14.1 6 15.1 6.4L16.3 6.9C17.1 7.2 17.5 8.1 17.2 8.9L16.2 11.8L19.6 13.3C20.9 13.9 21.7 15.1 21.7 16.5V17.4C21.7 18.1 21.1 18.7 20.4 18.7H4.3C3.6 18.7 3 18.1 3 17.4V16.5Z" fill="#111827" stroke="#09090b" stroke-width="1.1"/>
+    <path d="M3.2 17.3H21.5" stroke="#ec4899" stroke-width="1.3"/>
+    <line x1="9.3" y1="13.2" x2="11.1" y2="17.1" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round"/>
+    <line x1="11.5" y1="12.7" x2="13.3" y2="17.1" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round"/>
+    <line x1="13.7" y1="12.2" x2="15.5" y2="17.1" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round"/>
+    <line x1="5.2" y1="18.7" x2="5.2" y2="20.4" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
+    <line x1="9.5" y1="18.7" x2="9.5" y2="20.4" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
+    <line x1="15.5" y1="18.7" x2="15.5" y2="20.4" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
+    <line x1="19.5" y1="18.7" x2="19.5" y2="20.4" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export function getKeeperGloveSVG(size = 14) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+    <path d="M7.5 11V5.2C7.5 4.4 8.1 3.8 8.9 3.8C9.7 3.8 10.3 4.4 10.3 5.2V9.8H11V3.8C11 3 11.6 2.4 12.4 2.4C13.2 2.4 13.8 3 13.8 3.8V9.8H14.5V4.6C14.5 3.8 15.1 3.2 15.9 3.2C16.7 3.2 17.3 3.8 17.3 4.6V10.5H17.9V6.5C17.9 5.8 18.5 5.2 19.2 5.2C19.9 5.2 20.5 5.8 20.5 6.5V14.2C20.5 17.4 18.1 19.8 14.8 19.8H10.2C7.8 19.8 6.1 18.3 5.4 16.1L3.7 12.3C3.3 11.5 3.7 10.6 4.5 10.3C5.3 10 6.2 10.4 6.6 11.2L7.5 13V11Z" fill="#10b981" stroke="#064e3b" stroke-width="1.4" stroke-linejoin="round"/>
+    <rect x="8.2" y="19.4" width="9.2" height="2.6" rx="1.2" fill="#065f46"/>
+  </svg>`;
+}
+
+export function getCardSVG(type = 'yellow', size = 13) {
+  const fill = type === 'red' ? '#ef4444' : '#facc15';
+  const stroke = type === 'red' ? '#991b1b' : '#854d0e';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+    <rect x="5" y="2.5" width="14" height="19" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+  </svg>`;
+}
+
+export function buildAvatarDataUri(name, bgHex = '#ec4899') {
+  const parts = (name || 'KP').trim().split(/\s+/);
+  const initials = parts.length >= 2
+    ? (parts[0][0] + parts[1][0]).toUpperCase()
+    : (name || 'KP').slice(0, 2).toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bgHex}"/><stop offset="100%" stop-color="#18181b"/></linearGradient></defs>
+    <rect width="160" height="160" rx="80" fill="url(#g)"/>
+    <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="56">${initials}</text>
+  </svg>`;
+  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+}
+
+export function compressImageToDataURL(file, maxSize = 180, quality = 0.82, keepTransparency = false) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width;
+        let h = img.height;
+        if (w > h) {
+          if (w > maxSize) { h = Math.round((h * maxSize) / w); w = maxSize; }
+        } else {
+          if (h > maxSize) { w = Math.round((w * maxSize) / h); h = maxSize; }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(keepTransparency ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+export function getTeamInitials(name) {
+  const clean = (name || 'KPR').replace(/^KPR\s+/i, '').trim();
+  return (clean || name || 'KPR').slice(0, 2).toUpperCase();
+}
+
+export function renderTeamCrestHTML(team, sizeClasses = 'w-10 h-10', textClass = 'text-xs') {
+  const color = (team && team.color) || '#ec4899';
+  if (team && team.logo) {
+    return `<img src="${team.logo}" alt="${escapeHtml(team.name)}" class="${sizeClasses} rounded-xl object-cover border border-white/20 shrink-0 bg-zinc-900" />`;
+  }
+  return `<div class="${sizeClasses} rounded-xl flex items-center justify-center font-black ${textClass} text-white border border-white/20 shrink-0" style="background-color: ${color};">
+    ${escapeHtml(getTeamInitials(team ? team.name : 'KPR'))}
+  </div>`;
+}
+
+export function getPlayerInitials(name) {
+  const parts = (name || 'KP').trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (name || 'KP').slice(0, 2).toUpperCase();
+}
+
+export function formatRatingComma(num) {
+  return Number(num || 0).toFixed(1).replace('.', ',');
+}
+
+export function formatRupiah(amount) {
+  const n = Number(amount) || 0;
+  const sign = n < 0 ? '-' : '';
+  return `${sign}Rp ${Math.abs(n).toLocaleString('id-ID')}`;
+}
+
+export function getRatingBadgeHex(rating) {
+  const val = Number(rating || 0);
+  if (val >= 7.0) return '#22c55e';
+  if (val >= 6.0) return '#f97316';
+  return '#ef4444';
+}
+
+export function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function computeFormationString(playersList) {
+  const def = playersList.filter((p) => p.pos === 'DEF').length;
+  const mid = playersList.filter((p) => p.pos === 'MID').length;
+  const fwd = playersList.filter((p) => p.pos === 'FWD').length;
+  return `${def}-${mid}-${fwd}`;
+}
+
+export async function copyTextToClipboard(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) {}
+
+  const tempInput = document.createElement('textarea');
+  tempInput.value = text;
+  tempInput.style.position = 'fixed';
+  tempInput.style.opacity = '0';
+  document.body.appendChild(tempInput);
+  tempInput.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch (err) {
+    ok = false;
+  }
+  document.body.removeChild(tempInput);
+  return ok;
+}
+
+export function openModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('hidden');
+  el.classList.add('flex');
+}
+
+export function closeModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add('hidden');
+  el.classList.remove('flex');
+}
+
+export function openConfirmModal(title, desc, onConfirm) {
+  document.getElementById('confirm-modal-title').textContent = title;
+  document.getElementById('confirm-modal-desc').textContent = desc;
+  const btn = document.getElementById('confirm-modal-action-btn');
+  btn.onclick = () => {
+    closeModal('modal-confirm');
+    if (typeof onConfirm === 'function') onConfirm();
+  };
+  openModal('modal-confirm');
+}
+
+let toastTimer = null;
+export function showToast(msg, type = 'success') {
+  const toast = document.getElementById('toast-notification');
+  const icon = document.getElementById('toast-icon');
+  const text = document.getElementById('toast-message');
+  if (!toast || !icon || !text) return;
+
+  text.textContent = msg;
+  if (type === 'error') {
+    icon.className = 'fa-solid fa-circle-exclamation text-rose-400 text-sm';
+  } else if (type === 'info') {
+    icon.className = 'fa-solid fa-circle-info text-sky-400 text-sm';
+  } else {
+    icon.className = 'fa-solid fa-circle-check text-emerald-400 text-sm';
+  }
+
+  toast.classList.remove('opacity-0', 'translate-y-3');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.add('opacity-0', 'translate-y-3');
+  }, 3200);
+}

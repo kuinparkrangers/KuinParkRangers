@@ -1,0 +1,127 @@
+// =========================================================
+// TAB 5: REKAP AKUMULASI LINTAS PEKAN (+ EXTRA STATS & WA)
+// =========================================================
+
+import { store } from '../state.js';
+import { computeStandings, computePlayersStats } from '../rating.js';
+import {
+  buildAvatarDataUri,
+  renderTeamCrestHTML,
+  formatRatingComma,
+  getRatingBadgeHex,
+  escapeHtml
+} from '../utils.js';
+
+export function renderRecapTab() {
+  const weekFilterSel = document.getElementById('recap-week-filter');
+  const currentVal = weekFilterSel.value || 'ALL';
+  weekFilterSel.innerHTML = `<option value="ALL" ${currentVal === 'ALL' ? 'selected' : ''}>Semua Pekan (Akumulasi Total)</option>` +
+    store.appState.weeks.map((w) => `<option value="${w.id}" ${w.id === currentVal ? 'selected' : ''}>Hanya ${escapeHtml(w.name)}</option>`).join('');
+
+  const scope = weekFilterSel.value;
+  const sortBy = document.getElementById('recap-sort-by').value;
+  const targetWeeks = scope === 'ALL' ? store.appState.weeks : store.appState.weeks.filter((w) => w.id === scope);
+
+  document.getElementById('recap-standings-scope').textContent = scope === 'ALL'
+    ? 'Semua Pekan'
+    : (targetWeeks[0] ? targetWeeks[0].name : '');
+
+  let standingsList = computeStandings(targetWeeks);
+  if (scope === 'ALL') {
+    standingsList = standingsList.filter((s) => s.p > 0);
+  }
+
+  document.getElementById('recap-standings-tbody').innerHTML = standingsList.length === 0
+    ? `<tr><td colspan="10" class="py-6 text-center text-zinc-500">Belum ada data pertandingan selesai.</td></tr>`
+    : standingsList.map((s, idx) => `
+      <tr class="hover:bg-white/[0.02]">
+        <td class="py-3 px-4 font-black text-zinc-400">${idx + 1}</td>
+        <td class="py-3 px-4">
+          <div class="flex items-center gap-2.5">
+            ${renderTeamCrestHTML(s, 'w-6 h-6 rounded-lg', 'text-[9px]')}
+            <span class="font-extrabold text-white">${escapeHtml(s.name)}</span>
+          </div>
+        </td>
+        <td class="py-3 px-3 text-center font-bold text-zinc-300">${s.p}</td>
+        <td class="py-3 px-3 text-center text-emerald-400 font-bold">${s.w}</td>
+        <td class="py-3 px-3 text-center text-zinc-400 font-bold">${s.d}</td>
+        <td class="py-3 px-3 text-center text-rose-400 font-bold">${s.l}</td>
+        <td class="py-3 px-3 text-center text-zinc-300">${s.gf}</td>
+        <td class="py-3 px-3 text-center text-zinc-300">${s.ga}</td>
+        <td class="py-3 px-3 text-center font-bold ${s.gf - s.ga >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${s.gf - s.ga > 0 ? '+' : ''}${s.gf - s.ga}</td>
+        <td class="py-3 px-4 text-center font-black text-pink-400 text-sm">${s.pts}</td>
+      </tr>
+    `).join('');
+
+  let statsList = computePlayersStats(targetWeeks);
+  if (scope === 'ALL') {
+    statsList = statsList.filter((rec) => rec.matches > 0);
+  }
+
+  statsList.sort((a, b) => {
+    if (sortBy === 'avgRating') return b.avgRating - a.avgRating || b.points - a.points;
+    if (sortBy === 'goals') return b.goals - a.goals || b.assists - a.assists;
+    if (sortBy === 'assists') return b.assists - a.assists || b.goals - a.goals;
+    if (sortBy === 'motm') return b.motmCount - a.motmCount || b.points - a.points;
+    return b.points - a.points || b.avgRating - a.avgRating || b.goals - a.goals;
+  });
+
+  const topPoints = [...statsList].sort((a, b) => b.points - a.points || b.avgRating - a.avgRating)[0];
+  const topScorer = [...statsList].sort((a, b) => b.goals - a.goals)[0];
+  const topAssist = [...statsList].sort((a, b) => b.assists - a.assists)[0];
+  const topMotm = [...statsList].sort((a, b) => b.motmCount - a.motmCount)[0];
+
+  const highlightCards = [
+    { title: 'MVP / Total Poin Tertinggi', icon: 'fa-star', color: 'text-pink-400', item: topPoints, val: topPoints ? `${topPoints.points} Poin (${topPoints.wins}M • ${topPoints.draws}S)` : '-' },
+    { title: 'Top Skor (Golden Boot)', icon: 'fa-futbol', color: 'text-emerald-400', item: topScorer, val: topScorer ? `${topScorer.goals} Gol` : '-' },
+    { title: 'Top Assist (Playmaker)', icon: 'fa-shoe-prints', color: 'text-sky-400', item: topAssist, val: topAssist ? `${topAssist.assists} Assist` : '-' },
+    { title: 'Kolektor MOTM Terbanyak', icon: 'fa-crown', color: 'text-amber-400', item: topMotm, val: topMotm ? `${topMotm.motmCount}x MOTM` : '-' }
+  ];
+
+  document.getElementById('recap-highlights-grid').innerHTML = highlightCards.map((c) => `
+    <div ${c.item ? `onclick="openPlayerProfileModal('${c.item.player.id}')"` : ''} class="bg-kpr-card rounded-2xl border border-kpr-border hover:border-pink-500/40 p-4 flex items-center gap-3.5 ${c.item ? 'cursor-pointer' : ''} transition">
+      <img src="${c.item && c.item.player.photo ? c.item.player.photo : buildAvatarDataUri(c.item ? c.item.player.name : 'KP')}" alt="Leader" class="w-12 h-12 rounded-full object-cover border border-white/15 shrink-0" />
+      <div class="min-w-0">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1">
+          <i class="fa-solid ${c.icon} ${c.color}"></i>
+          <span class="truncate">${c.title}</span>
+        </div>
+        <div class="text-sm font-extrabold text-white truncate mt-0.5">${c.item ? escapeHtml(c.item.player.name) : '-'}</div>
+        <div class="text-xs font-black ${c.color}">${c.val}</div>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('recap-players-tbody').innerHTML = statsList.length === 0
+    ? `<tr><td colspan="13" class="py-6 text-center text-zinc-500">Belum ada pemain dengan catatan pertandingan selesai.</td></tr>`
+    : statsList.map((rec, idx) => `
+      <tr onclick="openPlayerProfileModal('${rec.player.id}')" class="hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil Pemain">
+        <td class="py-3 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
+        <td class="py-3 px-3">
+          <div class="flex items-center gap-2.5">
+            <img src="${rec.player.photo || buildAvatarDataUri(rec.player.name)}" alt="${escapeHtml(rec.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
+            <div>
+              <div class="font-extrabold text-white hover:text-pink-400">${escapeHtml(rec.player.name)}</div>
+              <div class="text-[10px] text-zinc-400">${rec.player.number ? '#' + escapeHtml(rec.player.number) + ' • ' : ''}${rec.primaryPos}</div>
+            </div>
+          </div>
+        </td>
+        <td class="py-3 px-2.5 text-center font-bold text-zinc-300">${rec.matches}</td>
+        <td class="py-3 px-2 text-center font-extrabold text-emerald-400">${rec.wins}</td>
+        <td class="py-3 px-2 text-center font-bold text-zinc-400">${rec.draws}</td>
+        <td class="py-3 px-2 text-center font-bold text-rose-400">${rec.losses}</td>
+        <td class="py-3 px-2 text-center font-extrabold text-emerald-300">${rec.goals}</td>
+        <td class="py-3 px-2 text-center font-extrabold text-sky-400">${rec.assists}</td>
+        <td class="py-3 px-2 text-center font-bold text-zinc-300">${rec.cleanSheets}</td>
+        <td class="py-3 px-2 text-center text-[11px]">
+          <span class="text-yellow-400 font-bold">${rec.yellowCards}</span>/<span class="text-rose-400 font-bold">${rec.redCards}</span>
+          ${rec.ownGoals > 0 ? `<span class="text-rose-300 font-bold ml-0.5">(OG:${rec.ownGoals})</span>` : ''}
+        </td>
+        <td class="py-3 px-2 text-center font-black text-amber-400">${rec.motmCount}</td>
+        <td class="py-3 px-2 text-center">
+          ${rec.matches > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-black text-white" style="background-color:${getRatingBadgeHex(rec.avgRating)};">${formatRatingComma(rec.avgRating)}</span>` : '<span class="text-zinc-500">-</span>'}
+        </td>
+        <td class="py-3 px-4 text-center font-black text-pink-400 text-sm">${rec.points}</td>
+      </tr>
+    `).join('');
+}

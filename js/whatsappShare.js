@@ -1,0 +1,285 @@
+// =========================================================
+// GENERATOR TEKS REKAP WHATSAPP (MATCH, PEKAN, RSVP, KAS)
+// =========================================================
+
+import { store, getActiveWeek, getPlayerById, getTeamById } from './state.js';
+import {
+  evaluateMatchRatingsAndMOTM,
+  computeStandings,
+  computePlayersStats
+} from './rating.js';
+import { calcWeekFinanceSummary } from './tabs/finance.js';
+import { canAccessFinance } from './auth.js';
+import {
+  formatRatingComma,
+  formatRupiah,
+  copyTextToClipboard,
+  showToast
+} from './utils.js';
+
+export function buildMatchWhatsAppText(matchId) {
+  const week = getActiveWeek();
+  if (!week) return '';
+  const matchIdx = week.matches.findIndex((m) => m.id === matchId);
+  const match = week.matches[matchIdx >= 0 ? matchIdx : 0];
+  if (!match) return '';
+
+  const ht = getTeamById(week, match.homeTeamId);
+  const at = getTeamById(week, match.awayTeamId);
+  const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match);
+
+  const formatScorers = (list) => {
+    const scorers = list
+      .filter((e) => (e.goals || 0) > 0 || (e.ownGoals || 0) > 0)
+      .map((e) => {
+        const p = getPlayerById(e.playerId);
+        const parts = [];
+        if (e.goals > 0) parts.push(`${p.name}${e.goals > 1 ? ` (${e.goals})` : ''}`);
+        if (e.ownGoals > 0) parts.push(`${p.name} (OG${e.ownGoals > 1 ? ` x${e.ownGoals}` : ''})`);
+        return parts.join(', ');
+      });
+    return scorers.length > 0 ? scorers.join(', ') : '-';
+  };
+
+  const lines = [
+    `⚽ *KUIN PARK RANGERS — HASIL PERTANDINGAN*`,
+    `📅 ${week.name}${week.date ? ` (${week.date})` : ''}`,
+    week.venue ? `📍 ${week.venue}` : '',
+    ``,
+    `🔥 *Match #${matchIdx + 1}* (${match.played ? 'FULL TIME' : 'LIVE'})`,
+    `*${ht.name}  ${scores.homeScore} - ${scores.awayScore}  ${at.name}*`,
+    ``,
+    `🎯 *Pencetak Gol:*`,
+    `• ${ht.name}: ${formatScorers(ratedHome)}`,
+    `• ${at.name}: ${formatScorers(ratedAway)}`
+  ].filter((l) => l !== undefined && l !== null);
+
+  if (motm) {
+    const mp = getPlayerById(motm.playerId);
+    const mt = motm.side === 'home' ? ht : at;
+    lines.push(
+      ``,
+      `👑 *Man of The Match (MOTM):*`,
+      `${mp.name} (${mt.name}) — Rating *${formatRatingComma(motm.rating)}* (${motm.goals}G • ${motm.assists}A)`
+    );
+  }
+
+  return lines.join('\n');
+}
+
+export function buildRecapWhatsAppText(scope = 'ALL') {
+  const targetWeeks =
+    scope === 'ALL'
+      ? store.appState.weeks || []
+      : (store.appState.weeks || []).filter((w) => w.id === scope);
+  const scopeTitle =
+    scope === 'ALL'
+      ? 'Akumulasi Semua Pekan'
+      : targetWeeks[0]
+      ? targetWeeks[0].name
+      : 'Liga Pekanan';
+
+  let standings = computeStandings(targetWeeks);
+  let players = computePlayersStats(targetWeeks);
+  if (scope === 'ALL') {
+    standings = standings.filter((s) => s.p > 0);
+    players = players.filter((p) => p.matches > 0);
+  }
+
+  const topScorers = [...players]
+    .filter((p) => p.goals > 0)
+    .sort((a, b) => b.goals - a.goals || b.assists - a.assists)
+    .slice(0, 5);
+  const topAssists = [...players]
+    .filter((p) => p.assists > 0)
+    .sort((a, b) => b.assists - a.assists || b.goals - a.goals)
+    .slice(0, 5);
+  const topMvp = [...players]
+    .filter((p) => p.matches > 0)
+    .sort((a, b) => b.points - a.points || b.avgRating - a.avgRating)
+    .slice(0, 3);
+
+  const lines = [
+    `🏆 *KUIN PARK RANGERS — REKAP LIGA*`,
+    `📌 ${scopeTitle}`,
+    ``,
+    `📊 *KLASEMEN TIM*`
+  ];
+
+  if (standings.length === 0) {
+    lines.push(`Belum ada pertandingan selesai.`);
+  } else {
+    standings.forEach((s, idx) => {
+      const sg = s.gf - s.ga;
+      lines.push(
+        `${idx + 1}. *${s.name}* — *${s.pts} pts* (${s.p}M: ${s.w}W/${s.d}D/${s.l}L • SG ${sg >= 0 ? '+' : ''}${sg})`
+      );
+    });
+  }
+
+  if (topScorers.length > 0) {
+    lines.push(``, `⚽ *TOP SKOR*`);
+    topScorers.forEach((r, i) => lines.push(`${i + 1}. ${r.player.name} — *${r.goals} Gol*`));
+  }
+
+  if (topAssists.length > 0) {
+    lines.push(``, `👟 *TOP ASSIST*`);
+    topAssists.forEach((r, i) => lines.push(`${i + 1}. ${r.player.name} — *${r.assists} Assist*`));
+  }
+
+  if (topMvp.length > 0) {
+    lines.push(``, `⭐ *TOP POIN PEMAIN (M=3, S=1)*`);
+    topMvp.forEach((r, i) =>
+      lines.push(
+        `${i + 1}. ${r.player.name} — *${r.points} Poin* (${r.wins}M/${r.draws}S/${r.losses}K • Avg ${formatRatingComma(r.avgRating)})`
+      )
+    );
+  }
+
+  return lines.join('\n');
+}
+
+export function buildRsvpLineupWhatsAppText() {
+  const week = getActiveWeek();
+  if (!week) return '';
+  const att = week.attendance || {};
+  const hadir = [];
+  const cadangan = [];
+  const absen = [];
+
+  (store.appState.players || []).forEach((p) => {
+    const st = att[p.id] || 'BELUM';
+    if (st === 'HADIR') hadir.push(p);
+    else if (st === 'CADANGAN') cadangan.push(p);
+    else if (st === 'ABSEN') absen.push(p);
+  });
+
+  const lines = [
+    `📋 *DAFTAR HADIR & SKUAD — KUIN PARK RANGERS*`,
+    `📅 ${week.name}${week.date ? ` (${week.date})` : ''}`,
+    week.venue ? `📍 ${week.venue}` : '',
+    ``,
+    `✅ *Hadir (${hadir.length} pemain):*`,
+    ...(hadir.length > 0 ? hadir.map((p, i) => `${i + 1}. ${p.name}${p.number ? ` (#${p.number})` : ''}`) : ['-'])
+  ];
+
+  if (cadangan.length > 0) {
+    lines.push(``, `⏳ *Cadangan / Ragu (${cadangan.length}):*`);
+    cadangan.forEach((p, i) => lines.push(`${i + 1}. ${p.name}`));
+  }
+
+  if ((week.teams || []).some((t) => t.playerIds.length > 0)) {
+    lines.push(``, `👕 *PEMBAGIAN TIM*`);
+    week.teams.forEach((t) => {
+      lines.push(``, `*${t.name}* (${t.playerIds.length} pemain):`);
+      t.playerIds.forEach((pid, idx) => {
+        const p = getPlayerById(pid);
+        const pos = (t.playerPositions && t.playerPositions[pid]) || 'MID';
+        lines.push(`${idx + 1}. ${p.name} [${pos}]`);
+      });
+    });
+  }
+
+  return lines.join('\n');
+}
+
+export function buildFinanceWhatsAppText() {
+  if (!canAccessFinance()) return '';
+  const week = getActiveWeek();
+  if (!week) return '';
+  const summary = calcWeekFinanceSummary(week);
+
+  const lunas = [];
+  const belum = [];
+  summary.rows.forEach((r) => {
+    if (r.status === 'LUNAS') {
+      lunas.push({ name: r.player.name, amount: r.amount });
+    } else if (r.status === 'GRATIS') {
+      lunas.push({ name: `${r.player.name} (${r.isGK ? 'Free Kiper' : 'Gratis'})`, amount: 0 });
+    } else {
+      belum.push({ name: r.player.name, amount: r.amount });
+    }
+  });
+
+  const lines = [
+    `💰 *REKAP IURAN & KAS — KUIN PARK RANGERS*`,
+    `📅 ${week.name}${week.date ? ` (${week.date})` : ''}`,
+    `💵 Iuran per pemain: *${formatRupiah(summary.fin.feePerPlayer)}* *(Kiper = FREE)*`,
+    ``,
+    `✅ *Sudah Lunas / Free (${lunas.length}):*`,
+    ...(lunas.length > 0 ? lunas.map((x, i) => `${i + 1}. ${x.name}${x.amount > 0 ? ` — ${formatRupiah(x.amount)}` : ''}`) : ['-']),
+    ``,
+    `⏳ *Belum Bayar (${belum.length}):*`,
+    ...(belum.length > 0 ? belum.map((x, i) => `${i + 1}. ${x.name} — ${formatRupiah(x.amount)}`) : ['Semua lunas! 🎉']),
+    ``,
+    `📥 *Rincian Dana Masuk Pekan Ini:*`,
+    `• Iuran Pemain: *${formatRupiah(summary.totalCollected)}*`,
+    ...(summary.otherIncomes.length > 0
+      ? summary.otherIncomes.map((oi) => `• ${oi.label}: *+${formatRupiah(oi.amount)}*`)
+      : summary.otherIncomeTotal > 0
+      ? [`• Dana Masuk Lain: *+${formatRupiah(summary.otherIncomeTotal)}*`]
+      : []),
+    ``,
+    `🧾 *Rincian Pengeluaran Pekan Ini:*`,
+    `• Sewa Lapangan: *${formatRupiah(summary.fieldCost)}*`,
+    ...(summary.otherExpenses.length > 0
+      ? summary.otherExpenses.map((oe) => `• ${oe.label}: *${formatRupiah(oe.amount)}*`)
+      : summary.otherTotal > 0
+      ? [`• Biaya Lainnya: *${formatRupiah(summary.otherTotal)}*`]
+      : []),
+    ``,
+    `📊 *Ringkasan Pekan Ini:*`,
+    `• Total Dana Masuk: *${formatRupiah(summary.totalIncome)}*`,
+    `• Total Pengeluaran: *${formatRupiah(summary.totalExpense)}*`,
+    `• Selisih Masuk Kas: *${summary.netBalance >= 0 ? '+' : ''}${formatRupiah(summary.netBalance)}*`
+  ];
+
+  return lines.join('\n');
+}
+
+export async function shareMatchWhatsApp(matchId, openDirect = false) {
+  const text = buildMatchWhatsAppText(matchId);
+  if (!text) return;
+  if (openDirect) {
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    return;
+  }
+  const ok = await copyTextToClipboard(text);
+  showToast(ok ? 'Rekap hasil match disalin — siap paste ke WhatsApp!' : 'Gagal menyalin teks.', ok ? 'success' : 'error');
+}
+
+export async function shareRecapWhatsApp(openDirect = false) {
+  const sel = document.getElementById('recap-week-filter');
+  const scope = sel ? sel.value : 'ALL';
+  const text = buildRecapWhatsAppText(scope);
+  if (openDirect) {
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    return;
+  }
+  const ok = await copyTextToClipboard(text);
+  showToast(ok ? 'Rekap klasemen & top skor disalin ke clipboard untuk WhatsApp!' : 'Gagal menyalin.', ok ? 'success' : 'error');
+}
+
+export async function shareRsvpWhatsApp(openDirect = false) {
+  const text = buildRsvpLineupWhatsAppText();
+  if (openDirect) {
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    return;
+  }
+  const ok = await copyTextToClipboard(text);
+  showToast(ok ? 'Daftar hadir & pembagian tim disalin untuk WhatsApp!' : 'Gagal menyalin.', ok ? 'success' : 'error');
+}
+
+export async function shareFinanceWhatsApp(openDirect = false) {
+  if (!canAccessFinance()) {
+    showToast('Tab Kas hanya dapat diakses oleh Super Admin & Admin.', 'error');
+    return;
+  }
+  const text = buildFinanceWhatsAppText();
+  if (openDirect) {
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    return;
+  }
+  const ok = await copyTextToClipboard(text);
+  showToast(ok ? 'Rekap iuran & kas lapangan disalin untuk WhatsApp!' : 'Gagal menyalin.', ok ? 'success' : 'error');
+}

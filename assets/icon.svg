@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ec4899" />
+      <stop offset="55%" stop-color="#be185d" />
+      <stop offset="100%" stop-color="#09090b" />
+    </linearGradient>
+    <linearGradient id="shield" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#18181b" />
+      <stop offset="100%" stop-color="#09090b" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="url(#shield)" stroke="#ec4899" stroke-width="10" stroke-opacity="0.7" />
+  <path d="M256 76 L392 132 V252 C392 346 332 414 256 444 C180 414 120 346 120 252 V132 Z" fill="#121216" stroke="#ec4899" stroke-width="12" />
+  <text x="256" y="244" text-anchor="middle" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="108" letter-spacing="-4">KPR</text>
+  <text x="256" y="302" text-anchor="middle" fill="#f472b6" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="30" letter-spacing="4">MATCH HUB</text>
+  <circle cx="256" cy="364" r="24" fill="#ffffff" stroke="#18181b" stroke-width="4" />
+  <polygon points="256,352 268,360 263,374 249,374 244,360" fill="#18181b" />
+</svg>

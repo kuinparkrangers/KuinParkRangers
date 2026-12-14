@@ -1,0 +1,372 @@
+// =========================================================
+// ROLE ACCESS CONTROL & AUTENTIKASI PIN (SERVER-FIRST)
+// =========================================================
+
+import { DEFAULT_ROLE_PINS } from './config.js';
+import { store, triggerRenderAll } from './state.js';
+import {
+  pushToBackendServer,
+  verifyPinWithBackend,
+  updatePinsOnBackend,
+  isStagingMode
+} from './backend.js';
+import { escapeHtml, openModal, closeModal, showToast } from './utils.js';
+
+export function initCurrentRole() {
+  store.currentRole = 'viewer';
+  store.authToken = '';
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('role')) {
+      url.searchParams.delete('role');
+      window.history.replaceState({}, document.title, url.toString());
+    }
+  } catch (e) {}
+}
+
+export function isSuperAdmin() {
+  return store.currentRole === 'super_admin';
+}
+
+export function canInputScore() {
+  return store.currentRole === 'super_admin' || store.currentRole === 'admin';
+}
+
+export function canAccessFinance() {
+  return store.currentRole === 'super_admin' || store.currentRole === 'admin';
+}
+
+export function isViewer() {
+  return store.currentRole === 'viewer';
+}
+
+export function togglePasswordVisibility(inputId, btnEl) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  const isPwd = inp.type === 'password';
+  inp.type = isPwd ? 'text' : 'password';
+  if (btnEl) {
+    const icon = btnEl.querySelector('i');
+    if (icon) {
+      icon.className = isPwd ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+    }
+  }
+}
+
+export function applyRolePermissionsUI() {
+  const btn = document.getElementById('role-switcher-btn');
+  const icon = document.getElementById('role-badge-icon');
+  const label = document.getElementById('role-badge-label');
+
+  if (btn && icon && label) {
+    if (store.currentRole === 'super_admin') {
+      btn.className = 'px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-extrabold text-amber-300 flex items-center gap-1.5 transition';
+      icon.className = 'fa-solid fa-crown';
+      label.textContent = 'Super Admin';
+    } else if (store.currentRole === 'admin') {
+      btn.className = 'px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-extrabold text-emerald-300 flex items-center gap-1.5 transition';
+      icon.className = 'fa-solid fa-futbol';
+      label.textContent = 'Admin';
+    } else {
+      btn.className = 'px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-extrabold text-sky-300 flex items-center gap-1.5 transition';
+      icon.className = 'fa-solid fa-eye';
+      label.textContent = 'Viewer';
+    }
+  }
+
+  document.querySelectorAll('.super-admin-only').forEach((el) => {
+    if (isSuperAdmin()) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+
+  document.querySelectorAll('.admin-or-super-only').forEach((el) => {
+    if (canAccessFinance()) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+
+  // Sesuaikan jumlah kolom navigasi bawah di layar mobile (5 untuk Viewer, 6 untuk Admin/Super Admin)
+  const mobileNav = document.getElementById('mobile-bottom-nav');
+  if (mobileNav) {
+    if (canAccessFinance()) {
+      mobileNav.classList.remove('grid-cols-5');
+      mobileNav.classList.add('grid-cols-6');
+    } else {
+      mobileNav.classList.remove('grid-cols-6');
+      mobileNav.classList.add('grid-cols-5');
+    }
+  }
+
+  // Tombol status Cloud/Staging juga selalu tampil di mode Staging agar developer mudah switch
+  const backendBtn = document.getElementById('backend-status-btn');
+  if (backendBtn) {
+    if (isSuperAdmin() || isStagingMode()) backendBtn.classList.remove('hidden');
+    else backendBtn.classList.add('hidden');
+  }
+
+  document.querySelectorAll('.liga-meta-field').forEach((inp) => {
+    inp.disabled = !isSuperAdmin();
+  });
+
+  const logoWrapper = document.getElementById('club-logo-wrapper');
+  const logoOverlay = document.getElementById('club-logo-hover-overlay');
+  if (logoWrapper && logoOverlay) {
+    if (isSuperAdmin()) {
+      logoWrapper.classList.add('cursor-pointer');
+      logoOverlay.classList.remove('hidden');
+    } else {
+      logoWrapper.classList.remove('cursor-pointer');
+      logoOverlay.classList.add('hidden');
+    }
+  }
+
+  const playerListCol = document.getElementById('master-player-list-col');
+  if (playerListCol) {
+    if (isSuperAdmin()) {
+      playerListCol.classList.remove('lg:col-span-3');
+      playerListCol.classList.add('lg:col-span-2');
+    } else {
+      playerListCol.classList.remove('lg:col-span-2');
+      playerListCol.classList.add('lg:col-span-3');
+    }
+  }
+
+  const hint = document.getElementById('match-role-hint');
+  if (hint) {
+    if (isSuperAdmin()) {
+      hint.innerHTML = 'Mode <strong class="text-amber-300">Super Admin</strong>: Akses penuh mengatur liga, jadwal 12 match, susunan formasi, kas, sandi &amp; skor.';
+    } else if (store.currentRole === 'admin') {
+      hint.innerHTML = 'Mode <strong class="text-emerald-300">Admin</strong>: Anda dapat menginput Goal, Assist, Kartu, OG, menandai match selesai, serta melihat &amp; mengelola tab Kas.';
+    } else {
+      hint.innerHTML = 'Mode <strong class="text-sky-300">Viewer</strong>: Tampilan baca saja (Read-Only) untuk melihat formasi, skor, profil pemain &amp; statistik.';
+    }
+  }
+}
+
+function refreshSuperAdminPinSettingsUI() {
+  const pins = (store.appState && store.appState.rolePins) || DEFAULT_ROLE_PINS;
+  const saPin = String(pins.super_admin || DEFAULT_ROLE_PINS.super_admin);
+  const adPin = String(pins.admin || DEFAULT_ROLE_PINS.admin);
+
+  const pinSettingsBox = document.getElementById('super-admin-pin-settings');
+  const pinDisplayEl = document.getElementById('super-admin-active-pin-display');
+  const pinHintEl = document.getElementById('role-pin-hint');
+  const authModeBadge = document.getElementById('role-auth-mode-badge');
+  const saInput = document.getElementById('cfg-pin-super-admin');
+  const adInput = document.getElementById('cfg-pin-admin');
+
+  const isServerV2 = store.serverAuthSupported && !isStagingMode();
+
+  if (authModeBadge) {
+    if (isStagingMode()) {
+      authModeBadge.innerHTML = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/20 text-violet-300 border border-violet-500/30">Staging Lokal (Sandi Default: 9999 / 1234)</span>`;
+    } else if (store.serverAuthSupported) {
+      authModeBadge.innerHTML = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"><i class="fa-solid fa-lock mr-1"></i>Verifikasi Sandi Server V2 Aktif</span>`;
+    } else {
+      authModeBadge.innerHTML = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Mode Kompatibilitas (Upgrade Kode.gs untuk Server Auth)</span>`;
+    }
+  }
+
+  if (isSuperAdmin()) {
+    if (pinSettingsBox) pinSettingsBox.classList.remove('hidden');
+    if (saInput) {
+      saInput.value = isServerV2 ? '' : saPin;
+      saInput.placeholder = isServerV2 ? 'Sandi baru (kosongkan jika tetap)' : saPin;
+    }
+    if (adInput) {
+      adInput.value = isServerV2 ? '' : adPin;
+      adInput.placeholder = isServerV2 ? 'Sandi baru (kosongkan jika tetap)' : adPin;
+    }
+
+    if (pinDisplayEl) {
+      if (isServerV2) {
+        pinDisplayEl.innerHTML = `<span class="text-emerald-300 font-bold"><i class="fa-solid fa-shield-halved mr-1"></i>Sandi tersimpan aman di Script Properties server (tidak terekspos ke browser). Isi salah satu atau kedua kolom di bawah untuk mengganti sandi.</span>`;
+      } else {
+        pinDisplayEl.innerHTML = `<span>Super Admin: <strong class="text-amber-300 font-black">${escapeHtml(saPin)}</strong></span><span>Admin: <strong class="text-emerald-300 font-black">${escapeHtml(adPin)}</strong></span>`;
+      }
+    }
+    if (pinHintEl) {
+      pinHintEl.textContent = isServerV2
+        ? 'Masukkan sandi baru di bagian Pengaturan Sandi di bawah untuk mengubah sandi di server.'
+        : `Sandi Aktif — Super Admin: ${saPin} • Admin: ${adPin}`;
+    }
+  } else {
+    if (pinSettingsBox) pinSettingsBox.classList.add('hidden');
+    if (pinDisplayEl) pinDisplayEl.innerHTML = '';
+    if (pinHintEl) {
+      pinHintEl.textContent = isStagingMode()
+        ? 'Mode Staging Lokal — Default Sandi Super Admin: 9999, Admin: 1234.'
+        : 'Hubungi Super Admin untuk mendapatkan sandi akses.';
+    }
+  }
+}
+
+export function openRoleModal() {
+  selectRoleOption(store.currentRole);
+  const pinInput = document.getElementById('role-pin-input');
+  if (pinInput) {
+    pinInput.value = '';
+    pinInput.type = 'password';
+  }
+  const toggleBtn = document.getElementById('role-pin-toggle-btn');
+  if (toggleBtn) {
+    const ic = toggleBtn.querySelector('i');
+    if (ic) ic.className = 'fa-solid fa-eye';
+  }
+  refreshSuperAdminPinSettingsUI();
+  openModal('modal-role-access');
+}
+
+export function selectRoleOption(role) {
+  document.getElementById('selected-target-role').value = role;
+  ['super_admin', 'admin', 'viewer'].forEach((r) => {
+    const el = document.getElementById(`role-opt-${r}`);
+    if (!el) return;
+    if (r === role) {
+      el.className = 'w-full text-left p-3.5 rounded-xl border-2 border-pink-500 bg-pink-500/10 transition flex items-start gap-3';
+    } else {
+      el.className = 'w-full text-left p-3.5 rounded-xl border border-kpr-border bg-kpr-elevated/60 hover:bg-kpr-elevated transition flex items-start gap-3';
+    }
+  });
+
+  const pinBox = document.getElementById('role-pin-input-box');
+  if (role === 'viewer' || role === store.currentRole) {
+    pinBox.classList.add('hidden');
+  } else {
+    pinBox.classList.remove('hidden');
+    document.getElementById('role-pin-input').focus();
+  }
+}
+
+export async function handleConfirmRoleSwitch(e) {
+  e.preventDefault();
+  const targetRole = document.getElementById('selected-target-role').value;
+  const enteredPin = document.getElementById('role-pin-input').value.trim();
+  const submitBtn = document.getElementById('role-switch-submit-btn');
+
+  if (targetRole === 'viewer') {
+    store.currentRole = 'viewer';
+    store.authToken = '';
+    closeModal('modal-role-access');
+    triggerRenderAll();
+    showToast('Beralih ke mode Viewer (Read-Only)');
+    return;
+  }
+
+  if (targetRole !== store.currentRole) {
+    if (!enteredPin) {
+      showToast('Masukkan sandi / PIN akses terlebih dahulu.', 'error');
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Memverifikasi...';
+    }
+
+    try {
+      const serverCheck = await verifyPinWithBackend(targetRole, enteredPin);
+      if (serverCheck.mode === 'server') {
+        if (!serverCheck.ok) {
+          showToast(serverCheck.error || 'Sandi / PIN akses salah! (Ditolak oleh server)', 'error');
+          return;
+        }
+        store.authToken = serverCheck.authToken || '';
+      } else {
+        const pins = (store.appState && store.appState.rolePins) || DEFAULT_ROLE_PINS;
+        const expectedPin = String(pins[targetRole] || DEFAULT_ROLE_PINS[targetRole]);
+        if (enteredPin !== expectedPin) {
+          showToast('Sandi / PIN akses salah! Silakan periksa kembali.', 'error');
+          return;
+        }
+        store.authToken = '';
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Aktifkan Mode';
+      }
+    }
+  }
+
+  store.currentRole = targetRole;
+  closeModal('modal-role-access');
+  triggerRenderAll();
+  const labelMap = { super_admin: 'Super Admin', admin: 'Admin', viewer: 'Viewer (Read-Only)' };
+  showToast(`Berhasil beralih ke mode ${labelMap[targetRole] || targetRole}`);
+}
+
+export async function saveCustomRolePins(e) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (!isSuperAdmin()) {
+    showToast('Hanya Super Admin yang dapat mengubah sandi.', 'error');
+    return;
+  }
+
+  const saInput = document.getElementById('cfg-pin-super-admin');
+  const adInput = document.getElementById('cfg-pin-admin');
+  const saveBtn = document.getElementById('btn-save-role-pins');
+
+  const rawSaPin = saInput ? saInput.value.trim() : '';
+  const rawAdPin = adInput ? adInput.value.trim() : '';
+
+  if (!rawSaPin && !rawAdPin) {
+    showToast('Isi sandi baru untuk Super Admin atau Admin terlebih dahulu.', 'error');
+    return;
+  }
+  if ((rawSaPin && /\s/.test(rawSaPin)) || (rawAdPin && /\s/.test(rawAdPin))) {
+    showToast('Sandi / PIN tidak boleh mengandung spasi.', 'error');
+    return;
+  }
+  if ((rawSaPin && rawSaPin.length < 4) || (rawAdPin && rawAdPin.length < 4)) {
+    showToast('Sandi / PIN minimal 4 karakter.', 'error');
+    return;
+  }
+
+  const origBtnText = saveBtn ? saveBtn.innerHTML : '';
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Menyimpan Sandi...`;
+  }
+
+  try {
+    const res = await updatePinsOnBackend(rawSaPin, rawAdPin);
+    if (res.mode === 'server') {
+      if (!res.ok) {
+        showToast(res.error || 'Gagal memperbarui sandi di server.', 'error');
+        return;
+      }
+      refreshSuperAdminPinSettingsUI();
+      const changed = [];
+      if (rawSaPin) changed.push('Super Admin');
+      if (rawAdPin) changed.push('Admin');
+      showToast(`Sandi ${changed.join(' & ')} berhasil diperbarui secara aman di server!`);
+      return;
+    }
+
+    const currentPins = (store.appState && store.appState.rolePins) || DEFAULT_ROLE_PINS;
+    const prevPins = {
+      super_admin: String(currentPins.super_admin || DEFAULT_ROLE_PINS.super_admin),
+      admin: String(currentPins.admin || DEFAULT_ROLE_PINS.admin)
+    };
+    const nextPins = {
+      super_admin: rawSaPin || prevPins.super_admin,
+      admin: rawAdPin || prevPins.admin
+    };
+
+    store.appState.rolePins = nextPins;
+    const savedOk = await pushToBackendServer(false);
+    if (!savedOk) {
+      store.appState.rolePins = prevPins;
+      showToast('Gagal menyimpan perubahan sandi ke backend. Periksa koneksi lalu coba lagi.', 'error');
+      return;
+    }
+
+    refreshSuperAdminPinSettingsUI();
+    showToast('Sandi Super Admin & Admin berhasil diperbarui dan langsung aktif!');
+  } finally {
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = origBtnText;
+    }
+  }
+}
