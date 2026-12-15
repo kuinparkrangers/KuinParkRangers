@@ -610,6 +610,40 @@ export function removeWeekSchedulePoster() {
   showToast('Poster jadwal match dihapus.');
 }
 
+export function triggerWeekChampionsPosterUpload() {
+  if (!canManageLeague()) return;
+  const inp = document.getElementById('week-champions-poster-input');
+  if (inp) inp.click();
+}
+
+export async function handleWeekChampionsPosterUpload(event) {
+  if (!canManageLeague()) return;
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const week = getActiveWeek();
+  if (!week) return;
+  try {
+    const dataUrl = await compressImageToDataURL(file, 900, 0.84, false);
+    week.championsPoster = dataUrl;
+    saveState();
+    triggerRenderAll();
+    showToast(`Poster Champions ${week.name} berhasil diunggah & tampil di News!`);
+  } catch (err) {
+    showToast('Gagal memproses poster Champions.', 'error');
+  }
+  event.target.value = '';
+}
+
+export function removeWeekChampionsPoster() {
+  if (!canManageLeague()) return;
+  const week = getActiveWeek();
+  if (!week) return;
+  week.championsPoster = '';
+  saveState();
+  triggerRenderAll();
+  showToast('Poster Champions dihapus.');
+}
+
 export async function shareNewsArticleLink(weekId, articleKey) {
   const weeks = (store.appState && store.appState.weeks) || [];
   const week = weeks.find((w) => String(w.id) === String(weekId)) || getActiveWeek();
@@ -1200,6 +1234,8 @@ export function renderNewsTab() {
     return;
   }
 
+  const allowEdit = canManageLeague();
+  const hasChampionsPoster = Boolean(displayWeek.championsPoster);
   const champTeamObj = digest.champion
     ? (displayWeek.teams || []).find((t) => t.name === digest.champion.name) || { name: digest.champion.name, color: digest.champion.color, logo: digest.champion.logo }
     : null;
@@ -1208,16 +1244,6 @@ export function renderNewsTab() {
     : null;
 
   container.innerHTML = `
-    ${digest.playedCount === 0 && latestPlayedWeek && String(latestPlayedWeek.id) !== String(displayWeek.id) ? `
-      <div class="rounded-2xl bg-sky-500/10 border border-sky-500/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-sky-200">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-bullhorn text-sky-400"></i>
-          <span><strong>${escapeHtml(displayWeek.name)}</strong> belum ada match selesai. Ganti lewat filter <strong>Pekan</strong> di navbar atau buka edisi terbaru yang sudah selesai.</span>
-        </div>
-        <button type="button" onclick="selectNewsWeek('${latestPlayedWeek.id}')" class="px-3 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-[11px] font-extrabold transition">Lihat ${escapeHtml(latestPlayedWeek.name)} →</button>
-      </div>
-    ` : ''}
-
     <!-- HERO MASTHEAD & BERITA UTAMA TIM CHAMPIONS -->
     <section id="news-article-champions" class="relative rounded-3xl overflow-hidden border border-pink-500/30 bg-gradient-to-br from-[#1f1020] via-[#131318] to-[#0b0b0f] shadow-2xl scroll-mt-24">
       <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-pink-600/15 blur-3xl"></div>
@@ -1236,6 +1262,17 @@ export function renderNewsTab() {
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            ${allowEdit ? `
+              <button type="button" onclick="triggerWeekChampionsPosterUpload()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-extrabold flex items-center gap-1.5 transition" title="Upload poster Champions untuk tampil di samping artikel Champions">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <span>${hasChampionsPoster ? 'Ganti Poster' : 'Upload Poster Champions'}</span>
+              </button>
+              ${hasChampionsPoster ? `
+                <button type="button" onclick="removeWeekChampionsPoster()" class="px-2.5 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-700/50 text-rose-300 text-xs font-bold transition" title="Hapus poster Champions">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              ` : ''}
+            ` : ''}
             <button type="button" onclick="shareNewsWhatsApp('${displayWeek.id}')" class="px-3.5 py-2 rounded-xl bg-green-600/20 hover:bg-green-600/30 border border-green-500/40 text-green-300 text-xs font-extrabold flex items-center gap-1.5 transition">
               <i class="fa-brands fa-whatsapp"></i>
               <span>Salin Berita WA</span>
@@ -1243,6 +1280,91 @@ export function renderNewsTab() {
           </div>
         </div>
 
+        ${hasChampionsPoster ? `
+          <!-- Poster Champions (Kiri) Berdampingan dengan Artikel Champions (Kanan) -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-5 space-y-2">
+              <div class="rounded-2xl overflow-hidden border border-amber-400/40 bg-zinc-950/90 shadow-2xl">
+                <img src="${displayWeek.championsPoster}" alt="Poster Champions ${escapeHtml(displayWeek.name)}" class="w-full h-auto max-h-[540px] object-contain mx-auto block" />
+              </div>
+              <div class="text-center text-[10.5px] font-bold uppercase tracking-wider text-amber-300/80">
+                🏆 Official Champions Poster — ${escapeHtml(displayWeek.name)}
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 flex flex-col justify-between space-y-4">
+              <div class="space-y-2.5">
+                <div class="inline-flex items-center gap-2 text-amber-300 text-xs font-black uppercase tracking-wider">
+                  <i class="fa-solid fa-trophy"></i>
+                  <span>TIM CHAMPIONS PEKAN INI</span>
+                </div>
+                <h2 class="text-xl sm:text-3xl font-black text-white leading-tight tracking-tight">
+                  ${escapeHtml(champArticle.headline)}
+                </h2>
+                <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                  ${escapeHtml(champArticle.body)}
+                </p>
+              </div>
+
+              <div class="rounded-2xl bg-black/35 border border-white/[0.08] p-3.5 space-y-1.5">
+                <div class="text-[10.5px] font-black uppercase tracking-wider text-pink-400 flex items-center gap-1.5">
+                  <i class="fa-solid fa-newspaper"></i>
+                  <span>Rangkuman Panas Pekan Ini</span>
+                </div>
+                <p class="text-xs text-zinc-300 leading-relaxed">${escapeHtml(storySummary)}</p>
+              </div>
+
+              ${digest.champion && champTeamObj ? `
+                <div class="rounded-2xl bg-zinc-950/75 border border-amber-400/30 p-3.5 sm:p-4 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      ${renderTeamCrestHTML(champTeamObj, 'w-11 h-11 rounded-xl shadow-lg shrink-0', 'text-sm')}
+                      <div class="min-w-0">
+                        <span class="text-[9.5px] font-black uppercase tracking-widest text-amber-300">CHAMPIONS • #1 KLASEMEN</span>
+                        <h3 class="text-base font-black text-white truncate">${escapeHtml(digest.champion.name)}</h3>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-black">${digest.champion.pts} POIN</span>
+                      <span class="text-[11px] font-bold text-zinc-400">${digest.champion.w}M • ${digest.champion.d}S • ${digest.champion.l}K • SG ${digest.champion.gf - digest.champion.ga >= 0 ? '+' : ''}${digest.champion.gf - digest.champion.ga}</span>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    ${digest.standings.slice(0, 4).map((st, idx) => `
+                      <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl ${idx === 0 ? 'bg-amber-400/10 border border-amber-400/25' : 'bg-white/[0.03] border border-white/[0.05]'} text-xs">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="w-4 text-center font-black ${idx === 0 ? 'text-amber-300' : 'text-zinc-500'}">#${idx + 1}</span>
+                          <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${st.color || '#ec4899'};"></span>
+                          <span class="font-bold text-white truncate">${escapeHtml(st.name)}</span>
+                        </div>
+                        <span class="font-black shrink-0 text-[11px] ${idx === 0 ? 'text-amber-300' : 'text-pink-400'}">${st.pts} pts</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button type="button" onclick="switchTab('infografis')" class="px-3.5 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md shadow-pink-600/25 transition">
+                  <i class="fa-solid fa-chart-pie"></i>
+                  <span>Buka Statistic &amp; Poster</span>
+                </button>
+                <button type="button" onclick="switchTab('match')" class="px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-zinc-100 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i class="fa-solid fa-futbol"></i>
+                  <span>Lihat Detail Skor Match</span>
+                </button>
+                <button type="button" onclick="switchTab('recap')" class="px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-zinc-100 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i class="fa-solid fa-ranking-star"></i>
+                  <span>Klasemen &amp; Rekap</span>
+                </button>
+                <button type="button" onclick="shareNewsArticleLink('${displayWeek.id}', 'champions')" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 text-xs font-extrabold flex items-center gap-1.5 transition" title="Bagikan / salin link artikel Tim Champions">
+                  <i class="fa-solid fa-share-nodes"></i>
+                  <span>Share Link</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ` : `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           <!-- Kolom Kiri: Headline & Artikel Utama Champions -->
           <div class="lg:col-span-7 flex flex-col justify-between space-y-4">
@@ -1347,6 +1469,7 @@ export function renderNewsTab() {
             `}
           </div>
         </div>
+        `}
       </div>
     </section>
 

@@ -400,6 +400,7 @@ export function normalizeState(rawState) {
   st.weeks.forEach((w) => {
     w.id = String(w.id);
     w.schedulePoster = w.schedulePoster || '';
+    w.championsPoster = w.championsPoster || '';
     if (!w.attendance || typeof w.attendance !== 'object') {
       w.attendance = {};
       (w.teams || []).forEach((t) => {

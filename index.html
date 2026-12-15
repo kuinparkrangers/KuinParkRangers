@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.36" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.37" />
 
   <script>
     tailwind.config = {
@@ -237,6 +237,7 @@
     <!-- TAB 0 (HALAMAN UTAMA): NEWS — BERITA LIGA PEKANAN         -->
     <!-- ========================================================= -->
     <section id="tab-news" class="tab-section space-y-6">
+      <input type="file" id="week-champions-poster-input" accept="image/*" class="hidden" onchange="handleWeekChampionsPosterUpload(event)" />
       <div id="news-page-content" class="space-y-6"></div>
     </section>
 
@@ -1691,6 +1692,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.36"></script>
+  <script type="module" src="./js/main.js?v=2.37"></script>
 </body>
 </html>

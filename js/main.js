@@ -66,6 +66,9 @@ import {
   triggerWeekSchedulePosterUpload,
   handleWeekSchedulePosterUpload,
   removeWeekSchedulePoster,
+  triggerWeekChampionsPosterUpload,
+  handleWeekChampionsPosterUpload,
+  removeWeekChampionsPoster,
   initNewsDeepLinkFromUrl
 } from './tabs/news.js';
 import {
@@ -687,6 +690,9 @@ Object.assign(window, {
   triggerWeekSchedulePosterUpload,
   handleWeekSchedulePosterUpload,
   removeWeekSchedulePoster,
+  triggerWeekChampionsPosterUpload,
+  handleWeekChampionsPosterUpload,
+  removeWeekChampionsPoster,
   shareMatchWhatsApp,
   shareRecapWhatsApp,
   shareRsvpWhatsApp,
