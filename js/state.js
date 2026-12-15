@@ -19,6 +19,7 @@ export const store = {
   currentRole: 'viewer',
   currentTab: 'news',
   newsWeekId: '',
+  highlightNewsArticle: '',
   infografisMode: 'match',
   infografisTemplate: 'pitch', // 'pitch' | 'totw' | 'motm' | 'matchday' | 'standings'
   infografisRatio: 'standard', // 'standard' | 'square' | 'story'

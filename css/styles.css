@@ -46,6 +46,14 @@ body {
   animation: pulseGold 2.4s infinite;
 }
 
+@keyframes newsArticlePulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(236, 72, 153, 0.75), 0 0 28px rgba(236, 72, 153, 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.85), 0 0 36px rgba(250, 204, 21, 0.4); }
+}
+.news-article-highlight {
+  animation: newsArticlePulse 1.1s ease-in-out 3;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

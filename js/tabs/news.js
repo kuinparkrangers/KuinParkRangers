@@ -7,6 +7,7 @@
 import {
   store,
   getActiveWeek,
+  getPlayerById,
   getTeamById
 } from '../state.js';
 import {
@@ -68,6 +69,58 @@ function computeWeekNewsDigest(week) {
 
   const champion = standings[0] || null;
   const runnerUp = standings[1] || null;
+  const bottomTeam = standings.length >= 2 ? standings[standings.length - 1] : null;
+  const bottomRank = standings.length;
+
+  // Kumpulkan daftar pemain yang membela tim peringkat paling bawah pada pekan ini
+  const bottomTeamPlayers = [];
+  if (bottomTeam) {
+    const statsByPid = new Map();
+    playerStats.forEach((ps) => statsByPid.set(String(ps.player.id), ps));
+
+    const seenPids = new Set();
+    const matchedTeamObj = (week.teams || []).find(
+      (t) => String(t.name || '').trim().toLowerCase() === String(bottomTeam.name || '').trim().toLowerCase()
+    );
+    const addPid = (pid, posFallback = 'MID') => {
+      const sPid = String(pid);
+      if (!sPid || seenPids.has(sPid)) return;
+      seenPids.add(sPid);
+      const master = getPlayerById(sPid);
+      const ps = statsByPid.get(sPid);
+      const pos = (matchedTeamObj && matchedTeamObj.playerPositions && matchedTeamObj.playerPositions[sPid]) ||
+        (ps && ps.primaryPos) ||
+        master.preferredPos ||
+        posFallback;
+      bottomTeamPlayers.push({
+        id: sPid,
+        name: master.name,
+        photo: master.photo || '',
+        number: master.number || '',
+        pos,
+        goals: ps ? ps.goals : 0,
+        assists: ps ? ps.assists : 0,
+        avgRating: ps ? ps.avgRating : 0
+      });
+    };
+
+    if (matchedTeamObj && Array.isArray(matchedTeamObj.playerIds)) {
+      matchedTeamObj.playerIds.forEach((pid) => addPid(pid));
+    }
+    playedMatches.forEach((m) => {
+      const ht = getTeamById(week, m.homeTeamId);
+      const at = getTeamById(week, m.awayTeamId);
+      if (ht && String(ht.name || '').trim().toLowerCase() === String(bottomTeam.name || '').trim().toLowerCase()) {
+        ((m.lineups && m.lineups.home) || []).forEach((e) => addPid(e.playerId, e.pos));
+      }
+      if (at && String(at.name || '').trim().toLowerCase() === String(bottomTeam.name || '').trim().toLowerCase()) {
+        ((m.lineups && m.lineups.away) || []).forEach((e) => addPid(e.playerId, e.pos));
+      }
+    });
+
+    const posOrder = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+    bottomTeamPlayers.sort((a, b) => (posOrder[a.pos] ?? 9) - (posOrder[b.pos] ?? 9) || a.name.localeCompare(b.name));
+  }
 
   // Hitung total gol pekan ini & laga paling pecah (gol terbanyak / selisih terbesar)
   let totalGoals = 0;
@@ -100,6 +153,9 @@ function computeWeekNewsDigest(week) {
     standings,
     champion,
     runnerUp,
+    bottomTeam,
+    bottomRank,
+    bottomTeamPlayers,
     motm: motmLeader,
     mvp: leaders.mvp,
     bestGK: leaders.bestGoalkeeper,
@@ -264,6 +320,134 @@ function buildTopAssistArticle(digest) {
   return { headline, body };
 }
 
+function buildBottomTeamArticle(digest) {
+  const { bottomTeam, bottomRank, bottomTeamPlayers, week } = digest;
+  if (!bottomTeam) {
+    return {
+      headline: 'Penghuni Peringkat Paling Bawah Belum Ketahuan Nih!',
+      body: `Belum ada klasemen akhir untuk ${week.name}. Semua tim masih aman di zona nyaman sebelum peluit pertandingan ditiup!`
+    };
+  }
+
+  const sg = bottomTeam.gf - bottomTeam.ga;
+  const sgStr = sg > 0 ? `+${sg}` : String(sg);
+  const playerNames = bottomTeamPlayers.map((p) => p.name);
+  const squadSentence = playerNames.length > 0
+    ? `Nama-nama punggawa yang ikut ngerasain "angin sepoi-sepoi" di dasar klasemen pekan ini ada: ${playerNames.join(', ')}.`
+    : `Skuad ${bottomTeam.name} harus rela parkir paling bawah untuk pekan ini.`;
+
+  const headline = pickVariant(week.id + '_bot', [
+    `Sabar Ya Bro! ${bottomTeam.name} Jadi Penghuni Peringkat #${bottomRank} (Juru Kunci) di ${week.name}!`,
+    `Lagi Ngalah Dulu Nih? ${bottomTeam.name} Parkir di Dasar Klasemen ${week.name}!`,
+    `Waktunya Balas Dendam Pekan Depan! ${bottomTeam.name} Kunci Posisi Paling Bawah di ${week.name}!`
+  ]);
+
+  const winNote = bottomTeam.w === 0
+    ? `Belum dapet kemenangan sama sekali (${bottomTeam.w} Menang, ${bottomTeam.d} Imbang, ${bottomTeam.l} Kalah)`
+    : `Cuma bisa bawa pulang ${bottomTeam.w} kemenangan (${bottomTeam.w}M-${bottomTeam.d}S-${bottomTeam.l}K)`;
+
+  const body = `Di sisi lain papan klasemen, ${bottomTeam.name} harus puas nongkrong di posisi paling bawah (#${bottomRank}) dengan koleksi ${bottomTeam.pts} poin dari ${bottomTeam.p} laga. ${winNote}, dengan catatan ${bottomTeam.gf} gol masuk dan kebobolan ${bottomTeam.ga} kali (SG ${sgStr}). ${squadSentence} Nggak apa-apa guys, anggap aja lagi sedekah poin dulu—pekan depan siap-siap mode balas dendam!`;
+
+  return { headline, body };
+}
+
+function buildNewsArticleUrl(weekId, articleKey) {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('role');
+    url.searchParams.set('tab', 'news');
+    if (weekId) url.searchParams.set('week', String(weekId));
+    if (articleKey) {
+      url.searchParams.set('article', String(articleKey));
+      url.hash = `news-article-${articleKey}`;
+    } else {
+      url.searchParams.delete('article');
+      url.hash = '';
+    }
+    return url.toString();
+  } catch (e) {
+    return `${window.location.origin}${window.location.pathname}?tab=news&week=${encodeURIComponent(weekId || '')}&article=${encodeURIComponent(articleKey || '')}`;
+  }
+}
+
+async function copyTextSafe(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+export function initNewsDeepLinkFromUrl() {
+  try {
+    const url = new URL(window.location.href);
+    const tab = url.searchParams.get('tab');
+    const week = url.searchParams.get('week');
+    const article = url.searchParams.get('article');
+    if (tab === 'news' || article) {
+      store.currentTab = 'news';
+      if (week) store.newsWeekId = String(week);
+      if (article) store.highlightNewsArticle = String(article);
+    }
+  } catch (e) {}
+}
+
+export async function shareNewsArticleLink(weekId, articleKey) {
+  const weeks = (store.appState && store.appState.weeks) || [];
+  const week = weeks.find((w) => String(w.id) === String(weekId)) || getActiveWeek();
+  if (!week) return;
+
+  const d = computeWeekNewsDigest(week);
+  const articlesMap = {
+    champions: { label: 'Tim Champions', ...buildChampionsArticle(d) },
+    motm: { label: 'MOTM Pekan Ini', ...buildMotmArticle(d) },
+    keeper: { label: 'Best Keeper', ...buildBestKeeperArticle(d) },
+    topscore: { label: 'Top Score', ...buildTopScorerArticle(d) },
+    topassist: { label: 'Top Assist', ...buildTopAssistArticle(d) },
+    jurukunci: { label: 'Peringkat Paling Bawah', ...buildBottomTeamArticle(d) }
+  };
+
+  const info = articlesMap[articleKey] || articlesMap.champions;
+  const shareUrl = buildNewsArticleUrl(week.id, articleKey);
+  const shareText = `📰 KPR News (${week.name}) — ${info.headline}\n${shareUrl}`;
+
+  const isMobileTouch = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  if (isMobileTouch && navigator.share) {
+    try {
+      await navigator.share({
+        title: `KPR News: ${info.label} — ${week.name}`,
+        text: `📰 ${info.headline}`,
+        url: shareUrl
+      });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+
+  const copied = await copyTextSafe(shareUrl);
+  if (copied) {
+    showToast(`Link artikel "${info.label}" berhasil disalin! Siap dibagikan.`);
+  } else {
+    showToast(`Salin link ini: ${shareText}`, 'info');
+  }
+}
+
 function buildWeeklyStorySummary(digest) {
   const { week, playedCount, totalGoals, hottestMatch, champion, motm } = digest;
   const avgGoals = playedCount > 0 ? (totalGoals / playedCount).toFixed(1).replace('.', ',') : '0';
@@ -326,16 +510,17 @@ export function renderNewsTab() {
   const gkArticle = buildBestKeeperArticle(digest);
   const scorerArticle = buildTopScorerArticle(digest);
   const assistArticle = buildTopAssistArticle(digest);
+  const bottomArticle = buildBottomTeamArticle(digest);
   const storySummary = buildWeeklyStorySummary(digest);
 
-  const renderAwardCard = ({ badge, badgeIcon, accentBg, accentBorder, accentText, rec, statPill, statSub, article }) => {
+  const renderAwardCard = ({ articleKey, badge, badgeIcon, accentBg, accentBorder, accentText, rec, statPill, statSub, article }) => {
     const player = rec ? rec.player : null;
     const team = player ? getPlayerWeekTeam(displayWeek, player.id) : null;
     const rHex = rec ? getRatingBadgeHex(rec.avgRating) : '#52525b';
     const clickAttr = player ? `onclick="openPlayerProfileModal('${player.id}')"` : '';
 
     return `
-      <article class="bg-kpr-card rounded-2xl border border-kpr-border hover:border-white/15 transition overflow-hidden flex flex-col shadow-lg">
+      <article id="news-article-${articleKey}" class="bg-kpr-card rounded-2xl border border-kpr-border hover:border-white/15 transition overflow-hidden flex flex-col shadow-lg scroll-mt-24">
         <div class="px-4 py-3 border-b border-kpr-border flex items-center justify-between gap-2 ${accentBg}">
           <span class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider ${accentText}">
             <i class="${badgeIcon}"></i>
@@ -381,6 +566,14 @@ export function renderNewsTab() {
             <h4 class="text-sm font-extrabold text-white leading-snug">${escapeHtml(article.headline)}</h4>
             <p class="text-xs text-zinc-300 leading-relaxed">${escapeHtml(article.body)}</p>
           </div>
+
+          <div class="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-2">
+            <span class="text-[10.5px] text-zinc-500 font-semibold">${escapeHtml(displayWeek.name)}</span>
+            <button type="button" onclick="shareNewsArticleLink('${displayWeek.id}', '${articleKey}')" class="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-pink-500/20 border border-white/10 hover:border-pink-400/40 text-zinc-200 hover:text-pink-200 text-[11px] font-bold inline-flex items-center gap-1.5 transition" title="Bagikan / salin link artikel ini">
+              <i class="fa-solid fa-share-nodes text-[10px]"></i>
+              <span>Share Link</span>
+            </button>
+          </div>
         </div>
       </article>
     `;
@@ -421,6 +614,10 @@ export function renderNewsTab() {
             <span class="text-zinc-400">⚽ Top Score</span>
             <span class="font-bold text-emerald-300 truncate">${d.topScorer && d.topScorer.goals > 0 ? `${escapeHtml(d.topScorer.player.name)} (${d.topScorer.goals}G)` : '-'}</span>
           </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-zinc-400">😅 Juru Kunci</span>
+            <span class="font-bold text-rose-300 truncate">${d.bottomTeam ? escapeHtml(d.bottomTeam.name) : '-'}</span>
+          </div>
         </div>
       </button>
     `;
@@ -428,6 +625,9 @@ export function renderNewsTab() {
 
   const champTeamObj = digest.champion
     ? (displayWeek.teams || []).find((t) => t.name === digest.champion.name) || { name: digest.champion.name, color: digest.champion.color, logo: digest.champion.logo }
+    : null;
+  const bottomTeamObj = digest.bottomTeam
+    ? (displayWeek.teams || []).find((t) => t.name === digest.bottomTeam.name) || { name: digest.bottomTeam.name, color: digest.bottomTeam.color, logo: digest.bottomTeam.logo }
     : null;
 
   container.innerHTML = `
@@ -442,7 +642,7 @@ export function renderNewsTab() {
     ` : ''}
 
     <!-- HERO MASTHEAD & BERITA UTAMA TIM CHAMPIONS -->
-    <section class="relative rounded-3xl overflow-hidden border border-pink-500/30 bg-gradient-to-br from-[#1f1020] via-[#131318] to-[#0b0b0f] shadow-2xl">
+    <section id="news-article-champions" class="relative rounded-3xl overflow-hidden border border-pink-500/30 bg-gradient-to-br from-[#1f1020] via-[#131318] to-[#0b0b0f] shadow-2xl scroll-mt-24">
       <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-pink-600/15 blur-3xl"></div>
       <div class="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl"></div>
 
@@ -505,6 +705,10 @@ export function renderNewsTab() {
               <button type="button" onclick="switchTab('recap')" class="px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-zinc-100 text-xs font-bold flex items-center gap-1.5 transition">
                 <i class="fa-solid fa-ranking-star"></i>
                 <span>Klasemen &amp; Rekap</span>
+              </button>
+              <button type="button" onclick="shareNewsArticleLink('${displayWeek.id}', 'champions')" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 text-xs font-extrabold flex items-center gap-1.5 transition" title="Bagikan / salin link artikel Tim Champions">
+                <i class="fa-solid fa-share-nodes"></i>
+                <span>Share Link</span>
               </button>
             </div>
           </div>
@@ -586,6 +790,7 @@ export function renderNewsTab() {
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         ${renderAwardCard({
+          articleKey: 'motm',
           badge: 'MOTM Pekan Ini',
           badgeIcon: 'fa-solid fa-crown',
           accentBg: 'bg-amber-500/10',
@@ -598,6 +803,7 @@ export function renderNewsTab() {
         })}
 
         ${renderAwardCard({
+          articleKey: 'keeper',
           badge: 'Best Keeper Pekan Ini',
           badgeIcon: 'fa-solid fa-hand',
           accentBg: 'bg-cyan-500/10',
@@ -610,6 +816,7 @@ export function renderNewsTab() {
         })}
 
         ${renderAwardCard({
+          articleKey: 'topscore',
           badge: 'Top Score Pekan Ini',
           badgeIcon: 'fa-solid fa-futbol',
           accentBg: 'bg-emerald-500/10',
@@ -622,6 +829,7 @@ export function renderNewsTab() {
         })}
 
         ${renderAwardCard({
+          articleKey: 'topassist',
           badge: 'Top Assist Pekan Ini',
           badgeIcon: 'fa-solid fa-wand-magic-sparkles',
           accentBg: 'bg-sky-500/10',
@@ -634,6 +842,80 @@ export function renderNewsTab() {
         })}
       </div>
     </section>
+
+    <!-- SOROTAN TIM PERINGKAT PALING BAWAH (JURU KUNCI PEKAN INI) -->
+    <article id="news-article-jurukunci" class="bg-kpr-card rounded-2xl border border-rose-500/35 overflow-hidden shadow-xl scroll-mt-24">
+      <div class="px-4 sm:px-5 py-3 border-b border-rose-500/25 bg-gradient-to-r from-rose-500/15 via-rose-950/20 to-transparent flex flex-wrap items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-rose-300">
+          <i class="fa-solid fa-arrow-trend-down"></i>
+          <span>Peringkat Paling Bawah (Juru Kunci) — ${escapeHtml(displayWeek.name)}</span>
+        </span>
+        <div class="flex items-center gap-2">
+          ${digest.bottomTeam ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-[11px] font-black">#${digest.bottomRank} Klasemen • ${digest.bottomTeam.pts} Poin</span>` : ''}
+          <button type="button" onclick="shareNewsArticleLink('${displayWeek.id}', 'jurukunci')" class="px-3 py-1 rounded-xl bg-white/[0.06] hover:bg-rose-500/20 border border-white/10 hover:border-rose-400/40 text-zinc-200 hover:text-rose-200 text-[11px] font-bold inline-flex items-center gap-1.5 transition" title="Bagikan / salin link artikel Juru Kunci">
+            <i class="fa-solid fa-share-nodes text-[10px]"></i>
+            <span>Share Link</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          ${digest.bottomTeam && bottomTeamObj ? `
+            <div class="lg:col-span-4 rounded-2xl bg-kpr-elevated/90 border border-rose-500/25 p-4 space-y-3">
+              <div class="flex items-center gap-3">
+                ${renderTeamCrestHTML(bottomTeamObj, 'w-14 h-14 rounded-2xl shadow-lg shrink-0', 'text-lg')}
+                <div class="min-w-0">
+                  <div class="text-[10px] font-black uppercase tracking-wider text-rose-400">JURU KUNCI • #${digest.bottomRank}</div>
+                  <h4 class="text-base sm:text-lg font-black text-white truncate">${escapeHtml(digest.bottomTeam.name)}</h4>
+                  <div class="text-[11px] font-bold text-zinc-400">${digest.bottomTeam.w}M • ${digest.bottomTeam.d}S • ${digest.bottomTeam.l}K</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-xl bg-zinc-950/80 border border-white/[0.06] py-1.5">
+                  <div class="text-[9.5px] text-zinc-500 font-bold">Poin</div>
+                  <div class="text-sm font-black text-rose-300">${digest.bottomTeam.pts}</div>
+                </div>
+                <div class="rounded-xl bg-zinc-950/80 border border-white/[0.06] py-1.5">
+                  <div class="text-[9.5px] text-zinc-500 font-bold">Gol / Kebobolan</div>
+                  <div class="text-sm font-black text-white">${digest.bottomTeam.gf} / ${digest.bottomTeam.ga}</div>
+                </div>
+                <div class="rounded-xl bg-zinc-950/80 border border-white/[0.06] py-1.5">
+                  <div class="text-[9.5px] text-zinc-500 font-bold">Selisih Gol</div>
+                  <div class="text-sm font-black text-rose-400">${digest.bottomTeam.gf - digest.bottomTeam.ga >= 0 ? '+' : ''}${digest.bottomTeam.gf - digest.bottomTeam.ga}</div>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="${digest.bottomTeam ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-3">
+            <div class="space-y-1.5">
+              <h4 class="text-base sm:text-lg font-black text-white leading-snug">${escapeHtml(bottomArticle.headline)}</h4>
+              <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">${escapeHtml(bottomArticle.body)}</p>
+            </div>
+
+            ${digest.bottomTeamPlayers.length > 0 ? `
+              <div class="pt-2 border-t border-white/[0.07] space-y-2">
+                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-rose-300/90 flex items-center gap-1.5">
+                  <i class="fa-solid fa-users"></i>
+                  <span>Daftar Pemain ${escapeHtml(digest.bottomTeam.name)} Pekan Ini (${digest.bottomTeamPlayers.length} Pemain)</span>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  ${digest.bottomTeamPlayers.map((p) => `
+                    <button type="button" onclick="openPlayerProfileModal('${p.id}')" class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-rose-500/25 hover:border-rose-400/50 transition text-left">
+                      <img src="${p.photo || buildAvatarDataUri(p.name, bottomTeamObj ? bottomTeamObj.color : '#f43f5e')}" alt="${escapeHtml(p.name)}" class="w-6 h-6 rounded-full object-cover shrink-0 border border-white/15" />
+                      <span class="text-xs font-bold text-white">${escapeHtml(p.name)}</span>
+                      <span class="px-1.5 py-0.5 rounded bg-zinc-900 text-[9.5px] font-black text-zinc-400">${escapeHtml(p.pos)}</span>
+                      ${p.avgRating > 0 ? `<span class="px-1.5 py-0.5 rounded text-[9.5px] font-black text-white" style="background-color:${getRatingBadgeHex(p.avgRating)};">${formatRatingComma(p.avgRating)}</span>` : ''}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      </div>
+    </article>
 
     <!-- ARSIP BERITA PEKAN LAINNYA -->
     <section class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-3.5">
@@ -651,6 +933,20 @@ export function renderNewsTab() {
   `;
 
   document.dispatchEvent(new CustomEvent('kpr:sync-selects'));
+
+  // Jika dibuka lewat link share artikel tertentu, scroll otomatis & highlight kartunya
+  if (store.highlightNewsArticle) {
+    const targetKey = store.highlightNewsArticle;
+    store.highlightNewsArticle = '';
+    setTimeout(() => {
+      const targetEl = document.getElementById(`news-article-${targetKey}`);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetEl.classList.add('news-article-highlight');
+        setTimeout(() => targetEl.classList.remove('news-article-highlight'), 3500);
+      }
+    }, 120);
+  }
 }
 
 export async function shareNewsWhatsApp(weekId) {
@@ -664,6 +960,9 @@ export async function shareNewsWhatsApp(weekId) {
   const gk = buildBestKeeperArticle(d);
   const ts = buildTopScorerArticle(d);
   const ta = buildTopAssistArticle(d);
+  const bot = buildBottomTeamArticle(d);
+  const botNames = d.bottomTeamPlayers.map((p) => p.name).join(', ');
+  const editionUrl = buildNewsArticleUrl(week.id, '');
 
   const lines = [
     `🔥 *KPR WEEKLY NEWS — ${week.name.toUpperCase()}* 🔥`,
@@ -684,14 +983,18 @@ export async function shareNewsWhatsApp(weekId) {
     `👟 *TOP ASSIST:* ${d.topAssist && d.topAssist.assists > 0 ? `${d.topAssist.player.name} (${d.topAssist.assists} Assist)` : '-'}`,
     `${ta.body}`,
     ``,
-    `_Cek statistik lengkap & profil pemain di KUIN PARK RANGERS Hub!_`
+    `😅 *PERINGKAT PALING BAWAH (#${d.bottomRank}):* ${d.bottomTeam ? `${d.bottomTeam.name} (${d.bottomTeam.pts} Poin | ${d.bottomTeam.w}M-${d.bottomTeam.d}S-${d.bottomTeam.l}K)` : '-'}`,
+    `${bot.body}`,
+    ...(botNames ? [`👥 *Skuad:* ${botNames}`] : []),
+    ``,
+    `🔗 Baca lengkap di web: ${editionUrl}`
   ];
 
   const text = lines.join('\n');
-  try {
-    await navigator.clipboard.writeText(text);
+  const copied = await copyTextSafe(text);
+  if (copied) {
     showToast('Berita pekanan berhasil disalin! Tinggal paste ke Grup WA!');
-  } catch (e) {
+  } else {
     showToast('Gagal menyalin otomatis. Coba ulangi.', 'error');
   }
 }

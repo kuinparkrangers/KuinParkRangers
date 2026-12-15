@@ -52,7 +52,9 @@ import {
 import {
   renderNewsTab,
   selectNewsWeek,
-  shareNewsWhatsApp
+  shareNewsWhatsApp,
+  shareNewsArticleLink,
+  initNewsDeepLinkFromUrl
 } from './tabs/news.js';
 import {
   renderMatchTab,
@@ -653,6 +655,7 @@ Object.assign(window, {
   // News & WhatsApp Share
   selectNewsWeek,
   shareNewsWhatsApp,
+  shareNewsArticleLink,
   shareMatchWhatsApp,
   shareRecapWhatsApp,
   shareRsvpWhatsApp,
@@ -676,6 +679,7 @@ async function initApp() {
   initPWA();
   initCustomSelects();
   initCurrentRole();
+  initNewsDeepLinkFromUrl();
   initEnvironmentAndBackendUrl();
 
   const isProdFirstLoad = store.envMode === 'production' && !hasProductionCache();
