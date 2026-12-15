@@ -143,41 +143,46 @@ export function buildRsvpLineupWhatsAppText() {
   const week = getActiveWeek();
   if (!week) return '';
   const att = week.attendance || {};
-  const hadir = [];
-  const cadangan = [];
-  const absen = [];
-
-  (store.appState.players || []).forEach((p) => {
-    const st = att[p.id] || 'BELUM';
-    if (st === 'HADIR') hadir.push(p);
-    else if (st === 'CADANGAN') cadangan.push(p);
-    else if (st === 'ABSEN') absen.push(p);
+  const inTeamIds = new Set();
+  (week.teams || []).forEach((t) => {
+    (t.playerIds || []).forEach((pid) => inTeamIds.add(String(pid)));
   });
 
+  // Hanya masukkan Pembagian Tim dan Cadangan — daftar Hadir tidak ikut disalin ke teks WA
+  const cadangan = (store.appState.players || []).filter(
+    (p) => !inTeamIds.has(String(p.id)) && att[String(p.id)] === 'CADANGAN'
+  );
+
   const lines = [
-    `📋 *DAFTAR HADIR & SKUAD — KUIN PARK RANGERS*`,
-    `📅 ${week.name}${week.date ? ` (${week.date})` : ''}`,
-    week.venue ? `📍 ${week.venue}` : '',
-    ``,
-    `✅ *Hadir (${hadir.length} pemain):*`,
-    ...(hadir.length > 0 ? hadir.map((p, i) => `${i + 1}. ${p.name}${p.number ? ` (#${p.number})` : ''}`) : ['-'])
+    `👕 *PEMBAGIAN TIM & CADANGAN — KUIN PARK RANGERS*`,
+    `📅 ${week.name}${week.date ? ` (${week.date})` : ''}`
   ];
+  if (week.venue) lines.push(`📍 ${week.venue}`);
 
-  if (cadangan.length > 0) {
-    lines.push(``, `⏳ *Cadangan / Ragu (${cadangan.length}):*`);
-    cadangan.forEach((p, i) => lines.push(`${i + 1}. ${p.name}`));
-  }
-
-  if ((week.teams || []).some((t) => t.playerIds.length > 0)) {
+  const posOrder = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+  const populatedTeams = (week.teams || []).filter((t) => Array.isArray(t.playerIds) && t.playerIds.length > 0);
+  if (populatedTeams.length > 0) {
     lines.push(``, `👕 *PEMBAGIAN TIM*`);
-    week.teams.forEach((t) => {
-      lines.push(``, `*${t.name}* (${t.playerIds.length} pemain):`);
-      t.playerIds.forEach((pid, idx) => {
+    populatedTeams.forEach((t) => {
+      const sortedIds = [...t.playerIds].sort((a, b) => {
+        const pa = (t.playerPositions && t.playerPositions[a]) || getPlayerById(a).preferredPos || 'MID';
+        const pb = (t.playerPositions && t.playerPositions[b]) || getPlayerById(b).preferredPos || 'MID';
+        return (posOrder[pa] ?? 9) - (posOrder[pb] ?? 9);
+      });
+      lines.push(``, `*${t.name}* (${sortedIds.length} pemain):`);
+      sortedIds.forEach((pid, idx) => {
         const p = getPlayerById(pid);
-        const pos = (t.playerPositions && t.playerPositions[pid]) || 'MID';
+        const pos = (t.playerPositions && t.playerPositions[pid]) || p.preferredPos || 'MID';
         lines.push(`${idx + 1}. ${p.name} [${pos}]`);
       });
     });
+  }
+
+  if (cadangan.length > 0) {
+    lines.push(``, `⏳ *CADANGAN (${cadangan.length} pemain):*`);
+    cadangan.forEach((p, i) => lines.push(`${i + 1}. ${p.name}`));
+  } else if (populatedTeams.length === 0) {
+    lines.push(``, `Belum ada pembagian tim maupun pemain cadangan pada pekan ini.`);
   }
 
   return lines.join('\n');

@@ -179,72 +179,121 @@ export function renderTransferTab() {
     });
   });
 
-  // 1. Render Daftar Hadir Sederhana (1-Klik Toggle Hadir / Belum)
-  const hadirCount = players.filter((p) => week.attendance[String(p.id)] === 'HADIR' || Boolean(playerTeamMap[String(p.id)])).length;
-  const belumCount = Math.max(0, players.length - hadirCount);
+  // 1. Render Daftar Hadir Pekan Ini (Admin: 3 klik Hadir / Cadangan / Belum | Viewer: Hanya Cadangan)
+  const getAttStatus = (sPid) => {
+    if (playerTeamMap[sPid]) return 'HADIR';
+    const raw = week.attendance[sPid];
+    if (raw === 'HADIR' || raw === 'CADANGAN') return raw;
+    return 'BELUM';
+  };
+
+  const hadirCount = players.filter((p) => getAttStatus(String(p.id)) === 'HADIR').length;
+  const cadanganCount = players.filter((p) => getAttStatus(String(p.id)) === 'CADANGAN').length;
+  const belumCount = Math.max(0, players.length - hadirCount - cadanganCount);
+
+  const rsvpTitleEl = document.getElementById('rsvp-panel-title');
+  const rsvpDescEl = document.getElementById('rsvp-panel-desc');
+  if (rsvpTitleEl) {
+    rsvpTitleEl.textContent = allowEdit ? 'Daftar Hadir Pekan Ini' : 'Daftar Cadangan Pekan Ini';
+  }
+  if (rsvpDescEl) {
+    rsvpDescEl.innerHTML = allowEdit
+      ? 'Pilih status kehadiran pemain: <strong>Hadir</strong> (bisa masuk tim &amp; tagihan Kas), <strong>Cadangan</strong>, atau <strong>Belum</strong>.'
+      : 'Menampilkan pemain berstatus <strong>Cadangan</strong>. Pemain yang hadir dan sudah masuk pembagian tim langsung tampil pada kartu tim di bawah.';
+  }
 
   const rsvpSummaryEl = document.getElementById('rsvp-summary-badges');
   if (rsvpSummaryEl) {
-    rsvpSummaryEl.innerHTML = `
-      <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-extrabold">Hadir: ${hadirCount} / ${players.length}</span>
-      ${belumCount > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-zinc-800 border border-kpr-border text-zinc-400 text-[11px] font-bold">Belum: ${belumCount}</span>` : ''}
-    `;
+    if (allowEdit) {
+      rsvpSummaryEl.innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-extrabold">Hadir: ${hadirCount}</span>
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[11px] font-extrabold">Cadangan: ${cadanganCount}</span>
+        <span class="px-2.5 py-1 rounded-lg bg-zinc-800 border border-kpr-border text-zinc-400 text-[11px] font-bold">Belum: ${belumCount}</span>
+      `;
+    } else {
+      rsvpSummaryEl.innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 text-[11px] font-extrabold">Cadangan: ${cadanganCount}</span>
+      `;
+    }
   }
 
   const rsvpSearchInp = document.getElementById('rsvp-search-input');
   const rsvpQuery = rsvpSearchInp ? rsvpSearchInp.value.trim().toLowerCase() : '';
+  const baseRsvpPlayers = allowEdit
+    ? players
+    : players.filter((p) => getAttStatus(String(p.id)) === 'CADANGAN');
+
   const filteredRsvpPlayers = rsvpQuery
-    ? players.filter((p) => p.name.toLowerCase().includes(rsvpQuery) || (p.number && String(p.number).includes(rsvpQuery)))
-    : players;
+    ? baseRsvpPlayers.filter((p) => p.name.toLowerCase().includes(rsvpQuery) || (p.number && String(p.number).includes(rsvpQuery)))
+    : baseRsvpPlayers;
 
   const rsvpGridEl = document.getElementById('rsvp-players-grid');
   if (rsvpGridEl) {
     if (filteredRsvpPlayers.length === 0) {
-      rsvpGridEl.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-zinc-500">Pemain tidak ditemukan.</div>`;
+      rsvpGridEl.innerHTML = !allowEdit && !rsvpQuery
+        ? `<div class="col-span-full text-center py-4 text-xs text-zinc-500">Tidak ada pemain berstatus Cadangan pada pekan ini.</div>`
+        : `<div class="col-span-full text-center py-4 text-xs text-zinc-500">Pemain tidak ditemukan.</div>`;
     } else {
       rsvpGridEl.innerHTML = filteredRsvpPlayers.map((p) => {
         const sPid = String(p.id);
         const teamOfPlayer = playerTeamMap[sPid] || null;
-        const isHadir = week.attendance[sPid] === 'HADIR' || Boolean(teamOfPlayer);
+        const st = getAttStatus(sPid);
         const prefPos = getPlayerPreferredPos(sPid, week);
 
+        const cardStyle = st === 'HADIR'
+          ? 'bg-emerald-500/[0.08] border-emerald-500/35'
+          : st === 'CADANGAN'
+            ? 'bg-amber-500/[0.08] border-amber-500/35'
+            : 'bg-kpr-elevated/70 border-kpr-border hover:border-white/15';
+
         return `
-          <div class="rounded-xl border px-2.5 py-2 flex items-center justify-between gap-2 transition ${
-            isHadir
-              ? 'bg-emerald-500/[0.08] border-emerald-500/35'
-              : 'bg-kpr-elevated/70 border-kpr-border hover:border-white/15'
-          }">
-            <div class="flex items-center gap-2 min-w-0 cursor-pointer flex-1" onclick="openPlayerProfileModal('${sPid}')">
-              <img src="${p.photo || buildAvatarDataUri(p.name)}" alt="${escapeHtml(p.name)}" class="w-7 h-7 rounded-full object-cover shrink-0" />
-              <div class="min-w-0">
-                <div class="text-xs font-bold text-white truncate hover:text-pink-400 transition">${escapeHtml(p.name)}</div>
-                <div class="text-[10px] text-zinc-400 flex items-center gap-1 truncate">
-                  <span>${prefPos}</span>
-                  ${teamOfPlayer ? `<span>•</span><span class="inline-flex items-center gap-1 text-zinc-200 font-semibold truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${teamOfPlayer.color || '#ec4899'};"></span>${escapeHtml(teamOfPlayer.name)}</span>` : ''}
+          <div class="rounded-xl border p-2.5 flex flex-col gap-2 transition ${cardStyle}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0 cursor-pointer flex-1" onclick="openPlayerProfileModal('${sPid}')">
+                <img src="${p.photo || buildAvatarDataUri(p.name)}" alt="${escapeHtml(p.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate hover:text-pink-400 transition">${escapeHtml(p.name)}</div>
+                  <div class="text-[10px] text-zinc-400 flex items-center gap-1 truncate">
+                    <span>${prefPos}</span>
+                    ${teamOfPlayer ? `<span>•</span><span class="inline-flex items-center gap-1 text-zinc-200 font-semibold truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${teamOfPlayer.color || '#ec4899'};"></span>${escapeHtml(teamOfPlayer.name)}</span>` : ''}
+                  </div>
                 </div>
               </div>
+              ${!allowEdit ? `
+                <span class="shrink-0 px-2.5 py-1 rounded-lg border text-[10px] font-extrabold bg-amber-500/15 border-amber-500/40 text-amber-300">Cadangan</span>
+              ` : ''}
             </div>
             ${allowEdit ? `
-              <button
-                type="button"
-                onclick="togglePlayerAttendance('${sPid}')"
-                title="${teamOfPlayer ? 'Sudah masuk daftar tim (otomatis Hadir & masuk tagihan Kas)' : 'Klik untuk ubah status Hadir / Belum'}"
-                class="shrink-0 px-2.5 py-1.5 rounded-lg border text-[10.5px] font-extrabold flex items-center gap-1 transition ${
-                  isHadir
-                    ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/50 text-emerald-200'
-                    : 'bg-zinc-900 hover:bg-zinc-800 border-white/10 text-zinc-400 hover:text-white'
-                }"
-              >
-                <i class="fa-solid ${isHadir ? 'fa-circle-check text-emerald-400' : 'fa-regular fa-circle text-zinc-500'}"></i>
-                <span>${isHadir ? 'Hadir' : 'Belum'}</span>
-              </button>
-            ` : `
-              <span class="shrink-0 px-2 py-1 rounded-lg border text-[10px] font-extrabold ${
-                isHadir
-                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                  : 'bg-zinc-900 border-kpr-border text-zinc-500'
-              }">${isHadir ? 'Hadir' : 'Belum'}</span>
-            `}
+              <div class="grid grid-cols-3 gap-1">
+                <button
+                  type="button"
+                  onclick="setPlayerAttendance('${sPid}', 'HADIR')"
+                  class="py-1.5 px-1.5 rounded-lg border text-[10.5px] font-extrabold transition text-center ${
+                    st === 'HADIR'
+                      ? 'bg-emerald-500/25 border-emerald-400/60 text-emerald-200 shadow-sm'
+                      : 'bg-zinc-900/90 hover:bg-zinc-800 border-white/10 text-zinc-400 hover:text-white'
+                  }"
+                >Hadir</button>
+                <button
+                  type="button"
+                  onclick="setPlayerAttendance('${sPid}', 'CADANGAN')"
+                  class="py-1.5 px-1.5 rounded-lg border text-[10.5px] font-extrabold transition text-center ${
+                    st === 'CADANGAN'
+                      ? 'bg-amber-500/25 border-amber-400/60 text-amber-200 shadow-sm'
+                      : 'bg-zinc-900/90 hover:bg-zinc-800 border-white/10 text-zinc-400 hover:text-white'
+                  }"
+                >Cadangan</button>
+                <button
+                  type="button"
+                  onclick="setPlayerAttendance('${sPid}', 'BELUM')"
+                  class="py-1.5 px-1.5 rounded-lg border text-[10.5px] font-extrabold transition text-center ${
+                    st === 'BELUM'
+                      ? 'bg-zinc-700/80 border-zinc-500 text-white shadow-sm'
+                      : 'bg-zinc-900/90 hover:bg-zinc-800 border-white/10 text-zinc-400 hover:text-white'
+                  }"
+                >Belum</button>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
@@ -255,6 +304,15 @@ export function renderTransferTab() {
   const assignedIds = new Set(Object.keys(playerTeamMap));
   const unassigned = players.filter((p) => week.attendance[String(p.id)] === 'HADIR' && !assignedIds.has(String(p.id)));
   const notAttendingCount = players.filter((p) => week.attendance[String(p.id)] !== 'HADIR' && !assignedIds.has(String(p.id))).length;
+
+  const unassignedPanelEl = document.getElementById('unassigned-players-panel');
+  if (unassignedPanelEl) {
+    if (!allowEdit && unassigned.length === 0) {
+      unassignedPanelEl.classList.add('hidden');
+    } else {
+      unassignedPanelEl.classList.remove('hidden');
+    }
+  }
 
   document.getElementById('unassigned-count').textContent = unassigned.length;
   const unassignedEl = document.getElementById('unassigned-players-list');
@@ -457,8 +515,23 @@ export function setPlayerAttendance(playerId, status) {
   if (!canManageLeague()) return;
   const week = getActiveWeek();
   if (!week) return;
+  const sPid = String(playerId);
   if (!week.attendance) week.attendance = {};
-  week.attendance[String(playerId)] = status;
+
+  const inTeam = (week.teams || []).find((t) => (t.playerIds || []).some((id) => String(id) === sPid));
+  if (inTeam && status !== 'HADIR') {
+    const label = status === 'CADANGAN' ? 'Cadangan' : 'Belum';
+    showToast(`${getPlayerById(sPid).name} sudah masuk tim ${inTeam.name}. Keluarkan dari tim terlebih dahulu untuk mengubah ke ${label}.`, 'info');
+    return;
+  }
+
+  week.attendance[sPid] = status;
+  if (status !== 'HADIR') {
+    const paidRec = week.finance && week.finance.payments && week.finance.payments[sPid];
+    if (paidRec && paidRec.status !== 'LUNAS' && !paidRec.customAmount) {
+      delete week.finance.payments[sPid];
+    }
+  }
   saveState();
   renderTransferTab();
 }
