@@ -62,14 +62,17 @@ function computeWeekNewsDigest(week) {
   const playerStats = computePlayersStats([week]).filter((s) => s.matches > 0);
   const leaders = computeWeekLeaders([week]);
 
-  // MOTM Pekan Ini: prioritas peraih gelar MOTM terbanyak pekan ini, tie-break avgRating & poin, fallback MVP
+  // MOTM Pekan Ini: selalu pemain dengan rating rata-rata tertinggi di pekan bermain tersebut
+  const getExactAvg = (p) => (p && p.matches > 0 ? (Number(p.totalRatingPoints) || 0) / p.matches : 0);
   const motmLeader = [...playerStats].sort(
     (a, b) =>
-      b.motmCount - a.motmCount ||
       b.avgRating - a.avgRating ||
-      b.points - a.points ||
-      b.goals - a.goals
-  )[0] || leaders.mvp || null;
+      getExactAvg(b) - getExactAvg(a) ||
+      b.motmCount - a.motmCount ||
+      b.goals - a.goals ||
+      b.assists - a.assists ||
+      b.points - a.points
+  )[0] || null;
 
   const champion = standings[0] || null;
   const runnerUp = standings[1] || null;
@@ -226,12 +229,12 @@ function buildMotmArticle(digest) {
   const team = getPlayerWeekTeam(week, motm.player.id);
   const teamLabel = team ? team.name : 'skuadnya';
   const rStr = formatRatingComma(motm.avgRating);
-  const motmBadgeText = motm.motmCount > 0 ? `${motm.motmCount}x jadi Man of The Match` : `rating rata-rata tertinggi (${rStr})`;
+  const motmExtra = motm.motmCount > 0 ? ` plus ${motm.motmCount}x menyabet MOTM pertandingan` : '';
 
   const headline = pickVariant(week.id + '_motm', [
-    `${name} Lagi On-Fire Parah! Bintang Paling Bersinar di ${week.name}!`,
-    `Mainnya Beda Level! ${name} Borong Sorotan Jadi MOTM Pekan Ini!`,
-    `Lawan Auto Pusing! ${name} Tampil Gacor Abis & Kunci Gelar MOTM!`
+    `${name} Lagi On-Fire Parah! Rating Tertinggi (${rStr}) & Bintang Paling Bersinar di ${week.name}!`,
+    `Mainnya Beda Level! ${name} Catat Rating Tertinggi (${rStr}) & Jadi MOTM Pekan Ini!`,
+    `Lawan Auto Pusing! ${name} Tampil Gacor Abis dengan Rating ${rStr} & Kunci Gelar MOTM!`
   ]);
 
   const contribParts = [];
@@ -240,7 +243,7 @@ function buildMotmArticle(digest) {
   if (motm.cleanSheets > 0) contribParts.push(`${motm.cleanSheets} clean sheet`);
   const contribStr = contribParts.length > 0 ? contribParts.join(', ') : `performa solid di ${motm.matches} laga`;
 
-  const body = `Kalau ditanya siapa pemain paling nyala di ${week.name}, jawabannya jelas ${name}! Membela ${teamLabel}, doi tampil konsisten banget dengan catatan ${motmBadgeText} dan rata-rata rating ${rStr}. Kontribusinya nggak main-main: nyumbang ${contribStr} dari ${motm.matches} pertandingan (${motm.wins} menang). Pantes banget dapet mahkota bintang lapangan pekan ini!`;
+  const body = `Kalau ditanya siapa pemain paling nyala di ${week.name}, jawabannya jelas ${name}! Membela ${teamLabel}, doi tampil paling gacor dengan raihan rating tertinggi pekan ini (${rStr})${motmExtra}. Kontribusinya nggak main-main: nyumbang ${contribStr} dari ${motm.matches} pertandingan (${motm.wins} menang). Pantes banget dapet mahkota MOTM pekan ini!`;
 
   return { headline, body };
 }
@@ -935,7 +938,7 @@ export function renderNewsTab() {
             </div>
             <div class="flex items-center justify-between gap-2">
               <span class="text-zinc-400">👑 MOTM</span>
-              <span class="font-bold text-white truncate">${d.motm ? escapeHtml(d.motm.player.name) : '-'}</span>
+              <span class="font-bold text-white truncate">${d.motm ? `${escapeHtml(d.motm.player.name)} (${formatRatingComma(d.motm.avgRating)})` : '-'}</span>
             </div>
             <div class="flex items-center justify-between gap-2">
               <span class="text-zinc-400">⚽ Top Score</span>
@@ -1494,8 +1497,10 @@ export function renderNewsTab() {
           accentBorder: 'border-amber-400/30',
           accentText: 'text-amber-300',
           rec: digest.motm,
-          statPill: digest.motm ? (digest.motm.motmCount > 0 ? `👑 ${digest.motm.motmCount}x MOTM` : `⭐ MVP Pekan`) : '-',
-          statSub: digest.motm ? `${digest.motm.goals}G • ${digest.motm.assists}A • ${digest.motm.points} Poin` : '',
+          statPill: digest.motm ? `👑 Rating Tertinggi ${formatRatingComma(digest.motm.avgRating)}` : '-',
+          statSub: digest.motm
+            ? `${digest.motm.motmCount > 0 ? `${digest.motm.motmCount}x MOTM Match • ` : ''}${digest.motm.goals}G • ${digest.motm.assists}A • ${digest.motm.points} Poin`
+            : '',
           article: motmArticle
         })}
 
@@ -1750,7 +1755,7 @@ export async function shareNewsWhatsApp(weekId) {
     `🏆 *TIM CHAMPIONS:* ${d.champion ? `${d.champion.name} (${d.champion.pts} Poin | ${d.champion.w}M-${d.champion.d}S-${d.champion.l}K)` : 'Belum ada'}`,
     `${champ.body}`,
     ``,
-    `👑 *MOTM PEKAN INI:* ${d.motm ? `${d.motm.player.name} (Rating ${formatRatingComma(d.motm.avgRating)} | ${d.motm.motmCount}x MOTM)` : '-'}`,
+    `👑 *MOTM PEKAN INI:* ${d.motm ? `${d.motm.player.name} (Rating Tertinggi ${formatRatingComma(d.motm.avgRating)}${d.motm.motmCount > 0 ? ` | ${d.motm.motmCount}x MOTM Match` : ''})` : '-'}`,
     `${motm.body}`,
     ``,
     `🧤 *BEST KEEPER:* ${d.bestGK ? `${d.bestGK.player.name} (${d.bestGK.cleanSheets} CS | Rating ${formatRatingComma(d.bestGK.avgRating)})` : '-'}`,
