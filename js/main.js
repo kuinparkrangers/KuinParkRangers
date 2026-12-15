@@ -99,6 +99,8 @@ import {
 } from './canvasExport.js?v=2.19';
 import {
   renderTransferTab,
+  filterRsvpPlayers,
+  togglePlayerAttendance,
   setPlayerAttendance,
   markAllPlayersAttendance,
   openAutoBalanceModal,
@@ -136,6 +138,8 @@ import {
   deleteOtherIncome,
   handleAddOtherExpense,
   deleteOtherExpense,
+  updatePlayerPaymentAmount,
+  resetPlayerPaymentAmount,
   setPlayerPaymentStatus,
   markAllPaymentsLunas,
   handleAddClubTransaction,
@@ -525,6 +529,8 @@ Object.assign(window, {
   downloadFinancePNG,
   shareFinanceImageToWA,
   // Transfer, RSVP & Auto-Balance
+  filterRsvpPlayers,
+  togglePlayerAttendance,
   setPlayerAttendance,
   markAllPlayersAttendance,
   openAutoBalanceModal,
@@ -560,6 +566,8 @@ Object.assign(window, {
   deleteOtherIncome,
   handleAddOtherExpense,
   deleteOtherExpense,
+  updatePlayerPaymentAmount,
+  resetPlayerPaymentAmount,
   setPlayerPaymentStatus,
   markAllPaymentsLunas,
   handleAddClubTransaction,

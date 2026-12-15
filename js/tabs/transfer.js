@@ -33,61 +33,92 @@ export function renderTransferTab() {
   const allowEdit = isSuperAdmin();
   const players = store.appState.players || [];
 
-  // 1. Render RSVP / Daftar Hadir Pekan Ini
-  const hadirCount = players.filter((p) => week.attendance[p.id] === 'HADIR').length;
-  const cadanganCount = players.filter((p) => week.attendance[p.id] === 'CADANGAN').length;
-  const absenCount = players.filter((p) => week.attendance[p.id] === 'ABSEN').length;
+  // Map pemain yang sudah mengisi daftar tim pekan berjalan -> otomatis dianggap HADIR & masuk tagihan Kas
+  const playerTeamMap = {};
+  (week.teams || []).forEach((t) => {
+    (t.playerIds || []).forEach((id) => {
+      const sId = String(id);
+      playerTeamMap[sId] = t;
+      if (week.attendance[sId] !== 'HADIR') {
+        week.attendance[sId] = 'HADIR';
+      }
+    });
+  });
+
+  // 1. Render Daftar Hadir Sederhana (1-Klik Toggle Hadir / Belum)
+  const hadirCount = players.filter((p) => week.attendance[String(p.id)] === 'HADIR' || Boolean(playerTeamMap[String(p.id)])).length;
+  const belumCount = Math.max(0, players.length - hadirCount);
 
   const rsvpSummaryEl = document.getElementById('rsvp-summary-badges');
   if (rsvpSummaryEl) {
     rsvpSummaryEl.innerHTML = `
-      <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-extrabold">Hadir: ${hadirCount}</span>
-      <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[11px] font-extrabold">Cadangan: ${cadanganCount}</span>
-      <span class="px-2.5 py-1 rounded-lg bg-zinc-800 border border-kpr-border text-zinc-400 text-[11px] font-bold">Absen: ${absenCount}</span>
+      <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-extrabold">Hadir: ${hadirCount} / ${players.length}</span>
+      ${belumCount > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-zinc-800 border border-kpr-border text-zinc-400 text-[11px] font-bold">Belum: ${belumCount}</span>` : ''}
     `;
   }
 
+  const rsvpSearchInp = document.getElementById('rsvp-search-input');
+  const rsvpQuery = rsvpSearchInp ? rsvpSearchInp.value.trim().toLowerCase() : '';
+  const filteredRsvpPlayers = rsvpQuery
+    ? players.filter((p) => p.name.toLowerCase().includes(rsvpQuery) || (p.number && String(p.number).includes(rsvpQuery)))
+    : players;
+
   const rsvpGridEl = document.getElementById('rsvp-players-grid');
   if (rsvpGridEl) {
-    rsvpGridEl.innerHTML = players.map((p) => {
-      const st = week.attendance[p.id] || 'BELUM';
-      const prefPos = getPlayerPreferredPos(p.id, week);
-      const pillClass =
-        st === 'HADIR'
-          ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300'
-          : st === 'CADANGAN'
-          ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-          : st === 'ABSEN'
-          ? 'bg-rose-500/15 border-rose-500/40 text-rose-300'
-          : 'bg-zinc-900 border-kpr-border text-zinc-400';
+    if (filteredRsvpPlayers.length === 0) {
+      rsvpGridEl.innerHTML = `<div class="col-span-full text-center py-4 text-xs text-zinc-500">Pemain tidak ditemukan.</div>`;
+    } else {
+      rsvpGridEl.innerHTML = filteredRsvpPlayers.map((p) => {
+        const sPid = String(p.id);
+        const teamOfPlayer = playerTeamMap[sPid] || null;
+        const isHadir = week.attendance[sPid] === 'HADIR' || Boolean(teamOfPlayer);
+        const prefPos = getPlayerPreferredPos(sPid, week);
 
-      return `
-        <div class="rounded-xl bg-kpr-elevated/80 border border-kpr-border px-2.5 py-2 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openPlayerProfileModal('${p.id}')">
-            <img src="${p.photo || buildAvatarDataUri(p.name)}" alt="${escapeHtml(p.name)}" class="w-7 h-7 rounded-full object-cover shrink-0" />
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</div>
-              <div class="text-[10px] text-zinc-400">${prefPos}${p.number ? ` • #${escapeHtml(p.number)}` : ''}</div>
+        return `
+          <div class="rounded-xl border px-2.5 py-2 flex items-center justify-between gap-2 transition ${
+            isHadir
+              ? 'bg-emerald-500/[0.08] border-emerald-500/35'
+              : 'bg-kpr-elevated/70 border-kpr-border hover:border-white/15'
+          }">
+            <div class="flex items-center gap-2 min-w-0 cursor-pointer flex-1" onclick="openPlayerProfileModal('${sPid}')">
+              <img src="${p.photo || buildAvatarDataUri(p.name)}" alt="${escapeHtml(p.name)}" class="w-7 h-7 rounded-full object-cover shrink-0" />
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate hover:text-pink-400 transition">${escapeHtml(p.name)}</div>
+                <div class="text-[10px] text-zinc-400 flex items-center gap-1 truncate">
+                  <span>${prefPos}</span>
+                  ${teamOfPlayer ? `<span>•</span><span class="inline-flex items-center gap-1 text-zinc-200 font-semibold truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${teamOfPlayer.color || '#ec4899'};"></span>${escapeHtml(teamOfPlayer.name)}</span>` : ''}
+                </div>
+              </div>
             </div>
+            ${allowEdit ? `
+              <button
+                type="button"
+                onclick="togglePlayerAttendance('${sPid}')"
+                title="${teamOfPlayer ? 'Sudah masuk daftar tim (otomatis Hadir & masuk tagihan Kas)' : 'Klik untuk ubah status Hadir / Belum'}"
+                class="shrink-0 px-2.5 py-1.5 rounded-lg border text-[10.5px] font-extrabold flex items-center gap-1 transition ${
+                  isHadir
+                    ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/50 text-emerald-200'
+                    : 'bg-zinc-900 hover:bg-zinc-800 border-white/10 text-zinc-400 hover:text-white'
+                }"
+              >
+                <i class="fa-solid ${isHadir ? 'fa-circle-check text-emerald-400' : 'fa-regular fa-circle text-zinc-500'}"></i>
+                <span>${isHadir ? 'Hadir' : 'Belum'}</span>
+              </button>
+            ` : `
+              <span class="shrink-0 px-2 py-1 rounded-lg border text-[10px] font-extrabold ${
+                isHadir
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                  : 'bg-zinc-900 border-kpr-border text-zinc-500'
+              }">${isHadir ? 'Hadir' : 'Belum'}</span>
+            `}
           </div>
-          ${allowEdit ? `
-            <select onchange="setPlayerAttendance('${p.id}', this.value)" class="rounded-lg border px-2 py-1 text-[10px] font-extrabold focus:outline-none cursor-pointer ${pillClass}">
-              <option value="HADIR" ${st === 'HADIR' ? 'selected' : ''}>HADIR</option>
-              <option value="CADANGAN" ${st === 'CADANGAN' ? 'selected' : ''}>CADANGAN</option>
-              <option value="ABSEN" ${st === 'ABSEN' ? 'selected' : ''}>ABSEN</option>
-              <option value="BELUM" ${st === 'BELUM' ? 'selected' : ''}>BELUM</option>
-            </select>
-          ` : `
-            <span class="rounded-lg border px-2 py-0.5 text-[10px] font-extrabold ${pillClass}">${st}</span>
-          `}
-        </div>
-      `;
-    }).join('');
+        `;
+      }).join('');
+    }
   }
 
   // 2. Pemain Belum Masuk Tim Pekan Ini
-  const assignedIds = new Set();
-  week.teams.forEach((t) => t.playerIds.forEach((id) => assignedIds.add(String(id))));
+  const assignedIds = new Set(Object.keys(playerTeamMap));
   const unassigned = players.filter((p) => !assignedIds.has(String(p.id)));
 
   document.getElementById('unassigned-count').textContent = unassigned.length;
@@ -97,14 +128,14 @@ export function renderTransferTab() {
     unassignedEl.innerHTML = `<div class="col-span-full text-xs text-zinc-500 py-2">Semua master pemain sudah masuk ke tim pada pekan ini.</div>`;
   } else {
     unassignedEl.innerHTML = unassigned.map((p) => {
-      const attStatus = week.attendance[p.id] || 'BELUM';
+      const isHadir = week.attendance[String(p.id)] === 'HADIR';
       return `
         <div class="rounded-xl bg-kpr-elevated border border-kpr-border p-2.5 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openPlayerProfileModal('${p.id}')">
             <img src="${p.photo || buildAvatarDataUri(p.name)}" alt="${escapeHtml(p.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
             <div class="min-w-0">
               <div class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</div>
-              <div class="text-[10px] text-zinc-400">${p.number ? '#' + escapeHtml(p.number) + ' • ' : ''}${attStatus}</div>
+              <div class="text-[10px] ${isHadir ? 'text-emerald-400 font-bold' : 'text-zinc-400'}">${p.number ? '#' + escapeHtml(p.number) + ' • ' : ''}${isHadir ? 'Hadir' : 'Belum hadir'}</div>
             </div>
           </div>
           ${allowEdit ? `
@@ -215,6 +246,29 @@ export function renderTransferTab() {
   }).join('');
 }
 
+export function filterRsvpPlayers() {
+  renderTransferTab();
+}
+
+export function togglePlayerAttendance(playerId) {
+  if (!isSuperAdmin()) return;
+  const week = getActiveWeek();
+  if (!week) return;
+  const sPid = String(playerId);
+  if (!week.attendance) week.attendance = {};
+  const inTeam = (week.teams || []).find((t) => (t.playerIds || []).some((id) => String(id) === sPid));
+  const isCurrentlyHadir = week.attendance[sPid] === 'HADIR';
+
+  if (isCurrentlyHadir && inTeam) {
+    showToast(`${getPlayerById(sPid).name} sudah masuk tim ${inTeam.name} (otomatis Hadir & masuk Kas). Keluarkan dari tim terlebih dahulu jika tidak hadir.`, 'info');
+    return;
+  }
+
+  week.attendance[sPid] = isCurrentlyHadir ? 'BELUM' : 'HADIR';
+  saveState();
+  renderTransferTab();
+}
+
 export function setPlayerAttendance(playerId, status) {
   if (!isSuperAdmin()) return;
   const week = getActiveWeek();
@@ -230,12 +284,23 @@ export function markAllPlayersAttendance(status) {
   const week = getActiveWeek();
   if (!week) return;
   if (!week.attendance) week.attendance = {};
+  const inTeamIds = new Set();
+  (week.teams || []).forEach((t) => (t.playerIds || []).forEach((id) => inTeamIds.add(String(id))));
   (store.appState.players || []).forEach((p) => {
-    week.attendance[String(p.id)] = status;
+    const sPid = String(p.id);
+    if (status === 'BELUM' && inTeamIds.has(sPid)) {
+      week.attendance[sPid] = 'HADIR';
+    } else {
+      week.attendance[sPid] = status;
+    }
   });
   saveState();
   renderTransferTab();
-  showToast(`Semua pemain ditandai ${status} untuk ${week.name}.`);
+  showToast(
+    status === 'HADIR'
+      ? `Semua pemain ditandai Hadir untuk ${week.name}.`
+      : `Kehadiran di-reset (pemain yang sudah masuk tim tetap Hadir).`
+  );
 }
 
 // =========================================================
@@ -363,6 +428,7 @@ export function applyAutoBalanceTeams() {
   const week = getActiveWeek();
   if (!week) return;
 
+  if (!week.attendance) week.attendance = {};
   store.autoBalancePreview.forEach((b) => {
     const team = week.teams.find((t) => t.id === b.teamId);
     if (!team) return;
@@ -370,6 +436,7 @@ export function applyAutoBalanceTeams() {
     team.playerPositions = {};
     b.players.forEach((p) => {
       team.playerPositions[p.playerId] = p.pos;
+      week.attendance[String(p.playerId)] = 'HADIR';
     });
   });
 
@@ -672,6 +739,17 @@ export function removePlayerFromTeam(teamId, playerId) {
   team.playerIds = team.playerIds.filter((id) => String(id) !== sPid);
   if (team.playerPositions) delete team.playerPositions[sPid];
   removePlayerFromTeamWeekMatches(week, team.id, sPid);
+
+  // Jika tidak lagi berada di tim mana pun dan belum lunas, keluarkan otomatis dari status hadir
+  const stillInAnyTeam = (week.teams || []).some((t) => (t.playerIds || []).some((id) => String(id) === sPid));
+  const paidRec = week.finance && week.finance.payments && week.finance.payments[sPid];
+  if (!stillInAnyTeam && (!paidRec || paidRec.status !== 'LUNAS')) {
+    if (week.attendance) week.attendance[sPid] = 'BELUM';
+    if (paidRec && paidRec.status === 'BELUM' && !paidRec.customAmount) {
+      delete week.finance.payments[sPid];
+    }
+  }
+
   saveState();
   renderTransferTab();
   showToast(`${getPlayerById(sPid).name} dikeluarkan dari ${team.name}.`);

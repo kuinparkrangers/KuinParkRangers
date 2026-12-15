@@ -50,11 +50,30 @@ export function calcWeekFinanceSummary(week) {
   const att = week.attendance || {};
   const players = store.appState.players || [];
 
+  // Map pemain yang mengisi list tim (atau lineup match) pekan berjalan -> otomatis masuk tagihan kas iuran
+  const playerTeamMap = {};
+  (week.teams || []).forEach((t) => {
+    (t.playerIds || []).forEach((id) => {
+      playerTeamMap[String(id)] = t;
+    });
+  });
+
+  const inMatchIds = new Set();
+  (week.matches || []).forEach((m) => {
+    [...((m.lineups && m.lineups.home) || []), ...((m.lineups && m.lineups.away) || [])].forEach((e) => {
+      if (e && e.playerId !== undefined && e.playerId !== null) {
+        inMatchIds.add(String(e.playerId));
+      }
+    });
+  });
+
   const targetPlayers = players.filter((p) => {
-    const isHadir = att[p.id] === 'HADIR';
-    const inTeam = (week.teams || []).some((t) => t.playerIds.includes(p.id));
-    const hasPay = Boolean(fin.payments && fin.payments[p.id]);
-    return isHadir || inTeam || hasPay;
+    const sPid = String(p.id);
+    const isHadir = att[sPid] === 'HADIR';
+    const inTeam = Boolean(playerTeamMap[sPid]);
+    const inMatch = inMatchIds.has(sPid);
+    const hasPay = Boolean(fin.payments && fin.payments[sPid]);
+    return inTeam || inMatch || isHadir || hasPay;
   });
 
   let totalCollected = 0;
@@ -63,8 +82,11 @@ export function calcWeekFinanceSummary(week) {
   let unpaidCount = 0;
 
   const rows = targetPlayers.map((p) => {
-    const isGK = isPlayerGoalkeeperInWeek(week, p.id);
-    const savedRec = fin.payments && fin.payments[p.id];
+    const sPid = String(p.id);
+    const isGK = isPlayerGoalkeeperInWeek(week, sPid);
+    const savedRec = fin.payments && fin.payments[sPid];
+    const teamOfPlayer = playerTeamMap[sPid] || null;
+    const customAmount = Boolean(savedRec && savedRec.customAmount);
 
     // Pemain yang mengisi posisi Kiper (GK) pada pekan ini otomatis GRATIS (kecuali diubah manual)
     let status;
@@ -87,7 +109,15 @@ export function calcWeekFinanceSummary(week) {
       totalUnpaid += amount;
       unpaidCount += 1;
     }
-    return { player: p, status, amount, isGK };
+    return {
+      player: p,
+      status,
+      amount,
+      isGK,
+      customAmount,
+      teamName: teamOfPlayer ? teamOfPlayer.name : '',
+      teamColor: teamOfPlayer ? (teamOfPlayer.color || '#ec4899') : ''
+    };
   });
 
   const totalIncome = totalCollected + otherIncomeTotal;
@@ -251,15 +281,42 @@ export function renderFinanceTab() {
               <div onclick="openPlayerProfileModal('${r.player.id}')" class="flex items-center gap-2.5 cursor-pointer group" title="Lihat Kartu Profil &amp; Statistik Karier">
                 <img src="${r.player.photo || buildAvatarDataUri(r.player.name)}" alt="${escapeHtml(r.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 group-hover:ring-2 group-hover:ring-pink-400 transition" />
                 <div>
-                  <div class="font-extrabold text-white group-hover:text-pink-400 transition flex items-center gap-1.5">
+                  <div class="font-extrabold text-white group-hover:text-pink-400 transition flex items-center gap-1.5 flex-wrap">
                     <span>${escapeHtml(r.player.name)}</span>
                     ${r.isGK ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/30 text-[9px] font-black text-sky-300">GK • FREE</span>` : ''}
                   </div>
-                  <div class="text-[10px] text-zinc-400">${r.player.number ? '#' + escapeHtml(r.player.number) : 'Pemain KPR'}</div>
+                  <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 flex-wrap">
+                    ${r.teamName ? `<span class="inline-flex items-center gap-1 text-zinc-300 font-semibold"><span class="w-1.5 h-1.5 rounded-full" style="background-color:${r.teamColor};"></span>${escapeHtml(r.teamName)}</span>` : `<span>${r.player.number ? '#' + escapeHtml(r.player.number) : 'Pemain KPR'}</span>`}
+                  </div>
                 </div>
               </div>
             </td>
-            <td class="py-2.5 px-3 font-bold text-zinc-200">${r.status === 'GRATIS' ? (r.isGK ? 'Rp 0 (Free Kiper)' : 'Rp 0 (Gratis)') : formatRupiah(r.amount)}</td>
+            <td class="py-2.5 px-3">
+              ${allowEdit ? `
+                <div class="inline-flex items-center gap-1">
+                  <div class="relative inline-flex items-center">
+                    <span class="absolute left-2.5 text-[10px] font-bold text-zinc-400 pointer-events-none">Rp</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1000"
+                      value="${r.amount}"
+                      onchange="updatePlayerPaymentAmount('${r.player.id}', this.value)"
+                      aria-label="Nominal tagihan ${escapeHtml(r.player.name)}"
+                      class="w-28 bg-zinc-900/90 hover:bg-zinc-900 border ${r.customAmount ? 'border-pink-500/60 text-pink-200' : 'border-white/10 text-zinc-100'} rounded-lg pl-7 pr-2 py-1 text-xs font-extrabold tabular-nums focus:outline-none focus:border-pink-500"
+                    />
+                  </div>
+                  ${r.customAmount ? `
+                    <button type="button" onclick="resetPlayerPaymentAmount('${r.player.id}')" class="p-1 rounded-md text-zinc-400 hover:text-pink-300 text-[10px] transition" title="Kembalikan ke tarif standar (${formatRupiah(summary.fin.feePerPlayer)})">
+                      <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+                  ` : ''}
+                </div>
+                ${r.isGK && r.status === 'GRATIS' ? `<div class="text-[9.5px] text-sky-400 font-semibold mt-0.5">Otomatis Free Kiper</div>` : (r.customAmount ? `<div class="text-[9.5px] text-pink-400 font-bold mt-0.5">Nominal kustom</div>` : '')}
+              ` : `
+                <span class="font-bold text-zinc-200">${r.status === 'GRATIS' ? (r.isGK ? 'Rp 0 (Free Kiper)' : 'Rp 0 (Gratis)') : formatRupiah(r.amount)}</span>
+              `}
+            </td>
             <td class="py-2.5 px-3 text-center">
               <span class="px-2.5 py-1 rounded-full border text-[10px] font-black ${statusBadge}">${r.status}</span>
             </td>
@@ -323,13 +380,13 @@ function applyNewFeeToWeekPlayers(week, newFee) {
   if (!week.finance.payments || typeof week.finance.payments !== 'object') {
     week.finance.payments = {};
   }
-  // Perbarui nominal SEMUA pemain non-gratis (baik status BELUM maupun LUNAS) agar langsung ikut tarif baru
+  // Perbarui nominal SEMUA pemain non-gratis (baik status BELUM maupun LUNAS) yang belum di-set nominal kustom
   Object.keys(week.finance.payments).forEach((pid) => {
     const rec = week.finance.payments[pid];
     if (!rec) return;
     if (rec.status === 'GRATIS') {
       rec.amount = 0;
-    } else {
+    } else if (!rec.customAmount) {
       rec.amount = newFee;
     }
   });
@@ -443,6 +500,68 @@ export function deleteOtherExpense(itemId) {
   showToast('Rincian biaya lain dihapus.');
 }
 
+export function updatePlayerPaymentAmount(playerId, rawVal) {
+  if (!canAccessFinance()) return;
+  const week = getActiveWeek();
+  if (!week) return;
+  if (!week.finance) {
+    week.finance = { feePerPlayer: DEFAULT_WEEKLY_FEE, fieldCost: 0, otherIncome: 0, otherIncomes: [], otherExpense: 0, otherExpenses: [], note: '', payments: {} };
+  }
+  if (!week.finance.payments) week.finance.payments = {};
+
+  const sPid = String(playerId);
+  const newAmount = Math.max(0, parseInt(rawVal, 10) || 0);
+  const defaultFee = Number(week.finance.feePerPlayer) || DEFAULT_WEEKLY_FEE;
+  const prevRec = week.finance.payments[sPid];
+  const isGK = isPlayerGoalkeeperInWeek(week, sPid);
+  const prevStatus = prevRec
+    ? prevRec.status
+    : (isGK ? 'GRATIS' : 'BELUM');
+
+  let nextStatus = prevStatus;
+  if (newAmount === 0) {
+    nextStatus = 'GRATIS';
+  } else if (prevStatus === 'GRATIS') {
+    nextStatus = 'BELUM';
+  }
+
+  week.finance.payments[sPid] = {
+    status: nextStatus,
+    amount: newAmount,
+    manualOverride: true,
+    customAmount: newAmount !== defaultFee && !(isGK && newAmount === 0)
+  };
+
+  saveState();
+  renderFinanceTab();
+  const pName = getPlayerById(sPid).name;
+  showToast(`Nominal iuran ${pName} diubah menjadi ${formatRupiah(newAmount)}.`);
+}
+
+export function resetPlayerPaymentAmount(playerId) {
+  if (!canAccessFinance()) return;
+  const week = getActiveWeek();
+  if (!week || !week.finance || !week.finance.payments) return;
+  const sPid = String(playerId);
+  const isGK = isPlayerGoalkeeperInWeek(week, sPid);
+  const defaultFee = Number(week.finance.feePerPlayer) || DEFAULT_WEEKLY_FEE;
+  const prevRec = week.finance.payments[sPid];
+
+  if (isGK) {
+    delete week.finance.payments[sPid];
+  } else {
+    week.finance.payments[sPid] = {
+      status: prevRec && prevRec.status === 'LUNAS' ? 'LUNAS' : 'BELUM',
+      amount: defaultFee,
+      manualOverride: false,
+      customAmount: false
+    };
+  }
+  saveState();
+  renderFinanceTab();
+  showToast(`Nominal ${getPlayerById(sPid).name} dikembalikan ke tarif standar.`);
+}
+
 export function setPlayerPaymentStatus(playerId, status) {
   if (!canAccessFinance()) return;
   const week = getActiveWeek();
@@ -450,10 +569,19 @@ export function setPlayerPaymentStatus(playerId, status) {
   if (!week.finance) week.finance = { feePerPlayer: DEFAULT_WEEKLY_FEE, fieldCost: 0, otherIncome: 0, otherIncomes: [], otherExpense: 0, otherExpenses: [], note: '', payments: {} };
   if (!week.finance.payments) week.finance.payments = {};
 
-  week.finance.payments[String(playerId)] = {
+  const sPid = String(playerId);
+  const prevRec = week.finance.payments[sPid];
+  const defaultFee = Number(week.finance.feePerPlayer) || DEFAULT_WEEKLY_FEE;
+  const preservedAmount =
+    prevRec && prevRec.customAmount && Number(prevRec.amount) > 0
+      ? Number(prevRec.amount)
+      : defaultFee;
+
+  week.finance.payments[sPid] = {
     status,
-    amount: status === 'GRATIS' ? 0 : Number(week.finance.feePerPlayer) || DEFAULT_WEEKLY_FEE,
-    manualOverride: true
+    amount: status === 'GRATIS' ? 0 : preservedAmount,
+    manualOverride: true,
+    customAmount: status !== 'GRATIS' && Boolean(prevRec && prevRec.customAmount && Number(prevRec.amount) > 0)
   };
   saveState();
   renderFinanceTab();
@@ -465,19 +593,23 @@ export function markAllPaymentsLunas() {
   if (!week) return;
   const summary = calcWeekFinanceSummary(week);
   if (!week.finance.payments) week.finance.payments = {};
+  const defaultFee = Number(week.finance.feePerPlayer) || DEFAULT_WEEKLY_FEE;
   summary.rows.forEach((r) => {
-    if (r.isGK || r.status === 'GRATIS') {
-      week.finance.payments[String(r.player.id)] = { status: 'GRATIS', amount: 0 };
+    const sPid = String(r.player.id);
+    if ((r.isGK && !r.customAmount) || r.status === 'GRATIS') {
+      week.finance.payments[sPid] = { status: 'GRATIS', amount: 0 };
     } else {
-      week.finance.payments[String(r.player.id)] = {
+      week.finance.payments[sPid] = {
         status: 'LUNAS',
-        amount: Number(week.finance.feePerPlayer) || DEFAULT_WEEKLY_FEE
+        amount: r.customAmount ? r.amount : defaultFee,
+        manualOverride: r.customAmount ? true : false,
+        customAmount: r.customAmount
       };
     }
   });
   saveState();
   renderFinanceTab();
-  showToast('Semua pemain non-kiper ditandai Lunas (Kiper tetap Gratis/Free)!');
+  showToast('Semua pemain non-kiper ditandai Lunas (nominal kustom & Free Kiper tetap terjaga)!');
 }
 
 export function handleAddClubTransaction(e) {
