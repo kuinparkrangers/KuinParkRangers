@@ -321,35 +321,103 @@ function buildTopAssistArticle(digest) {
   return { headline, body };
 }
 
+function formatNameListIndo(names) {
+  if (!names || names.length === 0) return '';
+  if (names.length === 1) return names[0];
+  if (names.length === 2) return `${names[0]} dan ${names[1]}`;
+  return `${names.slice(0, -1).join(', ')}, dan ${names[names.length - 1]}`;
+}
+
 function buildBottomTeamArticle(digest) {
-  const { bottomTeam, bottomRank, bottomTeamPlayers, week } = digest;
+  const { bottomTeam, bottomRank, bottomTeamPlayers, champion, week } = digest;
   if (!bottomTeam) {
     return {
-      headline: 'Penghuni Peringkat Paling Bawah Belum Ketahuan Nih!',
-      body: `Belum ada klasemen akhir untuk ${week.name}. Semua tim masih aman di zona nyaman sebelum peluit pertandingan ditiup!`
+      headline: 'Meja Pundit Masih Sepi: Belum Ada Penghuni Dasar Klasemen!',
+      quote: 'Nikmati dulu posisi aman sebelum peluit kick-off berbunyi.',
+      paragraphs: [
+        `Belum ada klasemen akhir untuk ${week.name}. Semua tim masih boleh pasang muka sangar dan merasa calon juara sebelum skor pertandingan mulai masuk!`
+      ],
+      body: `Belum ada klasemen akhir untuk ${week.name}. Semua tim masih boleh pasang muka sangar dan merasa calon juara sebelum skor pertandingan mulai masuk!`
     };
   }
 
   const sg = bottomTeam.gf - bottomTeam.ga;
   const sgStr = sg > 0 ? `+${sg}` : String(sg);
-  const squadCount = bottomTeamPlayers.length;
-  const squadSentence = squadCount > 0
-    ? `Sebanyak ${squadCount} punggawa ikut meramaikan skuad dasar klasemen pekan ini (daftar lengkapnya cek di bawah).`
-    : `Skuad ${bottomTeam.name} harus rela parkir paling bawah untuk pekan ini.`;
+  const gapPts = champion ? Math.max(0, champion.pts - bottomTeam.pts) : 0;
 
-  const headline = pickVariant(week.id + '_bot', [
-    `Sabar Ya Bro! ${bottomTeam.name} Jadi Penghuni Peringkat #${bottomRank} (Juru Kunci) di ${week.name}!`,
-    `Lagi Ngalah Dulu Nih? ${bottomTeam.name} Parkir di Dasar Klasemen ${week.name}!`,
-    `Waktunya Balas Dendam Pekan Depan! ${bottomTeam.name} Kunci Posisi Paling Bawah di ${week.name}!`
+  const gks = bottomTeamPlayers.filter((p) => p.pos === 'GK').map((p) => p.name);
+  const defs = bottomTeamPlayers.filter((p) => p.pos === 'DEF').map((p) => p.name);
+  const mids = bottomTeamPlayers.filter((p) => p.pos === 'MID').map((p) => p.name);
+  const fwds = bottomTeamPlayers.filter((p) => p.pos === 'FWD').map((p) => p.name);
+  const gkNames = formatNameListIndo(gks);
+  const defNames = formatNameListIndo(defs);
+  const midNames = formatNameListIndo(mids);
+  const fwdNames = formatNameListIndo(fwds);
+
+  const headline = pickVariant(week.id + '_bot_pundit', [
+    `KOLOM PUNDIT: ${bottomTeam.name} Resmi Jadi "Donatur Poin Paling Dermawan" di Dasar Klasemen ${week.name}!`,
+    `BEDAH TAKTIK KOCAK: ${bottomTeam.name} Parkir Paling Bawah (#${bottomRank}) — Main Bola atau Lagi Wisata Keliling Lapangan?`,
+    `ANALISIS TAJAM MEJA PUNDIT: ${bottomTeam.name} Kunci Posisi Juru Kunci ${week.name}, Sinyal Gol Masih Hilang di Udara!`
   ]);
 
-  const winNote = bottomTeam.w === 0
-    ? `Belum dapet kemenangan sama sekali (${bottomTeam.w} Menang, ${bottomTeam.d} Imbang, ${bottomTeam.l} Kalah)`
-    : `Cuma bisa bawa pulang ${bottomTeam.w} kemenangan (${bottomTeam.w}M-${bottomTeam.d}S-${bottomTeam.l}K)`;
+  // Paragraf 1: Pembuka ala pundit TV bola + roasting rekor poin & kemenangan
+  const recordRoast = bottomTeam.w === 0
+    ? `Zero victory alias nihil kemenangan! Dari ${bottomTeam.p} pertandingan, catatannya ${bottomTeam.w} menang, ${bottomTeam.d} imbang, dan ${bottomTeam.l} kali pulang membawa luka batin. Kalau ini rapor sekolah, tintanya sudah merah menyala sampai wali kelas ikut elus dada.`
+    : `Dari ${bottomTeam.p} laga yang dijalani, mereka cuma sanggup nyuri ${bottomTeam.w} kemenangan (${bottomTeam.w}M-${bottomTeam.d}S-${bottomTeam.l}K). Itu pun menurut pantauan meja pundit, kelihatannya menang karena lawan lagi kecapekan ketawa atau belum sempat ngopi sebelum kick-off.`;
 
-  const body = `Di sisi lain papan klasemen, ${bottomTeam.name} harus puas nongkrong di posisi paling bawah (#${bottomRank}) dengan koleksi ${bottomTeam.pts} poin dari ${bottomTeam.p} laga. ${winNote}, dengan catatan ${bottomTeam.gf} gol masuk dan kebobolan ${bottomTeam.ga} kali (SG ${sgStr}). ${squadSentence} Nggak apa-apa guys, anggap aja lagi sedekah poin dulu—pekan depan siap-siap mode balas dendam!`;
+  const p1 = `Selamat datang di Bedah Taktik Paling Jujur namun Menyakitkan edisi ${week.name}! Sorotan kamera kali ini terpaksa kita arahkan paling bawah—tepat di posisi #${bottomRank}—tempat ${bottomTeam.name} duduk santai menikmati angin sepoi-sepoi dasar klasemen dengan koleksi ${bottomTeam.pts} poin. ${recordRoast}${champion && gapPts > 0 ? ` Jarak ${gapPts} poin dari sang juara ${champion.name} bikin mereka kalau mau ngintip puncak klasemen harus nyewa teropong bintang dulu!` : ''}`;
 
-  return { headline, body };
+  // Paragraf 2: Bedah lini belakang & kiper dengan sebut nama pemain
+  const gkLine = gkNames
+    ? (bottomTeam.ga >= 8
+      ? `Di bawah mistar, ${gkNames} pekan ini kayaknya nggak ikut main mini soccer, melainkan ikut program latihan mungut bola dari dalam jaring—kebobolan ${bottomTeam.ga} gol bikin pinggangnya lebih pegal dari kuli panggul!`
+      : `Di bawah mistar, ${gkNames} sudah berusaha keras terbang ke kanan-kiri, tapi ya mau gimana lagi, tembakan lawan datangnya lebih deras daripada notifikasi grup WA pas gajian.`)
+    : `Gawang mereka harus rela bobol ${bottomTeam.ga} kali dalam ${bottomTeam.p} laga—hampir kayak pintu minimarket yang kebuka otomatis tiap ada orang lewat!`;
+
+  const defLine = defNames
+    ? `Sementara di lini belakang, ${defNames} tampil dengan jiwa keramahtamahan kelas hotel bintang lima: setiap kali striker lawan lewat, bukan dijegal malah dikasih karpet merah sambil dipersilakan masuk kotak penalti.`
+    : `Barisan pertahanan mereka juga terlihat sangat ramah tamu, sampai-sampai jalan tol bebas hambatan pun kalah mulus dibanding celah lini belakang ${bottomTeam.name}.`;
+
+  const p2 = `Kalau kita bedah dari sudut pandang taktik—meski jujur agak susah nyari taktiknya sebelah mana—masalah paling mencolok ada di sektor pertahanan yang kemasukan ${bottomTeam.ga} gol dengan selisih gol (${sgStr}). ${gkLine} ${defLine}`;
+
+  // Paragraf 3: Bedah lini tengah & lini depan (striker)
+  const midLine = midNames
+    ? `Naik ke lini tengah, ${midNames} kelihatan seperti lagi main petak umpet sama bola: pas bola lewat kanan mereka lari ke kiri, pas bola lewat tengah mereka lagi sibuk atur napas sambil merenungi nasib.`
+    : `Lini tengah juga tampak sering kehilangan sinyal Wi-Fi, sehingga umpan yang niatnya ke teman sendiri malah nyasar manis ke kaki lawan.`;
+
+  let fwdLine;
+  if (bottomTeam.gf === 0) {
+    fwdLine = fwdNames
+      ? `Dan bagian paling legendaris tentu lini depan yang dihuni ${fwdNames}: ZERO GOL alias 0 gol dari ${bottomTeam.p} pertandingan! Ini bukan lagi mandul, ini sudah masuk kategori puasa gol berjamaah—kiper lawan sampai sempat ngecek HP, balas chat, dan pesan es teh karena saking gabutnya!`
+      : `Yang paling bikin geleng-geleng kepala, mereka menutup pekan dengan 0 gol dari ${bottomTeam.p} pertandingan—kiper lawan bisa main sambil duduk santai menikmati pemandangan!`;
+  } else if (bottomTeam.gf <= bottomTeam.p) {
+    fwdLine = fwdNames
+      ? `Di lini serang, ${fwdNames} baru bisa menyumbang ${bottomTeam.gf} gol dari ${bottomTeam.p} laga. Gaya ancang-ancang tendangannya sudah mirip Cristiano Ronaldo, tapi akurasinya lebih sering menyapa pagar besi dan atap lapangan daripada jaring gawang!`
+      : `Lini depan yang cuma mencetak ${bottomTeam.gf} gol dari ${bottomTeam.p} laga bikin bola lebih sering nyasar ke luar lapangan daripada masuk gawang.`;
+  } else {
+    fwdLine = fwdNames
+      ? `Sebenarnya barisan depan ${fwdNames} sudah lumayan berjuang dengan ${bottomTeam.gf} gol, cuma ya kasihan juga—di depan capek-capek nyetak satu, di belakang langsung dibales sedekah dua sama lawan!`
+      : `Lini depan sebenarnya sudah lumayan berjuang dengan ${bottomTeam.gf} gol, tapi sayangnya bocor di belakang jauh lebih kencang daripada keran gol di depan!`;
+  }
+
+  const p3 = `${midLine} ${fwdLine}`;
+
+  // Paragraf 4: Hujatan manis penutup + motivasi ngakak
+  const p4 = `Meski begitu, meja pundit tetap angkat topi setinggi-tingginya buat mental baja seluruh punggawa ${bottomTeam.name}. Di saat tim lain sibuk rebutan piala, mereka dengan ikhlas mengambil peran paling mulia di ${week.name}: menjadi donatur poin paling dermawan dan penyebar kebahagiaan bagi seluruh lawan! Saran singkat dari pundit: pulang nanti jangan lupa pijat refleksi, isi ulang bensin stamina, dan kalau perlu pasang GPS di sepatu biar pekan depan ketemu lagi sama yang namanya gawang. Tenang bro, dari dasar klasemen cuma ada satu jalan: naik ke atas—kecuali minggu depan kalian betah banget jadi penghuni tetap lantai dasar ya! 😅`;
+
+  const quote = pickVariant(week.id + '_bot_quote', [
+    `"Bukan kalah kelas, cuma lagi sedekah poin biar tim lain ikutan bahagia." — Meja Pundit KPR`,
+    `"Gaya main sudah Liga Champions, cuma hasil akhirnya masih butuh mukjizat." — Meja Pundit KPR`,
+    `"Stamina boleh habis di menit ke-5, yang penting gaya foto tetap nomor satu!" — Meja Pundit KPR`
+  ]);
+
+  const paragraphs = [p1, p2, p3, p4];
+  return {
+    headline,
+    quote,
+    paragraphs,
+    body: paragraphs.join('\n\n')
+  };
 }
 
 function buildNewsArticleUrl(weekId, articleKey) {
@@ -425,14 +493,30 @@ export async function shareNewsArticleLink(weekId, articleKey) {
 
   const info = articlesMap[articleKey] || articlesMap.champions;
   const shareUrl = buildNewsArticleUrl(week.id, articleKey);
-  const shareText = `📰 KPR News (${week.name}) — ${info.headline}\n${shareUrl}`;
+
+  // Untuk artikel Juru Kunci, sertakan headline + cuplikan pundit kocak agar langsung bikin ngakak saat dibagikan
+  let sharePayload = `📰 *KPR News (${week.name})*\n*${info.headline}*\n\n🔗 Baca selengkapnya:\n${shareUrl}`;
+  if (articleKey === 'jurukunci') {
+    const botNames = d.bottomTeamPlayers.map((p) => p.name).join(', ');
+    const leadPara = (info.paragraphs && info.paragraphs[0]) || info.body;
+    sharePayload = [
+      `🎙️ *KOLOM PUNDIT KPR — ${week.name.toUpperCase()}* 😅`,
+      `*${info.headline}*`,
+      ``,
+      leadPara,
+      ...(botNames ? [``, `👥 *Skuad Juru Kunci:* ${botNames}`] : []),
+      ``,
+      `🔗 Baca hujatan manis lengkapnya di sini:`,
+      shareUrl
+    ].join('\n');
+  }
 
   const isMobileTouch = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
   if (isMobileTouch && navigator.share) {
     try {
       await navigator.share({
         title: `KPR News: ${info.label} — ${week.name}`,
-        text: `📰 ${info.headline}`,
+        text: articleKey === 'jurukunci' ? `🎙️ ${info.headline}\n${info.quote || ''}` : `📰 ${info.headline}`,
         url: shareUrl
       });
       return;
@@ -441,11 +525,40 @@ export async function shareNewsArticleLink(weekId, articleKey) {
     }
   }
 
-  const copied = await copyTextSafe(shareUrl);
+  const copied = await copyTextSafe(sharePayload);
   if (copied) {
-    showToast(`Link artikel "${info.label}" berhasil disalin! Siap dibagikan.`);
+    showToast(`Link & cuplikan artikel "${info.label}" berhasil disalin! Siap dibagikan.`);
   } else {
-    showToast(`Salin link ini: ${shareText}`, 'info');
+    showToast(`Salin link ini: ${shareUrl}`, 'info');
+  }
+}
+
+export async function copyJuruKunciArticleWA(weekId) {
+  const weeks = (store.appState && store.appState.weeks) || [];
+  const week = weeks.find((w) => String(w.id) === String(weekId)) || getActiveWeek();
+  if (!week) return;
+
+  const d = computeWeekNewsDigest(week);
+  const bot = buildBottomTeamArticle(d);
+  const botNames = d.bottomTeamPlayers.map((p) => p.name).join(', ');
+  const shareUrl = buildNewsArticleUrl(week.id, 'jurukunci');
+
+  const lines = [
+    `🎙️ *KOLOM PUNDIT KPR — EDISI JURU KUNCI (${week.name.toUpperCase()})* 😅`,
+    `*${bot.headline}*`,
+    ``,
+    ...bot.paragraphs.flatMap((p) => [p, ``]),
+    ...(bot.quote ? [`_${bot.quote}_`, ``] : []),
+    ...(botNames ? [`👥 *Skuad ${d.bottomTeam ? d.bottomTeam.name : ''} Pekan Ini:* ${botNames}`, ``] : []),
+    `🔗 Baca versi web & klik profil pemainnya:`,
+    shareUrl
+  ];
+
+  const copied = await copyTextSafe(lines.join('\n'));
+  if (copied) {
+    showToast('Artikel pundit kocak Juru Kunci berhasil disalin! Langsung kirim ke Grup WA!');
+  } else {
+    showToast('Gagal menyalin otomatis. Coba ulangi.', 'error');
   }
 }
 
@@ -856,8 +969,12 @@ export function renderNewsTab() {
           <i class="fa-solid fa-arrow-trend-down"></i>
           <span>Peringkat Paling Bawah (Juru Kunci) — ${escapeHtml(displayWeek.name)}</span>
         </span>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           ${digest.bottomTeam ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-[11px] font-black">#${digest.bottomRank} Klasemen • ${digest.bottomTeam.pts} Poin</span>` : ''}
+          <button type="button" onclick="copyJuruKunciArticleWA('${displayWeek.id}')" class="px-3 py-1 rounded-xl bg-green-600/20 hover:bg-green-600/30 border border-green-500/40 text-green-300 text-[11px] font-extrabold inline-flex items-center gap-1.5 transition" title="Salin artikel lengkap ala pundit bola untuk Grup WA">
+            <i class="fa-brands fa-whatsapp text-xs"></i>
+            <span>Salin Artikel WA</span>
+          </button>
           <button type="button" onclick="shareNewsArticleLink('${displayWeek.id}', 'jurukunci')" class="px-3 py-1 rounded-xl bg-white/[0.06] hover:bg-rose-500/20 border border-white/10 hover:border-rose-400/40 text-zinc-200 hover:text-rose-200 text-[11px] font-bold inline-flex items-center gap-1.5 transition" title="Bagikan / salin link artikel Juru Kunci">
             <i class="fa-solid fa-share-nodes text-[10px]"></i>
             <span>Share Link</span>
@@ -866,38 +983,56 @@ export function renderNewsTab() {
       </div>
 
       <div class="p-4 sm:p-5 space-y-4">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           ${digest.bottomTeam && bottomTeamObj ? `
-            <div class="lg:col-span-4 rounded-2xl bg-kpr-elevated/90 border border-rose-500/25 p-4 space-y-3">
-              <div class="flex items-center gap-3">
-                ${renderTeamCrestHTML(bottomTeamObj, 'w-14 h-14 rounded-2xl shadow-lg shrink-0', 'text-lg')}
-                <div class="min-w-0">
-                  <div class="text-[10px] font-black uppercase tracking-wider text-rose-400">JURU KUNCI • #${digest.bottomRank}</div>
-                  <h4 class="text-base sm:text-lg font-black text-white truncate">${escapeHtml(digest.bottomTeam.name)}</h4>
-                  <div class="text-[11px] font-bold text-zinc-400">${digest.bottomTeam.w}M • ${digest.bottomTeam.d}S • ${digest.bottomTeam.l}K</div>
+            <div class="lg:col-span-4 space-y-3">
+              <div class="rounded-2xl bg-kpr-elevated/90 border border-rose-500/25 p-4 space-y-3">
+                <div class="flex items-center gap-3">
+                  ${renderTeamCrestHTML(bottomTeamObj, 'w-14 h-14 rounded-2xl shadow-lg shrink-0', 'text-lg')}
+                  <div class="min-w-0">
+                    <div class="text-[10px] font-black uppercase tracking-wider text-rose-400">JURU KUNCI • #${digest.bottomRank}</div>
+                    <h4 class="text-base sm:text-lg font-black text-white truncate">${escapeHtml(digest.bottomTeam.name)}</h4>
+                    <div class="text-[11px] font-bold text-zinc-400">${digest.bottomTeam.w}M • ${digest.bottomTeam.d}S • ${digest.bottomTeam.l}K</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <div class="rounded-xl bg-zinc-950/80 border border-white/[0.06] py-1.5">
+                    <div class="text-[9.5px] text-zinc-500 font-bold">Poin</div>
+                    <div class="text-sm font-black text-rose-300">${digest.bottomTeam.pts}</div>
+                  </div>
+                  <div class="rounded-xl bg-zinc-950/80 border border-white/[0.06] py-1.5">
+                    <div class="text-[9.5px] text-zinc-500 font-bold">Gol / Kebobolan</div>
+                    <div class="text-sm font-black text-white">${digest.bottomTeam.gf} / ${digest.bottomTeam.ga}</div>
+                  </div>
+                  <div class="rounded-xl bg-zinc-950/80 border border-white/[0.06] py-1.5">
+                    <div class="text-[9.5px] text-zinc-500 font-bold">Selisih Gol</div>
+                    <div class="text-sm font-black text-rose-400">${digest.bottomTeam.gf - digest.bottomTeam.ga >= 0 ? '+' : ''}${digest.bottomTeam.gf - digest.bottomTeam.ga}</div>
+                  </div>
                 </div>
               </div>
-              <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="rounded-xl bg-zinc-950/80 border border-white/[0.06] py-1.5">
-                  <div class="text-[9.5px] text-zinc-500 font-bold">Poin</div>
-                  <div class="text-sm font-black text-rose-300">${digest.bottomTeam.pts}</div>
+
+              ${bottomArticle.quote ? `
+                <div class="rounded-2xl bg-rose-500/[0.07] border border-rose-500/20 p-3.5 space-y-1.5">
+                  <div class="text-[10px] font-black uppercase tracking-wider text-rose-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-microphone-lines"></i>
+                    <span>Kutipan Meja Pundit</span>
+                  </div>
+                  <p class="text-xs italic text-rose-100/90 leading-relaxed">${escapeHtml(bottomArticle.quote)}</p>
                 </div>
-                <div class="rounded-xl bg-zinc-950/80 border border-white/[0.06] py-1.5">
-                  <div class="text-[9.5px] text-zinc-500 font-bold">Gol / Kebobolan</div>
-                  <div class="text-sm font-black text-white">${digest.bottomTeam.gf} / ${digest.bottomTeam.ga}</div>
-                </div>
-                <div class="rounded-xl bg-zinc-950/80 border border-white/[0.06] py-1.5">
-                  <div class="text-[9.5px] text-zinc-500 font-bold">Selisih Gol</div>
-                  <div class="text-sm font-black text-rose-400">${digest.bottomTeam.gf - digest.bottomTeam.ga >= 0 ? '+' : ''}${digest.bottomTeam.gf - digest.bottomTeam.ga}</div>
-                </div>
-              </div>
+              ` : ''}
             </div>
           ` : ''}
 
-          <div class="${digest.bottomTeam ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-3">
-            <div class="space-y-1.5">
-              <h4 class="text-base sm:text-lg font-black text-white leading-snug">${escapeHtml(bottomArticle.headline)}</h4>
-              <p class="text-xs sm:text-sm text-zinc-300 leading-relaxed">${escapeHtml(bottomArticle.body)}</p>
+          <div class="${digest.bottomTeam ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-3.5">
+            <div class="space-y-2.5">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/30 text-[10px] font-black uppercase tracking-wider text-rose-300">
+                <i class="fa-solid fa-microphone-lines"></i>
+                <span>Kolom Pundit Bola KPR • Bedah Taktik Kocak</span>
+              </div>
+              <h4 class="text-base sm:text-xl font-black text-white leading-snug">${escapeHtml(bottomArticle.headline)}</h4>
+              <div class="space-y-2.5 text-xs sm:text-[13.5px] text-zinc-300 leading-relaxed">
+                ${(bottomArticle.paragraphs || [bottomArticle.body]).map((para) => `<p>${escapeHtml(para)}</p>`).join('')}
+              </div>
             </div>
 
             ${digest.bottomTeamPlayers.length > 0 ? `

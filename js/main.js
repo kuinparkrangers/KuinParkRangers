@@ -54,6 +54,7 @@ import {
   selectNewsWeek,
   shareNewsWhatsApp,
   shareNewsArticleLink,
+  copyJuruKunciArticleWA,
   initNewsDeepLinkFromUrl
 } from './tabs/news.js';
 import {
@@ -656,6 +657,7 @@ Object.assign(window, {
   selectNewsWeek,
   shareNewsWhatsApp,
   shareNewsArticleLink,
+  copyJuruKunciArticleWA,
   shareMatchWhatsApp,
   shareRecapWhatsApp,
   shareRsvpWhatsApp,
