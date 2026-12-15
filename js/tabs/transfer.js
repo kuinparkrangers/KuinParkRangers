@@ -117,25 +117,29 @@ export function renderTransferTab() {
     }
   }
 
-  // 2. Pemain Belum Masuk Tim Pekan Ini
+  // 2. Pemain Hadir Belum Masuk Tim Pekan Ini (Otomatis terfilter hanya pemain yang Hadir)
   const assignedIds = new Set(Object.keys(playerTeamMap));
-  const unassigned = players.filter((p) => !assignedIds.has(String(p.id)));
+  const unassigned = players.filter((p) => week.attendance[String(p.id)] === 'HADIR' && !assignedIds.has(String(p.id)));
+  const notAttendingCount = players.filter((p) => week.attendance[String(p.id)] !== 'HADIR' && !assignedIds.has(String(p.id))).length;
 
   document.getElementById('unassigned-count').textContent = unassigned.length;
   const unassignedEl = document.getElementById('unassigned-players-list');
 
   if (unassigned.length === 0) {
-    unassignedEl.innerHTML = `<div class="col-span-full text-xs text-zinc-500 py-2">Semua master pemain sudah masuk ke tim pada pekan ini.</div>`;
+    if (hadirCount === 0) {
+      unassignedEl.innerHTML = `<div class="col-span-full text-xs text-zinc-400 py-2">Belum ada pemain yang ditandai <strong>Hadir</strong> di Daftar Hadir Pekan Ini. Tandai pemain hadir terlebih dahulu agar bisa dimasukkan ke tim.</div>`;
+    } else {
+      unassignedEl.innerHTML = `<div class="col-span-full text-xs text-zinc-400 py-2">Semua pemain yang hadir (${hadirCount}) sudah masuk ke tim pada pekan ini.${notAttendingCount > 0 ? ` <span class="text-zinc-500">(${notAttendingCount} pemain lain belum/tidak hadir dan tidak dapat dimasukkan ke tim.)</span>` : ''}</div>`;
+    }
   } else {
     unassignedEl.innerHTML = unassigned.map((p) => {
-      const isHadir = week.attendance[String(p.id)] === 'HADIR';
       return `
-        <div class="rounded-xl bg-kpr-elevated border border-kpr-border p-2.5 flex items-center justify-between gap-2">
+        <div class="rounded-xl bg-kpr-elevated border border-emerald-500/25 p-2.5 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openPlayerProfileModal('${p.id}')">
             <img src="${p.photo || buildAvatarDataUri(p.name)}" alt="${escapeHtml(p.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
             <div class="min-w-0">
               <div class="text-xs font-bold text-white truncate">${escapeHtml(p.name)}</div>
-              <div class="text-[10px] ${isHadir ? 'text-emerald-400 font-bold' : 'text-zinc-400'}">${p.number ? '#' + escapeHtml(p.number) + ' • ' : ''}${isHadir ? 'Hadir' : 'Belum hadir'}</div>
+              <div class="text-[10px] text-emerald-400 font-bold">${p.number ? '#' + escapeHtml(p.number) + ' • ' : ''}Hadir</div>
             </div>
           </div>
           ${allowEdit ? `
@@ -265,6 +269,12 @@ export function togglePlayerAttendance(playerId) {
   }
 
   week.attendance[sPid] = isCurrentlyHadir ? 'BELUM' : 'HADIR';
+  if (isCurrentlyHadir) {
+    const paidRec = week.finance && week.finance.payments && week.finance.payments[sPid];
+    if (paidRec && paidRec.status !== 'LUNAS' && !paidRec.customAmount) {
+      delete week.finance.payments[sPid];
+    }
+  }
   saveState();
   renderTransferTab();
 }
@@ -292,6 +302,12 @@ export function markAllPlayersAttendance(status) {
       week.attendance[sPid] = 'HADIR';
     } else {
       week.attendance[sPid] = status;
+      if (status === 'BELUM') {
+        const paidRec = week.finance && week.finance.payments && week.finance.payments[sPid];
+        if (paidRec && paidRec.status !== 'LUNAS' && !paidRec.customAmount) {
+          delete week.finance.payments[sPid];
+        }
+      }
     }
   });
   saveState();
@@ -325,15 +341,20 @@ export function generateAutoBalancePreview(poolMode = 'HADIR') {
   const activePoolMode = modeSel ? modeSel.value : poolMode;
 
   const att = week.attendance || {};
-  let poolPlayers = (store.appState.players || []).filter((p) => {
-    if (activePoolMode === 'HADIR') return att[p.id] === 'HADIR';
-    if (activePoolMode === 'HADIR_CADANGAN') return att[p.id] === 'HADIR' || att[p.id] === 'CADANGAN';
-    return true;
-  });
+  const poolPlayers = (store.appState.players || []).filter((p) => att[String(p.id)] === 'HADIR');
 
+  const previewEl = document.getElementById('autobalance-preview-grid');
   if (poolPlayers.length < week.teams.length) {
-    // Fallback jika belum ada yang ditandai HADIR
-    poolPlayers = [...(store.appState.players || [])];
+    store.autoBalancePreview = null;
+    if (previewEl) {
+      previewEl.innerHTML = `
+        <div class="col-span-full rounded-2xl bg-amber-500/10 border border-amber-500/30 p-5 text-center space-y-1.5">
+          <div class="text-sm font-extrabold text-amber-300">Belum cukup pemain yang Hadir (${poolPlayers.length} / minimal ${week.teams.length})</div>
+          <p class="text-xs text-zinc-300">Tandai pemain yang hadir pada <strong>Daftar Hadir Pekan Ini</strong> terlebih dahulu. Pemain yang tidak hadir tidak dapat dimasukkan ke tim.</p>
+        </div>
+      `;
+    }
+    return;
   }
 
   const careerStats = {};
@@ -391,7 +412,6 @@ export function generateAutoBalancePreview(poolMode = 'HADIR') {
   const ordered = week.teams.map((t) => buckets.find((b) => b.teamId === t.id));
   store.autoBalancePreview = ordered;
 
-  const previewEl = document.getElementById('autobalance-preview-grid');
   if (!previewEl) return;
 
   previewEl.innerHTML = ordered.map((b) => {
@@ -424,7 +444,11 @@ export function generateAutoBalancePreview(poolMode = 'HADIR') {
 }
 
 export function applyAutoBalanceTeams() {
-  if (!canManageLeague() || !store.autoBalancePreview) return;
+  if (!canManageLeague()) return;
+  if (!store.autoBalancePreview || store.autoBalancePreview.length === 0) {
+    showToast('Tandai minimal pemain yang Hadir di Daftar Hadir terlebih dahulu sebelum Auto-Balance.', 'error');
+    return;
+  }
   const week = getActiveWeek();
   if (!week) return;
 
@@ -532,6 +556,38 @@ export function openTeamModal(teamId = '') {
   openModal('modal-team');
 }
 
+function propagateTeamIdentityToFutureWeeks(activeWeek, previousName, teamData, isNewTeam = false) {
+  const weeks = (store.appState && store.appState.weeks) || [];
+  const currentIdx = weeks.findIndex((w) => String(w.id) === String(activeWeek.id));
+  if (currentIdx < 0) return;
+
+  const prevKey = String(previousName || teamData.name || '').trim().toLowerCase();
+  const nextKey = String(teamData.name || '').trim().toLowerCase();
+
+  for (let i = currentIdx + 1; i < weeks.length; i++) {
+    const w = weeks[i];
+    if (!Array.isArray(w.teams)) w.teams = [];
+    const existing = w.teams.find((t) => {
+      const tk = String(t.name || '').trim().toLowerCase();
+      return (prevKey && tk === prevKey) || (nextKey && tk === nextKey);
+    });
+    if (existing) {
+      existing.name = teamData.name;
+      existing.color = teamData.color || '#ec4899';
+      existing.logo = teamData.logo || '';
+    } else if (isNewTeam) {
+      w.teams.push({
+        id: `${w.id}_t_${Date.now()}_${i}`,
+        name: teamData.name,
+        color: teamData.color || '#ec4899',
+        logo: teamData.logo || '',
+        playerIds: [],
+        playerPositions: {}
+      });
+    }
+  }
+}
+
 export function handleSaveTeam(e) {
   e.preventDefault();
   if (!canManageLeague()) return;
@@ -545,21 +601,25 @@ export function handleSaveTeam(e) {
   if (editId) {
     const team = week.teams.find((t) => t.id === editId);
     if (team) {
+      const oldName = team.name;
       team.name = name;
       team.color = color;
       team.logo = store.tempTeamLogo;
+      propagateTeamIdentityToFutureWeeks(week, oldName, team, false);
     }
-    showToast('Data tim & logo berhasil diperbarui!');
+    showToast('Data tim & logo berhasil diperbarui (otomatis berlaku untuk pekan berikutnya)!');
   } else {
-    week.teams.push({
+    const createdTeam = {
       id: `${week.id}_t_${Date.now()}`,
       name,
       color,
       logo: store.tempTeamLogo,
       playerIds: [],
       playerPositions: {}
-    });
-    showToast(`Tim ${name} berhasil ditambahkan ke ${week.name}!`);
+    };
+    week.teams.push(createdTeam);
+    propagateTeamIdentityToFutureWeeks(week, name, createdTeam, true);
+    showToast(`Tim ${name} berhasil ditambahkan & otomatis tersedia di pekan berikutnya!`);
   }
 
   saveState();
@@ -583,6 +643,7 @@ export async function handleQuickTeamLogoChange(event) {
     const team = week.teams.find((t) => t.id === store.quickReplaceTeamId);
     if (team) {
       team.logo = dataUrl;
+      propagateTeamIdentityToFutureWeeks(week, team.name, team, false);
       saveState();
       triggerRenderAll();
       showToast(`Logo club ${team.name} diperbarui!`);
@@ -688,8 +749,14 @@ export function updatePlayerTeamPos(teamId, playerId, newPos) {
 export function assignPlayerToTeam(playerId, teamId) {
   if (!canManageLeague()) return;
   const week = getActiveWeek();
+  if (!week) return;
   const sPid = String(playerId);
   const master = getPlayerById(sPid);
+  if (!week.attendance || week.attendance[sPid] !== 'HADIR') {
+    showToast(`${master.name} belum tercatat Hadir pekan ini. Tandai Hadir di Daftar Hadir terlebih dahulu.`, 'error');
+    renderTransferTab();
+    return;
+  }
   week.teams.forEach((t) => {
     t.playerIds = t.playerIds.filter((id) => String(id) !== sPid);
   });
@@ -698,12 +765,10 @@ export function assignPlayerToTeam(playerId, teamId) {
     target.playerIds.push(sPid);
     if (!target.playerPositions) target.playerPositions = {};
     if (!target.playerPositions[sPid]) target.playerPositions[sPid] = master.preferredPos || 'MID';
-    if (!week.attendance) week.attendance = {};
-    week.attendance[sPid] = 'HADIR';
     syncPlayerIntoWeekMatches(week, target.id, sPid, target.playerPositions[sPid]);
     saveState();
     renderTransferTab();
-    showToast(`${master.name} dimasukkan ke ${target.name} & ditandai Hadir!`);
+    showToast(`${master.name} dimasukkan ke ${target.name}!`);
   }
 }
 
@@ -740,19 +805,11 @@ export function removePlayerFromTeam(teamId, playerId) {
   if (team.playerPositions) delete team.playerPositions[sPid];
   removePlayerFromTeamWeekMatches(week, team.id, sPid);
 
-  // Jika tidak lagi berada di tim mana pun dan belum lunas, keluarkan otomatis dari status hadir
-  const stillInAnyTeam = (week.teams || []).some((t) => (t.playerIds || []).some((id) => String(id) === sPid));
-  const paidRec = week.finance && week.finance.payments && week.finance.payments[sPid];
-  if (!stillInAnyTeam && (!paidRec || paidRec.status !== 'LUNAS')) {
-    if (week.attendance) week.attendance[sPid] = 'BELUM';
-    if (paidRec && paidRec.status === 'BELUM' && !paidRec.customAmount) {
-      delete week.finance.payments[sPid];
-    }
-  }
-
+  // Tetap pertahankan status Hadir agar pemain muncul kembali di "Pemain Hadir Belum Masuk Tim Pekan Ini"
+  // Jika memang tidak hadir, Admin dapat mengetuk tombol Hadir -> Belum pada Daftar Hadir.
   saveState();
   renderTransferTab();
-  showToast(`${getPlayerById(sPid).name} dikeluarkan dari ${team.name}.`);
+  showToast(`${getPlayerById(sPid).name} dikeluarkan dari ${team.name} (kembali ke daftar pemain Hadir).`);
 }
 
 export function deleteTeam(teamId) {

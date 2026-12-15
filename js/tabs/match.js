@@ -361,7 +361,13 @@ function renderSideFormationColumn(week, match, side, team, ratedPlayers, isClea
       ];
 
   const inLineupIds = new Set(ratedPlayers.map((x) => String(x.playerId)));
-  const availablePlayers = store.appState.players.filter((p) => !inLineupIds.has(String(p.id)));
+  const att = week.attendance || {};
+  const teamMemberIds = new Set((team.playerIds || []).map((id) => String(id)));
+  const availablePlayers = store.appState.players.filter((p) => {
+    const sPid = String(p.id);
+    if (inLineupIds.has(sPid)) return false;
+    return att[sPid] === 'HADIR' || teamMemberIds.has(sPid);
+  });
   const allowScoreEdit = canInputScore();
   const allowFormationEdit = canManageLeague();
 
@@ -554,6 +560,13 @@ export function addPlayerToMatchLineup(matchId, side) {
   const teamId = side === 'home' ? match.homeTeamId : match.awayTeamId;
   const team = week.teams.find((t) => t.id === teamId);
   const master = getPlayerById(sPid);
+  const isAlreadyInTeam = Boolean(team && Array.isArray(team.playerIds) && team.playerIds.some((id) => String(id) === sPid));
+  const isHadir = Boolean(week.attendance && week.attendance[sPid] === 'HADIR');
+  if (!isHadir && !isAlreadyInTeam) {
+    showToast(`${master.name} belum tercatat Hadir pekan ini. Tandai Hadir di tab Tim & RSVP terlebih dahulu.`, 'error');
+    renderMatchTab();
+    return;
+  }
   const defaultPos = (team && team.playerPositions && team.playerPositions[sPid]) || master.preferredPos || 'MID';
 
   if (side === 'home' && Array.isArray(match.excludedHomeIds)) {

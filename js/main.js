@@ -155,6 +155,7 @@ import {
 } from './whatsappShare.js';
 import {
   escapeHtml,
+  renderTeamCrestHTML,
   openModal,
   closeModal,
   openConfirmModal,
@@ -253,12 +254,46 @@ function switchTab(tabName) {
   syncAllCustomSelects();
 }
 
+function getCarryOverSourceTeams() {
+  const currentWeek = getActiveWeek();
+  if (currentWeek && Array.isArray(currentWeek.teams) && currentWeek.teams.length > 0) {
+    return currentWeek.teams;
+  }
+  const weeks = (store.appState && store.appState.weeks) || [];
+  for (let i = weeks.length - 1; i >= 0; i--) {
+    if (Array.isArray(weeks[i].teams) && weeks[i].teams.length > 0) {
+      return weeks[i].teams;
+    }
+  }
+  return [];
+}
+
 function openNewWeekModal() {
   if (!canManageLeague()) return;
   const nextNum = store.appState.weeks.length + 1;
   document.getElementById('new-week-name').value = `Pekan ${nextNum} — KPR League`;
   document.getElementById('new-week-date').value = new Date().toISOString().split('T')[0];
   document.getElementById('new-week-venue').value = 'Kuin Mini Soccer Arena';
+
+  const copyPlayersEl = document.getElementById('new-week-copy-teams');
+  if (copyPlayersEl) copyPlayersEl.checked = false;
+
+  const previewEl = document.getElementById('new-week-teams-preview');
+  if (previewEl) {
+    const sourceTeams = getCarryOverSourceTeams();
+    if (sourceTeams.length > 0) {
+      previewEl.innerHTML = sourceTeams.map((t) => `
+        <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-zinc-900 border border-white/10 text-[11px] font-bold text-white">
+          ${renderTeamCrestHTML(t, 'w-4 h-4 rounded', 'text-[8px]')}
+          <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${t.color || '#ec4899'};"></span>
+          <span>${escapeHtml(t.name)}</span>
+        </span>
+      `).join('');
+    } else {
+      previewEl.innerHTML = `<span class="text-[11px] text-zinc-500">Tim bawaan (KPR PINK &amp; KPR BLACK)</span>`;
+    }
+  }
+
   openModal('modal-new-week');
 }
 
@@ -268,22 +303,32 @@ function handleCreateNewWeek(e) {
   const name = document.getElementById('new-week-name').value.trim();
   const date = document.getElementById('new-week-date').value;
   const venue = document.getElementById('new-week-venue').value.trim();
-  const copyTeams = document.getElementById('new-week-copy-teams').checked;
+  const copyPlayers = document.getElementById('new-week-copy-teams').checked;
   if (!name) return;
 
   const currentWeek = getActiveWeek();
+  const sourceTeams = getCarryOverSourceTeams();
   const newWeekId = 'w_' + Date.now();
+  const newAttendance = {};
   let newTeams = [];
 
-  if (copyTeams && currentWeek && currentWeek.teams.length > 0) {
-    newTeams = currentWeek.teams.map((t, idx) => ({
-      id: `${newWeekId}_t${idx + 1}`,
-      name: t.name,
-      color: t.color,
-      logo: t.logo || '',
-      playerIds: [...t.playerIds],
-      playerPositions: { ...(t.playerPositions || {}) }
-    }));
+  if (sourceTeams.length > 0) {
+    // Tim (nama, logo & identitas warna) otomatis terbawa ke pekan berikutnya
+    newTeams = sourceTeams.map((t, idx) => {
+      const copiedIds = copyPlayers ? [...(t.playerIds || [])] : [];
+      const copiedPos = copyPlayers ? { ...(t.playerPositions || {}) } : {};
+      copiedIds.forEach((pid) => {
+        newAttendance[String(pid)] = 'HADIR';
+      });
+      return {
+        id: `${newWeekId}_t${idx + 1}`,
+        name: t.name,
+        color: t.color || '#ec4899',
+        logo: t.logo || '',
+        playerIds: copiedIds,
+        playerPositions: copiedPos
+      };
+    });
   } else {
     newTeams = [
       { id: `${newWeekId}_t1`, name: 'KPR PINK', color: '#ec4899', logo: '', playerIds: [], playerPositions: {} },
@@ -297,7 +342,7 @@ function handleCreateNewWeek(e) {
     name,
     date,
     venue,
-    attendance: {},
+    attendance: newAttendance,
     finance: {
       feePerPlayer: defaultFee,
       fieldCost: 0,
@@ -318,7 +363,7 @@ function handleCreateNewWeek(e) {
   saveState();
   closeModal('modal-new-week');
   renderAll();
-  showToast(`${name} berhasil dibuat!`);
+  showToast(`${name} berhasil dibuat dengan ${newTeams.length} tim otomatis (logo & warna)!`);
 }
 
 // =========================================================

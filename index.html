@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.24" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.25" />
 
   <script>
     tailwind.config = {
@@ -557,12 +557,16 @@
         <div id="rsvp-players-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
       </div>
 
-      <!-- Pemain Belum Masuk Tim Pekan Ini -->
-      <div class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-3">
-        <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
-          <i class="fa-solid fa-user-clock text-amber-400"></i>
-          <span>Pemain Belum Masuk Tim Pekan Ini (<span id="unassigned-count">0</span>)</span>
-        </h3>
+      <!-- Pemain Hadir Belum Masuk Tim Pekan Ini -->
+      <div class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-user-clock text-amber-400"></i>
+            <span>Pemain Hadir Belum Masuk Tim Pekan Ini (<span id="unassigned-count">0</span>)</span>
+          </h3>
+          <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-bold">Filter Otomatis: Hanya Pemain Hadir</span>
+        </div>
+        <p class="text-[11px] text-zinc-400">Hanya menampilkan pemain yang ditandai <strong>Hadir</strong> di atas. Pemain yang belum/tidak hadir tidak dapat dimasukkan ke tim pekan ini.</p>
         <div id="unassigned-players-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
       </div>
 
@@ -999,10 +1003,9 @@
 
       <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <select id="autobalance-pool-select" onchange="generateAutoBalancePreview(this.value)" class="bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs font-bold text-white">
-          <option value="HADIR">Sumber: Hanya Pemain "HADIR"</option>
-          <option value="ALL">Sumber: Semua Master Pemain</option>
+          <option value="HADIR">Sumber: Hanya Pemain "HADIR" Pekan Ini</option>
         </select>
-        <button type="button" onclick="generateAutoBalancePreview(document.getElementById('autobalance-pool-select').value)" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs font-extrabold flex items-center gap-1.5">
+        <button type="button" onclick="generateAutoBalancePreview('HADIR')" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs font-extrabold flex items-center gap-1.5">
           <i class="fa-solid fa-shuffle"></i>
           <span>Acak Ulang Seimbang</span>
         </button>
@@ -1048,9 +1051,16 @@
             <input type="text" id="new-week-venue" placeholder="Kuin Mini Soccer Arena" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-500" />
           </div>
         </div>
+        <div class="p-3 rounded-xl bg-kpr-elevated/80 border border-emerald-500/25 space-y-2">
+          <div class="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>Tim (Logo &amp; Warna) Otomatis Muncul di Pekan Baru:</span>
+          </div>
+          <div id="new-week-teams-preview" class="flex flex-wrap gap-1.5"></div>
+        </div>
         <label class="flex items-center gap-2 p-2.5 rounded-xl bg-kpr-elevated border border-kpr-border cursor-pointer">
-          <input type="checkbox" id="new-week-copy-teams" checked class="accent-pink-500 w-4 h-4" />
-          <span class="text-xs text-zinc-300">Salin susunan tim &amp; posisi dari pekan aktif saat ini</span>
+          <input type="checkbox" id="new-week-copy-teams" class="accent-pink-500 w-4 h-4" />
+          <span class="text-xs text-zinc-300">Ikut salin susunan pemain dari pekan ini <span class="text-zinc-500">(kosongkan untuk mulai dari Daftar Hadir)</span></span>
         </label>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('modal-new-week')" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">Batal</button>
@@ -1592,6 +1602,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.24"></script>
+  <script type="module" src="./js/main.js?v=2.25"></script>
 </body>
 </html>
