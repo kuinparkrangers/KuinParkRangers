@@ -161,6 +161,11 @@ function processStateImages_(state) {
       sp.logo = uploadDataUrlIfNeeded_(sp.logo, 'sponsor_' + sp.id);
     });
   }
+  if (Array.isArray(state.partners)) {
+    state.partners.forEach(function (pt) {
+      pt.logo = uploadDataUrlIfNeeded_(pt.logo, 'partner_' + pt.id);
+    });
+  }
   if (Array.isArray(state.masterTeams)) {
     state.masterTeams.forEach(function (mt) {
       mt.logo = uploadDataUrlIfNeeded_(mt.logo, 'master_team_' + mt.id);

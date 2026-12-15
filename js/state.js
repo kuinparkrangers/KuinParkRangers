@@ -27,8 +27,10 @@ export const store = {
   tempPlayerPhoto: '',
   tempTeamLogo: '',
   tempSponsorLogo: '',
+  tempPartnerLogo: '',
   quickReplaceTeamId: '',
   quickReplaceSponsorId: '',
+  quickReplacePartnerId: '',
   currentRenderedTeamCards: [],
   currentScoreBannerData: null,
   activeProfilePlayerId: null,
@@ -332,6 +334,15 @@ export function normalizeState(rawState) {
           }
         : { super_admin: '', admin: '' },
     ratingWeights: mergedWeights,
+    partners: Array.isArray(rawState && rawState.partners)
+      ? rawState.partners
+          .filter((pt) => pt && (pt.logo || pt.name))
+          .map((pt, idx) => ({
+            id: String(pt.id || `pt_${idx + 1}`),
+            name: String(pt.name || '').trim(),
+            logo: pt.logo || ''
+          }))
+      : [],
     clubTransactions: Array.isArray(rawState && rawState.clubTransactions) ? rawState.clubTransactions : []
   };
 

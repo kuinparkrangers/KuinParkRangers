@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.29" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.30" />
 
   <script>
     tailwind.config = {
@@ -966,6 +966,28 @@
       <input type="file" id="quick-sponsor-logo-input" accept="image/*" class="hidden" onchange="handleQuickSponsorLogoChange(event)" />
       <div id="footer-sponsors-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
 
+      <!-- Official Partners (Ukuran lebih kecil di bawah Sponsor Utama, ikut tampil di setiap unduh PNG) -->
+      <div id="footer-partners-section" class="pt-5 border-t border-kpr-border/60 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div>
+            <span class="text-[10px] font-black uppercase tracking-widest text-zinc-400">Official Partner</span>
+            <p class="text-[11px] text-zinc-500 mt-0.5">Logo pendukung berukuran lebih kecil • otomatis muncul di setiap unduhan PNG</p>
+          </div>
+          <div class="super-admin-only hidden flex items-center gap-2">
+            <button type="button" onclick="triggerQuickPartnerLogo('NEW')" class="px-3 py-1.5 rounded-xl bg-pink-600/20 hover:bg-pink-600/30 border border-pink-500/40 text-pink-300 text-[11px] font-bold flex items-center gap-1.5 transition" title="Pilih 1 atau beberapa foto sekaligus">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <span>Upload Foto Partner</span>
+            </button>
+            <button type="button" onclick="openPartnerModal()" class="px-3 py-1.5 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-zinc-200 text-[11px] font-bold flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-plus"></i>
+              <span>Tambah Partner</span>
+            </button>
+          </div>
+        </div>
+        <input type="file" id="quick-partner-logo-input" accept="image/*" multiple class="hidden" onchange="handleQuickPartnerLogoChange(event)" />
+        <div id="footer-partners-grid" class="flex flex-wrap items-center gap-3"></div>
+      </div>
+
       <div class="pt-5 border-t border-kpr-border/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
         <div class="flex items-center gap-2">
           <span class="font-extrabold text-zinc-300">KUIN PARK RANGERS FC</span>
@@ -1332,6 +1354,40 @@
     </div>
   </div>
 
+  <!-- Modal: Tambah / Edit Official Partner (Logo Lebih Kecil di Bawah Sponsor Utama) -->
+  <div id="modal-partner" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-partner-title" class="text-base font-extrabold text-white">Tambah Official Partner</h3>
+        <button onclick="closeModal('modal-partner')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="handleSavePartner(event)" class="space-y-4">
+        <input type="hidden" id="edit-partner-id" value="" />
+        <div class="flex flex-col items-center justify-center p-4 rounded-2xl bg-kpr-elevated/70 border border-dashed border-kpr-border">
+          <div class="w-20 h-20 aspect-square rounded-xl bg-zinc-900 border border-kpr-border flex items-center justify-center overflow-hidden mb-3 p-2">
+            <img id="partner-logo-preview-img" src="" alt="Preview Partner" class="w-full h-full object-contain rounded-lg hidden" />
+            <span id="partner-logo-preview-placeholder" class="text-[10px] font-bold text-zinc-500 text-center px-1">Logo 1:1</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="partner-logo-input" class="cursor-pointer px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-upload"></i><span>Upload Foto Partner</span>
+            </label>
+            <button type="button" id="remove-partner-logo-btn" onclick="clearPartnerLogoPreview()" class="hidden px-2.5 py-1.5 rounded-xl bg-zinc-800 text-zinc-300 text-xs">Hapus</button>
+          </div>
+          <input type="file" id="partner-logo-input" accept="image/*" class="hidden" onchange="handlePartnerLogoSelect(event)" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-zinc-300 mb-1">Nama Official Partner <span class="text-zinc-500 font-normal">(opsional)</span></label>
+          <input type="text" id="partner-name-input" placeholder="Contoh: Kopi Kuin / Apparel KPR (boleh dikosongkan)" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3.5 py-2.5 text-sm text-white" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modal-partner')" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-xs font-extrabold text-white">Simpan Partner</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Konfirmasi Universal -->
   <div id="modal-confirm" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
@@ -1616,6 +1672,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.29"></script>
+  <script type="module" src="./js/main.js?v=2.30"></script>
 </body>
 </html>

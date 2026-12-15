@@ -41,14 +41,22 @@ import {
   triggerClubLogoUpload,
   handleClubLogoUpload,
   renderSponsors,
+  renderPartners,
   openSponsorModal,
   handleSponsorLogoSelect,
   clearSponsorLogoPreview,
   handleSaveSponsor,
   triggerQuickSponsorLogo,
   handleQuickSponsorLogoChange,
-  deleteSponsor
-} from './sponsors.js?v=2.19';
+  deleteSponsor,
+  openPartnerModal,
+  handlePartnerLogoSelect,
+  clearPartnerLogoPreview,
+  handleSavePartner,
+  triggerQuickPartnerLogo,
+  handleQuickPartnerLogoChange,
+  deletePartner
+} from './sponsors.js';
 import {
   renderNewsTab,
   selectNewsWeek,
@@ -555,7 +563,7 @@ Object.assign(window, {
   switchEnvironmentMode,
   pullProductionSnapshotToStaging,
   clearStagingLocalCache,
-  // Club Logo & Sponsors
+  // Club Logo, Sponsors & Official Partners
   triggerClubLogoUpload,
   handleClubLogoUpload,
   openSponsorModal,
@@ -565,6 +573,13 @@ Object.assign(window, {
   triggerQuickSponsorLogo,
   handleQuickSponsorLogoChange,
   deleteSponsor,
+  openPartnerModal,
+  handlePartnerLogoSelect,
+  clearPartnerLogoPreview,
+  handleSavePartner,
+  triggerQuickPartnerLogo,
+  handleQuickPartnerLogoChange,
+  deletePartner,
   // Match Tab
   handleUpdateCurrentWeekMeta,
   setMatchStatusFilter,

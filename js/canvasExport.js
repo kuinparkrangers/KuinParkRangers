@@ -439,32 +439,122 @@ function getActiveSponsors() {
   );
 }
 
+function getActivePartners() {
+  return (store.appState && Array.isArray(store.appState.partners) ? store.appState.partners : []).filter(
+    (p) => p && (p.logo || p.name)
+  );
+}
+
+function hasFooterBrandItems(sponsors) {
+  return (sponsors && sponsors.length > 0) || getActivePartners().length > 0;
+}
+
 function getSponsorLogoUrls() {
-  return getActiveSponsors()
-    .map((s) => s.logo)
-    .filter(Boolean);
+  return [
+    ...getActiveSponsors().map((s) => s.logo),
+    ...getActivePartners().map((p) => p.logo)
+  ].filter(Boolean);
 }
 
 function getSponsorBarMetrics(sponsors, canvasW) {
-  if (!sponsors || sponsors.length === 0) {
-    return { height: 0, rows: 0, cols: 0, itemH: 0, rowGap: 12 };
+  const mainList = Array.isArray(sponsors) ? sponsors : [];
+  const partners = getActivePartners();
+  if (mainList.length === 0 && partners.length === 0) {
+    return {
+      height: 0,
+      rows: 0,
+      cols: 0,
+      itemH: 0,
+      rowGap: 12,
+      sponsorsBlockH: 0,
+      partnersCount: 0,
+      partnerCols: 0,
+      partnerRows: 0,
+      partnerLogoSize: 48,
+      partnerTileW: 64,
+      partnerTileH: 64,
+      partnerGapX: 12,
+      partnerRowGap: 10,
+      hasPartnerNames: false
+    };
   }
-  const maxPerRow = canvasW < 620 ? 1 : (canvasW < 920 || sponsors.length === 4 ? 2 : 3);
-  const cols = Math.min(maxPerRow, sponsors.length);
-  const rows = Math.ceil(sponsors.length / cols);
+
+  let cols = 0;
+  let rows = 0;
   const itemH = canvasW < 760 ? 84 : 94;
   const rowGap = 12;
-  const height = 42 + rows * itemH + (rows - 1) * rowGap + 16;
-  return { height, rows, cols, itemH, rowGap };
+  let sponsorsBlockH = 0;
+
+  if (mainList.length > 0) {
+    const maxPerRow = canvasW < 620 ? 1 : (canvasW < 920 || mainList.length === 4 ? 2 : 3);
+    cols = Math.min(maxPerRow, mainList.length);
+    rows = Math.ceil(mainList.length / cols);
+    sponsorsBlockH = 42 + rows * itemH + (rows - 1) * rowGap;
+  }
+
+  let partnerCols = 0;
+  let partnerRows = 0;
+  const partnerLogoSize = canvasW < 700 ? 44 : 52;
+  const hasPartnerNames = partners.some((p) => Boolean(p && String(p.name || '').trim()));
+  const partnerTileW = hasPartnerNames ? (canvasW < 700 ? 78 : 92) : (partnerLogoSize + 14);
+  const partnerTileH = hasPartnerNames ? (partnerLogoSize + 28) : (partnerLogoSize + 14);
+  const partnerGapX = 12;
+  const partnerRowGap = 10;
+  let partnersBlockH = 0;
+
+  if (partners.length > 0) {
+    const availW = Math.max(200, canvasW - 32);
+    const maxPCols = Math.max(2, Math.floor((availW + partnerGapX) / (partnerTileW + partnerGapX)));
+    partnerCols = Math.min(maxPCols, partners.length);
+    partnerRows = Math.ceil(partners.length / partnerCols);
+    const headerGap = mainList.length > 0 ? 38 : 36;
+    partnersBlockH = headerGap + partnerRows * partnerTileH + (partnerRows - 1) * partnerRowGap;
+  }
+
+  const height = sponsorsBlockH + partnersBlockH + 16;
+  return {
+    height,
+    rows,
+    cols,
+    itemH,
+    rowGap,
+    sponsorsBlockH,
+    partnersCount: partners.length,
+    partnerCols,
+    partnerRows,
+    partnerLogoSize,
+    partnerTileW,
+    partnerTileH,
+    partnerGapX,
+    partnerRowGap,
+    hasPartnerNames
+  };
 }
 
 async function drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, opts) {
-  if (!sponsors || sponsors.length === 0) return;
-  const { x, y, width } = opts;
-  const metrics = getSponsorBarMetrics(sponsors, width);
-  const { height, cols, itemH, rowGap } = metrics;
+  const mainList = Array.isArray(sponsors) ? sponsors : [];
+  const partners = getActivePartners();
+  if (mainList.length === 0 && partners.length === 0) return;
 
-  // Panel luar sponsor
+  const { x, y, width } = opts;
+  const metrics = getSponsorBarMetrics(mainList, width);
+  const {
+    height,
+    cols,
+    itemH,
+    rowGap,
+    sponsorsBlockH,
+    partnerCols,
+    partnerRows,
+    partnerLogoSize,
+    partnerTileW,
+    partnerTileH,
+    partnerGapX,
+    partnerRowGap,
+    hasPartnerNames
+  } = metrics;
+
+  // Panel luar sponsor & official partners
   roundRect(x, y, width, height, 18);
   ctx.fillStyle = 'rgba(255,255,255,0.04)';
   ctx.fill();
@@ -472,16 +562,9 @@ async function drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, opts
   ctx.lineWidth = 1.4;
   ctx.stroke();
 
-  // Judul bar sponsor
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#f472b6';
-  ctx.font = width < 700 ? '900 12px Inter, Arial, sans-serif' : '900 14px Inter, Arial, sans-serif';
-  ctx.fillText('OFFICIAL SPONSORS & PARTNERS', x + width / 2, y + 26);
-
   const innerPad = 16;
   const gapX = 14;
   const availW = width - innerPad * 2;
-  const totalRows = Math.ceil(sponsors.length / cols);
 
   // Helper wrap teks penuh (tidak pernah memotong nama sponsor dengan "...")
   const wrapFullText = (text, maxW, startSize, minSize, maxLines) => {
@@ -532,86 +615,175 @@ async function drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, opts
     return { lines: fallbackLines, fontSize: minSize };
   };
 
-  for (let r = 0; r < totalRows; r++) {
-    const rowItems = sponsors.slice(r * cols, (r + 1) * cols);
-    const maxItemW = Math.min(540, (availW - (cols - 1) * gapX) / cols);
-    const rowTotalW = rowItems.length * maxItemW + (rowItems.length - 1) * gapX;
-    const rowStartX = x + (width - rowTotalW) / 2;
-    const ry = y + 42 + r * (itemH + rowGap);
+  // 1. SPONSOR UTAMA
+  if (mainList.length > 0) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f472b6';
+    ctx.font = width < 700 ? '900 12px Inter, Arial, sans-serif' : '900 14px Inter, Arial, sans-serif';
+    ctx.fillText(partners.length > 0 ? 'OFFICIAL SPONSORS' : 'OFFICIAL SPONSORS & PARTNERS', x + width / 2, y + 26);
 
-    for (let c = 0; c < rowItems.length; c++) {
-      const sp = rowItems[c];
-      const ix = rowStartX + c * (maxItemW + gapX);
+    const totalRows = Math.ceil(mainList.length / cols);
+    for (let r = 0; r < totalRows; r++) {
+      const rowItems = mainList.slice(r * cols, (r + 1) * cols);
+      const maxItemW = Math.min(540, (availW - (cols - 1) * gapX) / cols);
+      const rowTotalW = rowItems.length * maxItemW + (rowItems.length - 1) * gapX;
+      const rowStartX = x + (width - rowTotalW) / 2;
+      const ry = y + 42 + r * (itemH + rowGap);
 
-      roundRect(ix, ry, maxItemW, itemH, 14);
-      ctx.fillStyle = 'rgba(9,9,11,0.82)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.11)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+      for (let c = 0; c < rowItems.length; c++) {
+        const sp = rowItems[c];
+        const ix = rowStartX + c * (maxItemW + gapX);
 
-      const logoBoxSize = itemH - 18;
-      const lx = ix + 10;
-      const ly = ry + 9;
-      const spImg = sp.logo ? await loadImgSafe(sp.logo, null) : null;
-
-      if (spImg && spImg.width > 0 && spImg.height > 0) {
-        roundRect(lx, ly, logoBoxSize, logoBoxSize, 6);
-        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        roundRect(ix, ry, maxItemW, itemH, 14);
+        ctx.fillStyle = 'rgba(9,9,11,0.82)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        const padLogo = 4;
-        const maxDraw = logoBoxSize - padLogo * 2;
-        const scale = Math.min(maxDraw / spImg.width, maxDraw / spImg.height);
-        const dw = spImg.width * scale;
-        const dh = spImg.height * scale;
-        ctx.save();
-        roundRect(lx + 2, ly + 2, logoBoxSize - 4, logoBoxSize - 4, 4);
-        ctx.clip();
-        ctx.drawImage(spImg, lx + (logoBoxSize - dw) / 2, ly + (logoBoxSize - dh) / 2, dw, dh);
-        ctx.restore();
-      } else {
-        roundRect(lx, ly, logoBoxSize, logoBoxSize, 6);
-        ctx.fillStyle = 'rgba(236,72,153,0.15)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(236,72,153,0.4)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.11)';
         ctx.lineWidth = 1.2;
         ctx.stroke();
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#f472b6';
-        ctx.font = '900 18px Inter, Arial, sans-serif';
-        ctx.fillText(getTeamInitials(sp.name || 'SP'), lx + logoBoxSize / 2, ly + logoBoxSize / 2 + 6.5);
-      }
 
-      const textX = lx + logoBoxSize + 14;
-      const textMaxW = Math.max(60, maxItemW - (logoBoxSize + 34));
-      const startNameSz = width < 700 ? 13.5 : 16;
-      const minNameSz = width < 700 ? 10 : 11;
-      const wrapped = wrapFullText(sp.name || 'Official Partner', textMaxW, startNameSz, minNameSz, 2);
+        const logoBoxSize = itemH - 18;
+        const lx = ix + 10;
+        const ly = ry + 9;
+        const spImg = sp.logo ? await loadImgSafe(sp.logo, null) : null;
 
-      const lineH = wrapped.fontSize + 3.5;
-      const catSize = width < 700 ? 10.5 : 12.5;
-      const totalBlockH = wrapped.lines.length * lineH + 4 + catSize;
-      const startTextY = ry + (itemH - totalBlockH) / 2 + wrapped.fontSize * 0.85;
+        if (spImg && spImg.width > 0 && spImg.height > 0) {
+          roundRect(lx, ly, logoBoxSize, logoBoxSize, 6);
+          ctx.fillStyle = 'rgba(255,255,255,0.06)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          const padLogo = 4;
+          const maxDraw = logoBoxSize - padLogo * 2;
+          const scale = Math.min(maxDraw / spImg.width, maxDraw / spImg.height);
+          const dw = spImg.width * scale;
+          const dh = spImg.height * scale;
+          ctx.save();
+          roundRect(lx + 2, ly + 2, logoBoxSize - 4, logoBoxSize - 4, 4);
+          ctx.clip();
+          ctx.drawImage(spImg, lx + (logoBoxSize - dw) / 2, ly + (logoBoxSize - dh) / 2, dw, dh);
+          ctx.restore();
+        } else {
+          roundRect(lx, ly, logoBoxSize, logoBoxSize, 6);
+          ctx.fillStyle = 'rgba(236,72,153,0.15)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(236,72,153,0.4)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#f472b6';
+          ctx.font = '900 18px Inter, Arial, sans-serif';
+          ctx.fillText(getTeamInitials(sp.name || 'SP'), lx + logoBoxSize / 2, ly + logoBoxSize / 2 + 6.5);
+        }
 
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `800 ${wrapped.fontSize}px Inter, Arial, sans-serif`;
-      wrapped.lines.forEach((lineStr, lIdx) => {
-        ctx.fillText(lineStr, textX, startTextY + lIdx * lineH);
-      });
+        const textX = lx + logoBoxSize + 14;
+        const textMaxW = Math.max(60, maxItemW - (logoBoxSize + 34));
+        const startNameSz = width < 700 ? 13.5 : 16;
+        const minNameSz = width < 700 ? 10 : 11;
+        const wrapped = wrapFullText(sp.name || 'Official Sponsor', textMaxW, startNameSz, minNameSz, 2);
 
-      const catText = String(sp.category || 'Official Sponsor').trim();
-      let finalCatSz = catSize;
-      ctx.font = `600 ${finalCatSz}px Inter, Arial, sans-serif`;
-      while (finalCatSz > 9 && ctx.measureText(catText).width > textMaxW) {
-        finalCatSz -= 0.5;
+        const lineH = wrapped.fontSize + 3.5;
+        const catSize = width < 700 ? 10.5 : 12.5;
+        const totalBlockH = wrapped.lines.length * lineH + 4 + catSize;
+        const startTextY = ry + (itemH - totalBlockH) / 2 + wrapped.fontSize * 0.85;
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `800 ${wrapped.fontSize}px Inter, Arial, sans-serif`;
+        wrapped.lines.forEach((lineStr, lIdx) => {
+          ctx.fillText(lineStr, textX, startTextY + lIdx * lineH);
+        });
+
+        const catText = String(sp.category || 'Official Sponsor').trim();
+        let finalCatSz = catSize;
         ctx.font = `600 ${finalCatSz}px Inter, Arial, sans-serif`;
+        while (finalCatSz > 9 && ctx.measureText(catText).width > textMaxW) {
+          finalCatSz -= 0.5;
+          ctx.font = `600 ${finalCatSz}px Inter, Arial, sans-serif`;
+        }
+        ctx.fillStyle = '#a1a1aa';
+        ctx.fillText(catText, textX, startTextY + wrapped.lines.length * lineH + 2);
       }
-      ctx.fillStyle = '#a1a1aa';
-      ctx.fillText(catText, textX, startTextY + wrapped.lines.length * lineH + 2);
+    }
+  }
+
+  // 2. OFFICIAL PARTNERS (Ukuran lebih kecil di bawah Sponsor Utama)
+  if (partners.length > 0) {
+    const pBaseY = y + sponsorsBlockH;
+    if (mainList.length > 0) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + 24, pBaseY + 12);
+      ctx.lineTo(x + width - 24, pBaseY + 12);
+      ctx.stroke();
+    }
+
+    const labelY = mainList.length > 0 ? pBaseY + 29 : pBaseY + 24;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#a1a1aa';
+    ctx.font = width < 700 ? '800 10px Inter, Arial, sans-serif' : '800 11px Inter, Arial, sans-serif';
+    ctx.fillText('OFFICIAL PARTNERS', x + width / 2, labelY);
+
+    const gridStartY = mainList.length > 0 ? pBaseY + 38 : pBaseY + 36;
+    for (let pr = 0; pr < partnerRows; pr++) {
+      const rowPartners = partners.slice(pr * partnerCols, (pr + 1) * partnerCols);
+      const rowW = rowPartners.length * partnerTileW + (rowPartners.length - 1) * partnerGapX;
+      const startX = x + (width - rowW) / 2;
+      const py = gridStartY + pr * (partnerTileH + partnerRowGap);
+
+      for (let pc = 0; pc < rowPartners.length; pc++) {
+        const pt = rowPartners[pc];
+        const px = startX + pc * (partnerTileW + partnerGapX);
+
+        roundRect(px, py, partnerTileW, partnerTileH, 10);
+        ctx.fillStyle = 'rgba(9,9,11,0.78)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const lx = px + (partnerTileW - partnerLogoSize) / 2;
+        const ly = hasPartnerNames ? py + 6 : py + (partnerTileH - partnerLogoSize) / 2;
+        const ptImg = pt.logo ? await loadImgSafe(pt.logo, null) : null;
+
+        if (ptImg && ptImg.width > 0 && ptImg.height > 0) {
+          roundRect(lx, ly, partnerLogoSize, partnerLogoSize, 6);
+          ctx.fillStyle = 'rgba(255,255,255,0.05)';
+          ctx.fill();
+          const padLogo = 3;
+          const maxDraw = partnerLogoSize - padLogo * 2;
+          const scale = Math.min(maxDraw / ptImg.width, maxDraw / ptImg.height);
+          const dw = ptImg.width * scale;
+          const dh = ptImg.height * scale;
+          ctx.save();
+          roundRect(lx + 1, ly + 1, partnerLogoSize - 2, partnerLogoSize - 2, 5);
+          ctx.clip();
+          ctx.drawImage(ptImg, lx + (partnerLogoSize - dw) / 2, ly + (partnerLogoSize - dh) / 2, dw, dh);
+          ctx.restore();
+        } else {
+          roundRect(lx, ly, partnerLogoSize, partnerLogoSize, 6);
+          ctx.fillStyle = 'rgba(236,72,153,0.14)';
+          ctx.fill();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#f472b6';
+          ctx.font = '800 13px Inter, Arial, sans-serif';
+          ctx.fillText(getTeamInitials(pt.name || 'OP'), lx + partnerLogoSize / 2, ly + partnerLogoSize / 2 + 4.5);
+        }
+
+        if (hasPartnerNames && pt.name) {
+          const pName = String(pt.name).trim();
+          let pSz = width < 700 ? 9 : 10;
+          ctx.font = `700 ${pSz}px Inter, Arial, sans-serif`;
+          while (pSz > 7.5 && ctx.measureText(pName).width > partnerTileW - 8) {
+            pSz -= 0.5;
+            ctx.font = `700 ${pSz}px Inter, Arial, sans-serif`;
+          }
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#d4d4d8';
+          ctx.fillText(pName, px + partnerTileW / 2, py + partnerTileH - 7);
+        }
+      }
     }
   }
 }
@@ -1129,8 +1301,8 @@ async function renderPitchOrTotwCanvas() {
     }
   }
 
-  // Bar Official Sponsors di bagian bawah poster
-  if (sponsors.length > 0) {
+  // Bar Official Sponsors & Partners di bagian bawah poster
+  if (hasFooterBrandItems(sponsors)) {
     const spY = cursorY + gridRows * effectiveCardHeight + (gridRows - 1) * gap + 22;
     await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
       x: padding,
@@ -1255,7 +1427,7 @@ async function renderMotmPosterCanvas() {
   ctx.font = '900 30px Inter, Arial, sans-serif';
   ctx.fillText(`${ht.name}   ${scores.homeScore}  :  ${scores.awayScore}   ${at.name}`, W / 2, footY + 50);
 
-  if (sponsors.length > 0) {
+  if (hasFooterBrandItems(sponsors)) {
     await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
       x: 60,
       y: baseH - 28,
@@ -1433,7 +1605,7 @@ async function renderMatchdayPosterCanvas() {
   ctx.font = '700 20px Inter, Arial, sans-serif';
   ctx.fillText(`${week.venue || 'Kuin Mini Soccer Arena'} • ${week.date || ''}`, W / 2, baseH - 64);
 
-  if (sponsors.length > 0) {
+  if (hasFooterBrandItems(sponsors)) {
     await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
       x: 60,
       y: baseH - 32,
@@ -1679,7 +1851,7 @@ async function renderStandingsPosterCanvas() {
     await drawLeaderCard(leaderDefs[i], row2StartX + (i - 3) * (cardW + gapX), row2Y);
   }
 
-  if (sponsors.length > 0) {
+  if (hasFooterBrandItems(sponsors)) {
     await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
       x: 80,
       y: H - spMetrics.height - 68,
@@ -1817,7 +1989,7 @@ export async function downloadPlayerCardPNG() {
     ctx.fillText(c.label, bx + cw / 2, by + 104);
   });
 
-  if (sponsors.length > 0) {
+  if (hasFooterBrandItems(sponsors)) {
     await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
       x: 48,
       y: startY + ch * 2 + 18 + 26,
@@ -2192,7 +2364,7 @@ async function renderRecapPosterCanvas() {
     ctx.fillText(String(rec.points), 1024, midY);
   }
 
-  if (sponsors.length > 0) {
+  if (hasFooterBrandItems(sponsors)) {
     await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
       x: pad,
       y: y + playersBoxH + 22,
@@ -2508,7 +2680,7 @@ async function renderFinancePosterCanvas() {
     ctx.fillText(badgeLabel, cx + cellW - 44, cy + 23.5);
   });
 
-  if (sponsors.length > 0) {
+  if (hasFooterBrandItems(sponsors)) {
     await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
       x: pad,
       y: y + payBoxH + 22,
