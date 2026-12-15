@@ -10,7 +10,7 @@ import {
   getTeamById,
   triggerRenderAll
 } from '../state.js';
-import { isSuperAdmin, canInputScore } from '../auth.js';
+import { canManageLeague, canInputScore } from '../auth.js';
 import { saveState } from '../backend.js';
 import {
   getMatchEffectiveScores,
@@ -35,7 +35,7 @@ import {
 
 export function handleUpdateCurrentWeekMeta(e) {
   e.preventDefault();
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   if (!week) return;
   const nameVal = document.getElementById('match-liga-name-input').value.trim();
@@ -117,7 +117,7 @@ export function renderMatchTab() {
     pillsContainer.innerHTML = `
       <div class="col-span-full py-5 text-center text-xs text-zinc-400 bg-kpr-elevated/40 rounded-xl border border-dashed border-kpr-border">
         Belum ada pertandingan di <strong class="text-white">${escapeHtml(week.name)}</strong>.
-        ${isSuperAdmin() ? 'Klik <strong class="text-emerald-400">Setting / Input 12 Match</strong> untuk membuat 12 jadwal pertandingan sekaligus.' : ''}
+        ${canManageLeague() ? 'Klik <strong class="text-emerald-400">Setting / Input 12 Match</strong> untuk membuat 12 jadwal pertandingan sekaligus.' : ''}
       </div>
     `;
     boardContainer.innerHTML = `
@@ -127,9 +127,9 @@ export function renderMatchTab() {
         </div>
         <h3 class="text-base font-extrabold text-white">Jadwal Pertandingan Pekan Ini Kosong</h3>
         <p class="text-xs text-zinc-400 max-w-md mx-auto">
-          ${isSuperAdmin() ? 'Buat 12 match sekaligus untuk liga pekanan ini agar Papan Formasi dan Statistik siap diisi.' : 'Menunggu Super Admin membuat jadwal pertandingan untuk pekan ini.'}
+          ${canManageLeague() ? 'Buat 12 match sekaligus untuk liga pekanan ini agar Papan Formasi dan Statistik siap diisi.' : 'Menunggu Admin membuat jadwal pertandingan untuk pekan ini.'}
         </p>
-        ${isSuperAdmin() ? `
+        ${canManageLeague() ? `
         <div class="flex items-center justify-center gap-2 pt-1">
           <button onclick="openBatchMatchModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">
             <i class="fa-solid fa-layer-group mr-1.5"></i>Setting 12 Match Sekarang
@@ -248,7 +248,7 @@ export function renderMatchTab() {
               <i class="fa-solid fa-chart-pie"></i>
               <span>Statistic</span>
             </button>
-            ${isSuperAdmin() ? `
+            ${canManageLeague() ? `
             <button onclick="deleteMatch('${match.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/50 text-xs" title="Hapus Match">
               <i class="fa-solid fa-trash-can"></i>
             </button>` : ''}
@@ -363,7 +363,7 @@ function renderSideFormationColumn(week, match, side, team, ratedPlayers, isClea
   const inLineupIds = new Set(ratedPlayers.map((x) => String(x.playerId)));
   const availablePlayers = store.appState.players.filter((p) => !inLineupIds.has(String(p.id)));
   const allowScoreEdit = canInputScore();
-  const allowFormationEdit = isSuperAdmin();
+  const allowFormationEdit = canManageLeague();
 
   return `
     <div class="rounded-2xl bg-zinc-950/75 border border-white/10 backdrop-blur-sm p-3.5 sm:p-4 space-y-3.5">
@@ -514,7 +514,7 @@ export function updatePlayerMatchStat(matchId, side, playerId, field, delta) {
 }
 
 export function updatePlayerMatchPos(matchId, side, playerId, newPos) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   const match = week.matches.find((m) => m.id === matchId);
   if (!match) return;
@@ -526,7 +526,7 @@ export function updatePlayerMatchPos(matchId, side, playerId, newPos) {
 }
 
 export function removePlayerFromMatchLineup(matchId, side, playerId) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   const match = week.matches.find((m) => m.id === matchId);
   if (!match) return;
@@ -544,7 +544,7 @@ export function removePlayerFromMatchLineup(matchId, side, playerId) {
 }
 
 export function addPlayerToMatchLineup(matchId, side) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const sel = document.getElementById(`add-lineup-sel-${side}`);
   if (!sel || !sel.value) return;
   const week = getActiveWeek();
@@ -587,7 +587,7 @@ export function addPlayerToMatchLineup(matchId, side) {
 }
 
 export function toggleCleanSheetOverride(matchId, side) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   const match = week.matches.find((m) => m.id === matchId);
   if (!match) return;
@@ -610,7 +610,7 @@ export function toggleMatchPlayed(matchId) {
 }
 
 export function openAddMatchModal() {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   if (!week || week.teams.length < 2) {
     showToast('Minimal harus ada 2 tim di pekan ini untuk membuat match.', 'error');
@@ -625,7 +625,7 @@ export function openAddMatchModal() {
 
 export function handleCreateMatch(e) {
   e.preventDefault();
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   const homeTeamId = document.getElementById('match-home-team-select').value;
   const awayTeamId = document.getElementById('match-away-team-select').value;
@@ -673,7 +673,7 @@ export function handleCreateMatch(e) {
 }
 
 export function openBatchMatchModal() {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   if (!week || week.teams.length < 2) {
     showToast('Minimal harus ada 2 tim di pekan ini.', 'error');
@@ -763,7 +763,7 @@ export function toggleBatchPairBox() {
 
 export function handleCreateBatchMatches(e) {
   e.preventDefault();
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   if (!week || week.teams.length < 2) return;
 
@@ -863,7 +863,7 @@ export function handleCreateBatchMatches(e) {
 }
 
 export function deleteMatch(matchId) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   openConfirmModal('Hapus Pertandingan?', 'Data gol, assist, dan rating pada match ini akan dihapus.', () => {
     week.matches = week.matches.filter((m) => m.id !== matchId);
@@ -875,6 +875,7 @@ export function deleteMatch(matchId) {
 }
 
 export function openRatingWeightsModal() {
+  if (!canManageLeague()) return;
   const w = store.appState.ratingWeights || DEFAULT_RATING_WEIGHTS;
   const fallbackBase = w.base !== undefined ? w.base : 6.0;
   document.getElementById('weight-base-gk').value = w.baseGK !== undefined ? w.baseGK : fallbackBase;
@@ -895,6 +896,7 @@ export function openRatingWeightsModal() {
 
 export function handleSaveRatingWeights(e) {
   e.preventDefault();
+  if (!canManageLeague()) return;
   store.appState.ratingWeights = {
     baseGK: parseFloat(document.getElementById('weight-base-gk').value) || 6.0,
     baseDEF: parseFloat(document.getElementById('weight-base-def').value) || 6.0,
@@ -918,6 +920,7 @@ export function handleSaveRatingWeights(e) {
 }
 
 export function resetDefaultRatingWeights() {
+  if (!canManageLeague()) return;
   store.appState.ratingWeights = { ...DEFAULT_RATING_WEIGHTS };
   saveState();
   openRatingWeightsModal();

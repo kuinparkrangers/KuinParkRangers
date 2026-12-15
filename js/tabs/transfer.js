@@ -9,7 +9,7 @@ import {
   getPlayerPreferredPos,
   triggerRenderAll
 } from '../state.js';
-import { isSuperAdmin } from '../auth.js';
+import { canManageLeague } from '../auth.js';
 import { saveState } from '../backend.js';
 import { computePlayersStats } from '../rating.js';
 import {
@@ -30,7 +30,7 @@ export function renderTransferTab() {
   if (!week) return;
   if (!week.attendance) week.attendance = {};
 
-  const allowEdit = isSuperAdmin();
+  const allowEdit = canManageLeague();
   const players = store.appState.players || [];
 
   // Map pemain yang sudah mengisi daftar tim pekan berjalan -> otomatis dianggap HADIR & masuk tagihan Kas
@@ -251,7 +251,7 @@ export function filterRsvpPlayers() {
 }
 
 export function togglePlayerAttendance(playerId) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   if (!week) return;
   const sPid = String(playerId);
@@ -270,7 +270,7 @@ export function togglePlayerAttendance(playerId) {
 }
 
 export function setPlayerAttendance(playerId, status) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   if (!week) return;
   if (!week.attendance) week.attendance = {};
@@ -280,7 +280,7 @@ export function setPlayerAttendance(playerId, status) {
 }
 
 export function markAllPlayersAttendance(status) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   if (!week) return;
   if (!week.attendance) week.attendance = {};
@@ -307,7 +307,7 @@ export function markAllPlayersAttendance(status) {
 // AUTO-BALANCE TIM ADIL (BERDASARKAN POSISI & RATING KARIER)
 // =========================================================
 export function openAutoBalanceModal() {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   if (!week || week.teams.length < 2) {
     showToast('Minimal harus ada 2 tim di pekan ini untuk Auto-Balance.', 'error');
@@ -424,7 +424,7 @@ export function generateAutoBalancePreview(poolMode = 'HADIR') {
 }
 
 export function applyAutoBalanceTeams() {
-  if (!isSuperAdmin() || !store.autoBalancePreview) return;
+  if (!canManageLeague() || !store.autoBalancePreview) return;
   const week = getActiveWeek();
   if (!week) return;
 
@@ -505,7 +505,7 @@ export function clearTeamLogoPreview() {
 }
 
 export function openTeamModal(teamId = '') {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   document.getElementById('edit-team-id').value = teamId;
   if (teamId && week) {
@@ -534,7 +534,7 @@ export function openTeamModal(teamId = '') {
 
 export function handleSaveTeam(e) {
   e.preventDefault();
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   if (!week) return;
   const editId = document.getElementById('edit-team-id').value;
@@ -568,13 +568,13 @@ export function handleSaveTeam(e) {
 }
 
 export function triggerQuickTeamLogo(teamId) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   store.quickReplaceTeamId = teamId;
   document.getElementById('quick-team-logo-input').click();
 }
 
 export async function handleQuickTeamLogoChange(event) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const file = event.target.files[0];
   if (!file || !store.quickReplaceTeamId) return;
   try {
@@ -661,7 +661,7 @@ export function syncAllTeamsToWeekMatches(notify = false) {
 }
 
 export function updatePlayerTeamPos(teamId, playerId, newPos) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   const sPid = String(playerId);
   const team = week.teams.find((t) => String(t.id) === String(teamId));
@@ -686,7 +686,7 @@ export function updatePlayerTeamPos(teamId, playerId, newPos) {
 }
 
 export function assignPlayerToTeam(playerId, teamId) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   const sPid = String(playerId);
   const master = getPlayerById(sPid);
@@ -708,7 +708,7 @@ export function assignPlayerToTeam(playerId, teamId) {
 }
 
 export function transferPlayerInWeek(playerId, fromTeamId, toTeamId) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   const sPid = String(playerId);
   const fromTeam = week.teams.find((t) => String(t.id) === String(fromTeamId));
@@ -731,7 +731,7 @@ export function transferPlayerInWeek(playerId, fromTeamId, toTeamId) {
 }
 
 export function removePlayerFromTeam(teamId, playerId) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   const sPid = String(playerId);
   const team = week.teams.find((t) => String(t.id) === String(teamId));
@@ -756,7 +756,7 @@ export function removePlayerFromTeam(teamId, playerId) {
 }
 
 export function deleteTeam(teamId) {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const week = getActiveWeek();
   openConfirmModal('Hapus Tim?', 'Tim ini akan dihapus dari pekan aktif.', () => {
     week.teams = week.teams.filter((t) => t.id !== teamId);

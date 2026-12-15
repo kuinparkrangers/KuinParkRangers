@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.23" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.24" />
 
   <script>
     tailwind.config = {
@@ -186,7 +186,7 @@
           </span>
           <select id="week-selector" onchange="handleWeekChange(this.value)" class="bg-kpr-elevated border border-kpr-border text-white text-xs sm:text-sm font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
           </select>
-          <button onclick="openNewWeekModal()" class="super-admin-only hidden px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-pink-600/20 transition">
+          <button onclick="openNewWeekModal()" class="admin-or-super-only hidden px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-pink-600/20 transition">
             <i class="fa-solid fa-plus"></i>
             <span>Pekan Baru</span>
           </button>
@@ -249,13 +249,13 @@
                 <i class="fa-solid fa-chevron-right"></i>
               </button>
             </div>
-            <button type="button" onclick="openNewWeekModal()" class="super-admin-only hidden px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-kpr-border text-pink-400 text-xs font-extrabold flex items-center gap-1.5 transition">
+            <button type="button" onclick="openNewWeekModal()" class="admin-or-super-only hidden px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-kpr-border text-pink-400 text-xs font-extrabold flex items-center gap-1.5 transition">
               <i class="fa-solid fa-plus"></i>
               <span>Liga Baru</span>
             </button>
           </div>
 
-          <div class="super-admin-only hidden flex flex-wrap items-center gap-2">
+          <div class="admin-or-super-only hidden flex flex-wrap items-center gap-2">
             <button onclick="openRatingWeightsModal()" class="px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-bold text-amber-400 flex items-center gap-1.5 transition">
               <i class="fa-solid fa-sliders"></i>
               <span>Bobot Rating</span>
@@ -290,7 +290,7 @@
             </label>
             <input type="text" id="match-liga-venue-input" placeholder="Contoh: Kuin Mini Soccer Arena" class="liga-meta-field w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-pink-500 disabled:opacity-75 disabled:cursor-not-allowed" />
           </div>
-          <div class="lg:col-span-2 flex gap-2 super-admin-only">
+          <div class="lg:col-span-2 flex gap-2 admin-or-super-only hidden">
             <button type="submit" class="w-full py-2 px-3 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md shadow-pink-600/20 transition">
               <i class="fa-solid fa-floppy-disk"></i>
               <span>Simpan Info</span>
@@ -517,15 +517,15 @@
             <i class="fa-brands fa-whatsapp"></i>
             <span>Salin Skuad WA</span>
           </button>
-          <button onclick="openAutoBalanceModal()" class="super-admin-only hidden px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-xs font-extrabold flex items-center gap-1.5 transition">
+          <button onclick="openAutoBalanceModal()" class="admin-or-super-only hidden px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-xs font-extrabold flex items-center gap-1.5 transition">
             <i class="fa-solid fa-scale-balanced"></i>
             <span>Auto-Balance Tim</span>
           </button>
-          <button onclick="syncAllTeamsToWeekMatches(true)" class="super-admin-only hidden px-3.5 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center gap-1.5 transition">
+          <button onclick="syncAllTeamsToWeekMatches(true)" class="admin-or-super-only hidden px-3.5 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold flex items-center gap-1.5 transition">
             <i class="fa-solid fa-arrows-rotate"></i>
             <span>Sinkron Skuad</span>
           </button>
-          <button onclick="openTeamModal()" class="super-admin-only hidden px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-2 transition">
+          <button onclick="openTeamModal()" class="admin-or-super-only hidden px-4 py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-2 transition">
             <i class="fa-solid fa-plus"></i>
             <span>Tambah Tim</span>
           </button>
@@ -547,7 +547,7 @@
               <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] text-zinc-500"></i>
               <input type="text" id="rsvp-search-input" oninput="filterRsvpPlayers()" placeholder="Cari pemain..." class="bg-kpr-elevated border border-kpr-border rounded-lg pl-7 pr-2.5 py-1 text-[11px] text-white w-36 sm:w-44 focus:outline-none focus:border-emerald-500" />
             </div>
-            <div class="super-admin-only hidden flex items-center gap-1.5">
+            <div class="admin-or-super-only hidden flex items-center gap-1.5">
               <button onclick="markAllPlayersAttendance('HADIR')" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">Semua Hadir</button>
               <button onclick="markAllPlayersAttendance('BELUM')" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-bold">Reset</button>
             </div>
@@ -1413,15 +1413,15 @@
           <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 mt-0.5"><i class="fa-solid fa-crown"></i></div>
           <div class="flex-1">
             <div class="flex items-center justify-between"><span class="text-xs font-black text-white">Super Admin</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Akses Penuh</span></div>
-            <p class="text-[11px] text-zinc-400 mt-0.5">Kelola Pemain, Tim/Auto-Balance, RSVP, Kas, Jadwal 12 Match, Bobot Rating, Sponsor, PIN &amp; Cloud.</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5">Akses penuh termasuk Master Pemain, Logo Klub, Sponsor, Backup/Restore, Sandi/PIN &amp; Cloud.</p>
           </div>
         </button>
 
         <button type="button" onclick="selectRoleOption('admin')" id="role-opt-admin" class="w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3">
           <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5"><i class="fa-solid fa-futbol"></i></div>
           <div class="flex-1">
-            <div class="flex items-center justify-between"><span class="text-xs font-black text-white">Admin (Operator &amp; Kas)</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Score &amp; Kas</span></div>
-            <p class="text-[11px] text-zinc-400 mt-0.5">Input Goal, Assist, OG, Kartu, status selesai match, serta melihat &amp; mengelola Kas / Iuran.</p>
+            <div class="flex items-center justify-between"><span class="text-xs font-black text-white">Admin (Pengelola Liga &amp; Kas)</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Liga &amp; Kas</span></div>
+            <p class="text-[11px] text-zinc-400 mt-0.5">Atur jadwal liga/match, bobot rating, tim &amp; pemain tim, daftar hadir, Kas serta update skor.</p>
           </div>
         </button>
 
@@ -1592,6 +1592,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.23"></script>
+  <script type="module" src="./js/main.js?v=2.24"></script>
 </body>
 </html>

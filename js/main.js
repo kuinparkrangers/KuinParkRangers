@@ -27,6 +27,7 @@ import {
 import {
   initCurrentRole,
   isSuperAdmin,
+  canManageLeague,
   canAccessFinance,
   togglePasswordVisibility,
   applyRolePermissionsUI,
@@ -253,7 +254,7 @@ function switchTab(tabName) {
 }
 
 function openNewWeekModal() {
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const nextNum = store.appState.weeks.length + 1;
   document.getElementById('new-week-name').value = `Pekan ${nextNum} — KPR League`;
   document.getElementById('new-week-date').value = new Date().toISOString().split('T')[0];
@@ -263,7 +264,7 @@ function openNewWeekModal() {
 
 function handleCreateNewWeek(e) {
   e.preventDefault();
-  if (!isSuperAdmin()) return;
+  if (!canManageLeague()) return;
   const name = document.getElementById('new-week-name').value.trim();
   const date = document.getElementById('new-week-date').value;
   const venue = document.getElementById('new-week-venue').value.trim();

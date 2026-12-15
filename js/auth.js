@@ -109,6 +109,10 @@ export function canInputScore() {
   return store.currentRole === 'super_admin' || store.currentRole === 'admin';
 }
 
+export function canManageLeague() {
+  return store.currentRole === 'super_admin' || store.currentRole === 'admin';
+}
+
 export function canAccessFinance() {
   return store.currentRole === 'super_admin' || store.currentRole === 'admin';
 }
@@ -181,7 +185,7 @@ export function applyRolePermissionsUI() {
   }
 
   document.querySelectorAll('.liga-meta-field').forEach((inp) => {
-    inp.disabled = !isSuperAdmin();
+    inp.disabled = !canManageLeague();
   });
 
   const logoWrapper = document.getElementById('club-logo-wrapper');
@@ -212,7 +216,7 @@ export function applyRolePermissionsUI() {
     if (isSuperAdmin()) {
       hint.innerHTML = 'Mode <strong class="text-amber-300">Super Admin</strong>: Akses penuh mengatur liga, jadwal 12 match, susunan formasi, kas, sandi &amp; skor.';
     } else if (store.currentRole === 'admin') {
-      hint.innerHTML = 'Mode <strong class="text-emerald-300">Admin</strong>: Anda dapat menginput Goal, Assist, Kartu, OG, menandai match selesai, serta melihat &amp; mengelola tab Kas.';
+      hint.innerHTML = 'Mode <strong class="text-emerald-300">Admin</strong>: Dapat mengatur jadwal liga, bobot rating, tim &amp; pemain tim, kehadiran, kas serta update skor.';
     } else {
       hint.innerHTML = 'Mode <strong class="text-sky-300">Viewer</strong>: Tampilan baca saja (Read-Only) untuk melihat formasi, skor, profil pemain &amp; statistik.';
     }

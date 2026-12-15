@@ -10,9 +10,9 @@
  * 4. Token sesi bertanda-tangan HMAC-SHA256 (berlaku 12 jam) dengan
  *    pemisahan hak akses server:
  *      - super_admin: akses penuh menyimpan seluruh state & ubah PIN/sandi.
- *      - admin: diizinkan mengubah skor/stat/status match (lineups & played)
- *        serta mengelola Kas & Iuran (week.finance & clubTransactions),
- *        tidak dapat mengubah master pemain, tim, bobot rating, sponsor, dll.
+ *      - admin: diizinkan mengelola jadwal pekan/match, tim & pemain tim,
+ *        daftar hadir, bobot rating, skor/stat match, serta Kas & Iuran,
+ *        tidak dapat mengubah master pemain, logo klub, sponsor, atau PIN.
  * 5. Batch proxy gambar base64 untuk ekspor poster PNG bebas CORS.
  */
 
@@ -174,47 +174,36 @@ function processStateImages_(state) {
 }
 
 /**
- * Untuk role "admin" (Operator Lapangan & Bendahara), izinkan perubahan pada:
- * 1. Stats lineup (goals, assists, saves, ownGoals, yellowCards, redCards) & status played.
- * 2. Data Kas & Iuran pekan (week.finance) serta transaksi kas tambahan klub (clubTransactions).
+ * Untuk role "admin" (Pengelola Liga & Kas), izinkan perubahan pada:
+ * 1. Weeks (jadwal pekan baru/info pekan, daftar hadir, tim & pemain tim, jadwal/lineup/skor match, finance).
+ * 2. Bobot rating (ratingWeights) dan transaksi kas klub (clubTransactions).
+ * Tetap lindungi master players, sponsors, clubLogo, waGroupUrl, dan PIN (khusus Super Admin).
  */
 function mergeAdminOnlyMatchChanges_(existingState, incomingState) {
   if (!existingState || !Array.isArray(existingState.weeks)) return incomingState;
   var merged = JSON.parse(JSON.stringify(existingState));
-  var incWeeks = (incomingState && incomingState.weeks) || [];
 
-  merged.weeks.forEach(function (w) {
-    var incW = incWeeks.filter(function (x) { return String(x.id) === String(w.id); })[0];
-    if (!incW) return;
-    if (incW.finance && typeof incW.finance === 'object') {
-      w.finance = JSON.parse(JSON.stringify(incW.finance));
-    }
-    if (!Array.isArray(incW.matches)) return;
-    w.matches.forEach(function (m) {
-      var incM = incW.matches.filter(function (x) { return String(x.id) === String(m.id); })[0];
-      if (!incM) return;
-      m.played = Boolean(incM.played);
-      ['home', 'away'].forEach(function (side) {
-        if (!m.lineups || !m.lineups[side] || !incM.lineups || !incM.lineups[side]) return;
-        m.lineups[side].forEach(function (entry) {
-          var incE = incM.lineups[side].filter(function (x) { return String(x.playerId) === String(entry.playerId); })[0];
-          if (!incE) return;
-          entry.goals = Math.max(0, Number(incE.goals) || 0);
-          entry.assists = Math.max(0, Number(incE.assists) || 0);
-          entry.saves = Math.max(0, Number(incE.saves) || 0);
-          entry.ownGoals = Math.max(0, Number(incE.ownGoals) || 0);
-          entry.yellowCards = Math.min(2, Math.max(0, Number(incE.yellowCards) || 0));
-          entry.redCards = Math.min(1, Math.max(0, Number(incE.redCards) || 0));
+  if (incomingState && Array.isArray(incomingState.weeks)) {
+    var incWeeks = JSON.parse(JSON.stringify(incomingState.weeks));
+    // Proses upload logo tim jika ada data URL baru
+    incWeeks.forEach(function (w) {
+      if (Array.isArray(w.teams)) {
+        w.teams.forEach(function (t) {
+          t.logo = uploadDataUrlIfNeeded_(t.logo, 'team_' + t.id);
         });
-      });
+      }
     });
-  });
+    merged.weeks = incWeeks;
+  }
 
+  if (incomingState && incomingState.ratingWeights && typeof incomingState.ratingWeights === 'object') {
+    merged.ratingWeights = JSON.parse(JSON.stringify(incomingState.ratingWeights));
+  }
   if (incomingState && Array.isArray(incomingState.clubTransactions)) {
     merged.clubTransactions = JSON.parse(JSON.stringify(incomingState.clubTransactions));
   }
-  if (incomingState.activeWeekId) merged.activeWeekId = incomingState.activeWeekId;
-  if (incomingState.activeMatchId) merged.activeMatchId = incomingState.activeMatchId;
+  if (incomingState && incomingState.activeWeekId) merged.activeWeekId = incomingState.activeWeekId;
+  if (incomingState && incomingState.activeMatchId) merged.activeMatchId = incomingState.activeMatchId;
   return merged;
 }
 
