@@ -57,13 +57,13 @@ export function renderSponsors() {
   const sponsors = (store.appState && store.appState.sponsors) || [];
 
   if (sponsors.length === 0) {
-    grid.innerHTML = `<div class="col-span-full text-xs text-zinc-500 py-3">Belum ada sponsor terdaftar.</div>`;
+    grid.innerHTML = `<div class="w-full text-center text-xs text-zinc-500 py-3">Belum ada sponsor terdaftar.</div>`;
     renderPartners();
     return;
   }
 
   grid.innerHTML = sponsors.map((sp) => `
-    <div class="group relative rounded-2xl bg-kpr-elevated/70 border border-kpr-border hover:border-pink-500/40 p-4 flex flex-col items-center text-center justify-between gap-3 transition">
+    <div class="group relative w-full sm:w-[240px] rounded-2xl bg-kpr-elevated/70 border border-kpr-border hover:border-pink-500/40 p-4 flex flex-col items-center text-center justify-between gap-3 transition">
       ${allowEdit ? `
       <div class="absolute top-2.5 right-2.5 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition z-10">
         <button onclick="openSponsorModal('${sp.id}')" class="p-1.5 rounded-lg bg-zinc-900/90 hover:bg-pink-600 text-zinc-300 hover:text-white text-[10px]" title="Edit Sponsor">

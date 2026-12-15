@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.30" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.31" />
 
   <script>
     tailwind.config = {
@@ -952,7 +952,7 @@
   <!-- ========================================================= -->
   <footer class="mt-12 bg-kpr-card border-t border-kpr-border">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-col items-center text-center gap-2.5">
         <div>
           <span class="text-[10px] font-black uppercase tracking-widest text-pink-500">Official Club Partners</span>
           <h3 class="text-base sm:text-lg font-extrabold text-white">Sponsor Resmi KUIN PARK RANGERS</h3>
@@ -964,16 +964,16 @@
       </div>
 
       <input type="file" id="quick-sponsor-logo-input" accept="image/*" class="hidden" onchange="handleQuickSponsorLogoChange(event)" />
-      <div id="footer-sponsors-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      <div id="footer-sponsors-grid" class="flex flex-wrap items-stretch justify-center gap-4"></div>
 
       <!-- Official Partners (Ukuran lebih kecil di bawah Sponsor Utama, ikut tampil di setiap unduh PNG) -->
       <div id="footer-partners-section" class="pt-5 border-t border-kpr-border/60 space-y-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-col items-center text-center gap-2.5">
           <div>
             <span class="text-[10px] font-black uppercase tracking-widest text-zinc-400">Official Partner</span>
-            <p class="text-[11px] text-zinc-500 mt-0.5">Logo pendukung berukuran lebih kecil • otomatis muncul di setiap unduhan PNG</p>
+            <p class="super-admin-only hidden text-[11px] text-zinc-500 mt-0.5">Logo pendukung berukuran lebih kecil • otomatis muncul di setiap unduhan PNG</p>
           </div>
-          <div class="super-admin-only hidden flex items-center gap-2">
+          <div class="super-admin-only hidden flex flex-wrap items-center justify-center gap-2">
             <button type="button" onclick="triggerQuickPartnerLogo('NEW')" class="px-3 py-1.5 rounded-xl bg-pink-600/20 hover:bg-pink-600/30 border border-pink-500/40 text-pink-300 text-[11px] font-bold flex items-center gap-1.5 transition" title="Pilih 1 atau beberapa foto sekaligus">
               <i class="fa-solid fa-cloud-arrow-up"></i>
               <span>Upload Foto Partner</span>
@@ -985,7 +985,7 @@
           </div>
         </div>
         <input type="file" id="quick-partner-logo-input" accept="image/*" multiple class="hidden" onchange="handleQuickPartnerLogoChange(event)" />
-        <div id="footer-partners-grid" class="flex flex-wrap items-center gap-3"></div>
+        <div id="footer-partners-grid" class="flex flex-wrap items-center justify-center gap-3"></div>
       </div>
 
       <div class="pt-5 border-t border-kpr-border/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
@@ -1672,6 +1672,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.30"></script>
+  <script type="module" src="./js/main.js?v=2.31"></script>
 </body>
 </html>
