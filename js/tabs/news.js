@@ -8,7 +8,8 @@ import {
   store,
   getActiveWeek,
   getPlayerById,
-  getTeamById
+  getTeamById,
+  triggerRenderAll
 } from '../state.js';
 import {
   computeStandings,
@@ -331,9 +332,9 @@ function buildBottomTeamArticle(digest) {
 
   const sg = bottomTeam.gf - bottomTeam.ga;
   const sgStr = sg > 0 ? `+${sg}` : String(sg);
-  const playerNames = bottomTeamPlayers.map((p) => p.name);
-  const squadSentence = playerNames.length > 0
-    ? `Nama-nama punggawa yang ikut ngerasain "angin sepoi-sepoi" di dasar klasemen pekan ini ada: ${playerNames.join(', ')}.`
+  const squadCount = bottomTeamPlayers.length;
+  const squadSentence = squadCount > 0
+    ? `Sebanyak ${squadCount} punggawa ikut meramaikan skuad dasar klasemen pekan ini (daftar lengkapnya cek di bawah).`
     : `Skuad ${bottomTeam.name} harus rela parkir paling bawah untuk pekan ini.`;
 
   const headline = pickVariant(week.id + '_bot', [
@@ -460,34 +461,42 @@ function buildWeeklyStorySummary(digest) {
 
 function resolveTargetNewsWeek() {
   const weeks = (store.appState && store.appState.weeks) || [];
-  if (weeks.length === 0) return { displayWeek: null, isFallbackFromEmptyActive: false, activeWeek: null };
+  if (weeks.length === 0) return { displayWeek: null, latestPlayedWeek: null };
 
-  // Jika user memilih edisi tertentu di News, pakai itu
+  // Jika dibuka lewat deep-link ?week=..., sinkronkan langsung ke filter Pekan pada navbar
   if (store.newsWeekId) {
     const picked = weeks.find((w) => String(w.id) === String(store.newsWeekId));
-    if (picked) return { displayWeek: picked, isFallbackFromEmptyActive: false, activeWeek: getActiveWeek() };
-  }
-
-  const active = getActiveWeek();
-  const activePlayed = (active && active.matches || []).filter((m) => m.played).length;
-  if (active && activePlayed > 0) {
-    return { displayWeek: active, isFallbackFromEmptyActive: false, activeWeek: active };
-  }
-
-  // Jika pekan aktif belum dimulai (0 match selesai), tampilkan otomatis edisi pekan terbaru yang sudah punya hasil
-  for (let i = weeks.length - 1; i >= 0; i--) {
-    const cnt = (weeks[i].matches || []).filter((m) => m.played).length;
-    if (cnt > 0) {
-      return { displayWeek: weeks[i], isFallbackFromEmptyActive: true, activeWeek: active };
+    store.newsWeekId = '';
+    if (picked && String(store.appState.activeWeekId) !== String(picked.id)) {
+      store.appState.activeWeekId = picked.id;
+      store.appState.activeMatchId = picked.matches && picked.matches.length > 0 ? picked.matches[0].id : '';
+      const navSel = document.getElementById('week-selector');
+      if (navSel) navSel.value = picked.id;
+      const matchSel = document.getElementById('match-tab-week-filter');
+      if (matchSel) matchSel.value = picked.id;
     }
   }
 
-  return { displayWeek: active || weeks[weeks.length - 1], isFallbackFromEmptyActive: false, activeWeek: active };
+  const active = getActiveWeek();
+  let latestPlayedWeek = null;
+  for (let i = weeks.length - 1; i >= 0; i--) {
+    if ((weeks[i].matches || []).some((m) => m.played)) {
+      latestPlayedWeek = weeks[i];
+      break;
+    }
+  }
+
+  return { displayWeek: active || weeks[weeks.length - 1], latestPlayedWeek };
 }
 
 export function selectNewsWeek(weekId) {
-  store.newsWeekId = String(weekId || '');
-  renderNewsTab();
+  const weeks = (store.appState && store.appState.weeks) || [];
+  const picked = weeks.find((w) => String(w.id) === String(weekId));
+  if (!picked) return;
+  store.appState.activeWeekId = picked.id;
+  store.appState.activeMatchId = picked.matches && picked.matches.length > 0 ? picked.matches[0].id : '';
+  store.newsWeekId = '';
+  triggerRenderAll();
   const section = document.getElementById('tab-news');
   if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -497,7 +506,7 @@ export function renderNewsTab() {
   if (!container) return;
 
   const weeks = (store.appState && store.appState.weeks) || [];
-  const { displayWeek, isFallbackFromEmptyActive, activeWeek } = resolveTargetNewsWeek();
+  const { displayWeek, latestPlayedWeek } = resolveTargetNewsWeek();
   if (!displayWeek) {
     container.innerHTML = `<div class="bg-kpr-card rounded-2xl border border-kpr-border p-8 text-center text-sm text-zinc-400">Belum ada data pekan liga.</div>`;
     return;
@@ -631,13 +640,13 @@ export function renderNewsTab() {
     : null;
 
   container.innerHTML = `
-    ${isFallbackFromEmptyActive && activeWeek ? `
+    ${digest.playedCount === 0 && latestPlayedWeek && String(latestPlayedWeek.id) !== String(displayWeek.id) ? `
       <div class="rounded-2xl bg-sky-500/10 border border-sky-500/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-sky-200">
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-bullhorn text-sky-400"></i>
-          <span><strong>${escapeHtml(activeWeek.name)}</strong> belum ada match selesai, jadi News otomatis nampilin edisi panas terbaru: <strong>${escapeHtml(displayWeek.name)}</strong>!</span>
+          <span><strong>${escapeHtml(displayWeek.name)}</strong> belum ada match selesai. Ganti lewat filter <strong>Pekan</strong> di navbar atau buka edisi terbaru yang sudah selesai.</span>
         </div>
-        <button type="button" onclick="switchTab('match')" class="px-3 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-[11px] font-extrabold transition">Ke Tab Match →</button>
+        <button type="button" onclick="selectNewsWeek('${latestPlayedWeek.id}')" class="px-3 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 text-[11px] font-extrabold transition">Lihat ${escapeHtml(latestPlayedWeek.name)} →</button>
       </div>
     ` : ''}
 
@@ -659,9 +668,6 @@ export function renderNewsTab() {
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <select id="news-edition-select" onchange="selectNewsWeek(this.value)" class="bg-zinc-900/90 border border-white/15 text-white text-xs font-bold rounded-xl px-3 py-2 cursor-pointer">
-              ${archiveWeeks.map((w) => `<option value="${w.id}" ${String(w.id) === String(displayWeek.id) ? 'selected' : ''}>Edisi: ${escapeHtml(w.name)}</option>`).join('')}
-            </select>
             <button type="button" onclick="shareNewsWhatsApp('${displayWeek.id}')" class="px-3.5 py-2 rounded-xl bg-green-600/20 hover:bg-green-600/30 border border-green-500/40 text-green-300 text-xs font-extrabold flex items-center gap-1.5 transition">
               <i class="fa-brands fa-whatsapp"></i>
               <span>Salin Berita WA</span>
@@ -895,18 +901,30 @@ export function renderNewsTab() {
             </div>
 
             ${digest.bottomTeamPlayers.length > 0 ? `
-              <div class="pt-2 border-t border-white/[0.07] space-y-2">
-                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-rose-300/90 flex items-center gap-1.5">
-                  <i class="fa-solid fa-users"></i>
-                  <span>Daftar Pemain ${escapeHtml(digest.bottomTeam.name)} Pekan Ini (${digest.bottomTeamPlayers.length} Pemain)</span>
+              <div class="pt-3 border-t border-white/[0.07] space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-rose-300/90 flex items-center gap-1.5">
+                    <i class="fa-solid fa-users"></i>
+                    <span>Daftar Pemain ${escapeHtml(digest.bottomTeam.name)} Pekan Ini</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-[10px] font-extrabold text-rose-200">${digest.bottomTeamPlayers.length} Pemain</span>
                 </div>
-                <div class="flex flex-wrap gap-2">
-                  ${digest.bottomTeamPlayers.map((p) => `
-                    <button type="button" onclick="openPlayerProfileModal('${p.id}')" class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-rose-500/25 hover:border-rose-400/50 transition text-left">
-                      <img src="${p.photo || buildAvatarDataUri(p.name, bottomTeamObj ? bottomTeamObj.color : '#f43f5e')}" alt="${escapeHtml(p.name)}" class="w-6 h-6 rounded-full object-cover shrink-0 border border-white/15" />
-                      <span class="text-xs font-bold text-white">${escapeHtml(p.name)}</span>
-                      <span class="px-1.5 py-0.5 rounded bg-zinc-900 text-[9.5px] font-black text-zinc-400">${escapeHtml(p.pos)}</span>
-                      ${p.avgRating > 0 ? `<span class="px-1.5 py-0.5 rounded text-[9.5px] font-black text-white" style="background-color:${getRatingBadgeHex(p.avgRating)};">${formatRatingComma(p.avgRating)}</span>` : ''}
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
+                  ${digest.bottomTeamPlayers.map((p, idx) => `
+                    <button type="button" onclick="openPlayerProfileModal('${p.id}')" class="w-full px-3 py-2 rounded-xl bg-kpr-elevated/90 hover:bg-zinc-800 border border-rose-500/20 hover:border-rose-400/50 transition flex items-center justify-between gap-2.5 text-left group">
+                      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                        <span class="text-[10px] font-black text-zinc-500 w-4 shrink-0 text-center tabular-nums">${idx + 1}</span>
+                        <img src="${p.photo || buildAvatarDataUri(p.name, bottomTeamObj ? bottomTeamObj.color : '#f43f5e')}" alt="${escapeHtml(p.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-white/15" />
+                        <div class="min-w-0 flex-1">
+                          <div class="text-xs font-bold text-white truncate group-hover:text-pink-400 transition">${escapeHtml(p.name)}</div>
+                          <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 truncate">
+                            <span class="font-extrabold text-zinc-300">${escapeHtml(p.pos)}</span>
+                            ${p.goals > 0 ? `<span class="text-emerald-400 font-bold">• ${p.goals}G</span>` : ''}
+                            ${p.assists > 0 ? `<span class="text-sky-400 font-bold">• ${p.assists}A</span>` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      ${p.avgRating > 0 ? `<span class="shrink-0 min-w-[34px] text-center px-1.5 py-0.5 rounded-lg text-[10px] font-black text-white shadow-sm tabular-nums" style="background-color:${getRatingBadgeHex(p.avgRating)};">${formatRatingComma(p.avgRating)}</span>` : ''}
                     </button>
                   `).join('')}
                 </div>

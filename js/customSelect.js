@@ -8,7 +8,6 @@ import { escapeHtml } from './utils.js';
 
 const SELECT_META_TITLES = {
   'week-selector': 'Pilih Liga Pekan',
-  'news-edition-select': 'Pilih Edisi Berita Pekan',
   'match-tab-week-filter': 'Pilih Liga Pekan',
   'info-match-select': 'Pilih Pertandingan',
   'info-team-filter': 'Filter Tim',
