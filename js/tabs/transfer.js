@@ -25,6 +25,140 @@ import {
   showToast
 } from '../utils.js';
 
+const POS_ORDER_MAP = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+const PES_POS_COLORS = {
+  GK: { bar: '#facc15', dot: '#facc15', dotRim: '#854d0e' },
+  DEF: { bar: '#06b6d4', dot: '#38bdf8', dotRim: '#075985' },
+  MID: { bar: '#22c55e', dot: '#22c55e', dotRim: '#14532d' },
+  FWD: { bar: '#ef4444', dot: '#ef4444', dotRim: '#7f1d1d' }
+};
+
+function sortTeamRosterPES(team, careerMap) {
+  const posMap = team.playerPositions || {};
+  return (team.playerIds || []).map((pid, rawIdx) => {
+    const p = getPlayerById(pid);
+    const pos = posMap[pid] || p.preferredPos || 'MID';
+    const cs = careerMap[String(pid)];
+    const avgR = cs && cs.matches > 0 ? cs.avgRating : 6.0;
+    return {
+      pid: String(pid),
+      player: p,
+      pos: POS_ORDER_MAP[pos] !== undefined ? pos : 'MID',
+      number: p.number ? String(p.number) : String(rawIdx + 1),
+      avgR
+    };
+  }).sort((a, b) =>
+    (POS_ORDER_MAP[a.pos] ?? 9) - (POS_ORDER_MAP[b.pos] ?? 9) ||
+    (parseInt(a.number, 10) || 99) - (parseInt(b.number, 10) || 99) ||
+    a.player.name.localeCompare(b.player.name)
+  );
+}
+
+function computePESFormationString(roster) {
+  const def = roster.filter((r) => r.pos === 'DEF').length;
+  const mid = roster.filter((r) => r.pos === 'MID').length;
+  const fwd = roster.filter((r) => r.pos === 'FWD').length;
+  if (def + mid + fwd === 0) return '0-0-0';
+  return `${def}-${mid}-${fwd}`;
+}
+
+function computePESPitchDotCoords(roster) {
+  const groups = {
+    GK: roster.filter((r) => r.pos === 'GK'),
+    DEF: roster.filter((r) => r.pos === 'DEF'),
+    MID: roster.filter((r) => r.pos === 'MID'),
+    FWD: roster.filter((r) => r.pos === 'FWD')
+  };
+  const dots = [];
+
+  const placeLine = (list, baseX, staggerMode) => {
+    const n = list.length;
+    if (n === 0) return;
+    list.forEach((item, idx) => {
+      const y = n === 1 ? 50 : 18 + (idx * 64) / (n - 1);
+      let x = baseX;
+      if (staggerMode === 'DEF' && n >= 4) {
+        x = idx === 0 || idx === n - 1 ? baseX + 5 : baseX - 2;
+      } else if (staggerMode === 'MID' && n === 3) {
+        x = idx === 1 ? baseX - 5 : baseX + 5;
+      } else if (staggerMode === 'MID' && n >= 4) {
+        x = idx === 0 || idx === n - 1 ? baseX + 5 : baseX - 3;
+      } else if (staggerMode === 'FWD' && n === 3) {
+        x = idx === 1 ? baseX + 6 : baseX - 4;
+      }
+      dots.push({
+        x,
+        y,
+        pos: item.pos,
+        name: item.player.name
+      });
+    });
+  };
+
+  placeLine(groups.GK, 8.5, 'GK');
+  placeLine(groups.DEF, 29, 'DEF');
+  placeLine(groups.MID, 52, 'MID');
+  placeLine(groups.FWD, 76, 'FWD');
+  return dots;
+}
+
+function renderPESPitchSVG(roster) {
+  const dots = computePESPitchDotCoords(roster);
+  const dotMarkup = dots.map((d) => {
+    const col = PES_POS_COLORS[d.pos] || PES_POS_COLORS.MID;
+    const cx = (d.x / 100) * 320;
+    const cy = (d.y / 100) * 144;
+    return `
+      <g>
+        <title>${escapeHtml(d.name)} (${d.pos})</title>
+        <circle cx="${cx + 1}" cy="${cy + 1.5}" r="6.4" fill="rgba(0,0,0,0.55)" />
+        <circle cx="${cx}" cy="${cy}" r="6.2" fill="${col.dot}" stroke="${col.dotRim}" stroke-width="1.6" />
+        <circle cx="${cx - 1.8}" cy="${cy - 1.8}" r="2" fill="rgba(255,255,255,0.65)" />
+      </g>
+    `;
+  }).join('');
+
+  return `
+    <svg viewBox="0 0 320 144" class="w-full h-auto block select-none" aria-label="Mini Tactical Pitch">
+      <defs>
+        <linearGradient id="pesPitchArrowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="rgba(163,230,53,0.03)" />
+          <stop offset="100%" stop-color="rgba(163,230,53,0.18)" />
+        </linearGradient>
+      </defs>
+      <!-- Base turf & vertical mowing stripes -->
+      <rect x="0" y="0" width="320" height="144" fill="#2d5728" />
+      <rect x="0" y="0" width="32" height="144" fill="#325f2d" />
+      <rect x="64" y="0" width="32" height="144" fill="#325f2d" />
+      <rect x="128" y="0" width="32" height="144" fill="#325f2d" />
+      <rect x="192" y="0" width="32" height="144" fill="#325f2d" />
+      <rect x="256" y="0" width="32" height="144" fill="#325f2d" />
+
+      <!-- Classic Winning Eleven Attack Direction Arrow -->
+      <polygon points="78,44 176,44 176,18 258,72 176,126 176,100 78,100" fill="url(#pesPitchArrowGrad)" />
+
+      <!-- Crisp White Pitch Markings -->
+      <g fill="none" stroke="rgba(226,245,220,0.72)" stroke-width="1.5">
+        <rect x="10" y="8" width="300" height="128" />
+        <line x1="160" y1="8" x2="160" y2="136" />
+        <circle cx="160" cy="72" r="24" />
+        <circle cx="160" cy="72" r="1.8" fill="rgba(226,245,220,0.85)" />
+        <!-- Left Penalty & Goal Box -->
+        <rect x="10" y="34" width="44" height="76" />
+        <rect x="10" y="52" width="16" height="40" />
+        <path d="M 54 55 A 22 22 0 0 1 54 89" />
+        <!-- Right Penalty & Goal Box -->
+        <rect x="266" y="34" width="44" height="76" />
+        <rect x="294" y="52" width="16" height="40" />
+        <path d="M 266 55 A 22 22 0 0 0 266 89" />
+      </g>
+
+      <!-- Tactical Player Dots -->
+      ${dotMarkup}
+    </svg>
+  `;
+}
+
 export function renderTransferTab() {
   const week = getActiveWeek();
   if (!week) return;
@@ -152,7 +286,7 @@ export function renderTransferTab() {
     }).join('');
   }
 
-  // 3. Daftar Skuad Tim Pekan Ini
+  // 3. Daftar Skuad Tim Pekan Ini (Tampilan Klasik Winning Eleven / PES Formation Board)
   const careerMap = {};
   computePlayersStats(store.appState.weeks || []).forEach((s) => {
     careerMap[String(s.player.id)] = s;
@@ -161,68 +295,109 @@ export function renderTransferTab() {
   const gridEl = document.getElementById('teams-roster-grid');
   gridEl.innerHTML = week.teams.map((team) => {
     const otherTeams = week.teams.filter((ot) => ot.id !== team.id);
-    const posMap = team.playerPositions || {};
-    const teamRatings = team.playerIds.map((pid) => {
-      const cs = careerMap[String(pid)];
-      return cs && cs.matches > 0 ? cs.avgRating : 6.0;
-    });
+    const sortedRoster = sortTeamRosterPES(team, careerMap);
+    const formationStr = computePESFormationString(sortedRoster);
+    const teamRatings = sortedRoster.map((r) => r.avgR);
     const teamAvg = teamRatings.length > 0
       ? Math.round((teamRatings.reduce((a, b) => a + b, 0) / teamRatings.length) * 10) / 10
       : 0;
 
+    const miniDotsPreview = sortedRoster.slice(0, 12).map((r) => {
+      const col = PES_POS_COLORS[r.pos] || PES_POS_COLORS.MID;
+      return `<span class="w-2.5 h-2.5 rounded-full border border-black/80 shadow-sm inline-block" style="background-color:${col.dot};"></span>`;
+    }).join('');
+
     return `
-      <div class="bg-kpr-card rounded-2xl border border-kpr-border overflow-hidden flex flex-col">
-        <div class="p-4 border-b border-kpr-border flex items-center justify-between gap-3" style="background: linear-gradient(90deg, ${team.color}22 0%, transparent 100%);">
-          <div class="flex items-center gap-3">
+      <div class="pes-board-frame rounded-2xl overflow-hidden flex flex-col shadow-2xl">
+        <!-- Header Tim (Logo + Nama + Tombol PNG / Edit) -->
+        <div class="pes-board-header px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
             ${allowEdit ? `
             <div onclick="triggerQuickTeamLogo('${team.id}')" title="Klik untuk ganti foto logo tim" class="relative group cursor-pointer shrink-0">
-              ${renderTeamCrestHTML(team, 'w-11 h-11 rounded-xl shadow', 'text-sm')}
-              <div class="absolute inset-0 rounded-xl bg-black/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                <i class="fa-solid fa-camera text-white text-xs"></i>
+              ${renderTeamCrestHTML(team, 'w-9 h-9 rounded-lg shadow border border-white/25', 'text-xs')}
+              <div class="absolute inset-0 rounded-lg bg-black/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                <i class="fa-solid fa-camera text-white text-[10px]"></i>
               </div>
-            </div>` : renderTeamCrestHTML(team, 'w-11 h-11 rounded-xl shadow', 'text-sm')}
-            <div>
-              <div class="flex items-center gap-2">
-                <h3 class="text-base font-extrabold text-white">${escapeHtml(team.name)}</h3>
-                ${teamAvg > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-black text-white" style="background-color:${getRatingBadgeHex(teamAvg)};">Avg ${formatRatingComma(teamAvg)}</span>` : ''}
-              </div>
-              <p class="text-[11px] text-zinc-400">${team.playerIds.length} Pemain Terdaftar</p>
+            </div>` : renderTeamCrestHTML(team, 'w-9 h-9 rounded-lg shadow border border-white/25 shrink-0', 'text-xs')}
+            <div class="min-w-0">
+              <h3 class="text-base sm:text-lg font-black text-white tracking-tight truncate drop-shadow">${escapeHtml(team.name)}</h3>
             </div>
           </div>
-          ${allowEdit ? `
-          <div class="flex items-center gap-1.5">
-            <button onclick="openTeamModal('${team.id}')" class="p-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 text-zinc-300 text-xs" title="Edit Nama, Warna & Logo Tim">
-              <i class="fa-solid fa-pen"></i>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="downloadSingleTeamSquadPNG('${team.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/45 text-emerald-200 text-[11px] font-extrabold flex items-center gap-1 transition" title="Unduh gambar formasi tim ini (PNG)">
+              <i class="fa-solid fa-download text-[10px]"></i>
+              <span>PNG</span>
             </button>
-            ${week.teams.length > 2 ? `
-              <button onclick="deleteTeam('${team.id}')" class="p-2 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 text-xs" title="Hapus Tim">
-                <i class="fa-solid fa-trash"></i>
+            ${allowEdit ? `
+              <button type="button" onclick="openTeamModal('${team.id}')" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-200 text-xs transition" title="Edit Nama, Warna & Logo Tim">
+                <i class="fa-solid fa-pen"></i>
               </button>
+              ${week.teams.length > 2 ? `
+                <button type="button" onclick="deleteTeam('${team.id}')" class="p-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-800/80 text-rose-300 text-xs transition" title="Hapus Tim">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              ` : ''}
             ` : ''}
-          </div>` : ''}
+          </div>
         </div>
 
-        <div class="p-4 space-y-2 flex-1">
-          ${team.playerIds.length === 0 ? `
-            <div class="text-center py-6 text-xs text-zinc-500">Belum ada pemain di tim ini.</div>
-          ` : team.playerIds.map((pid) => {
-            const p = getPlayerById(pid);
-            const currentPos = posMap[pid] || p.preferredPos || 'MID';
-            const cs = careerMap[String(pid)];
-            const avgR = cs && cs.matches > 0 ? cs.avgRating : 6.0;
+        <!-- Bar Formasi Klasik (L2 | 4-3-3 | R2) -->
+        <div class="pes-maroon-bar px-3 py-1.5 flex items-center justify-between text-xs font-black tracking-wider">
+          <span class="pes-shoulder-pill">◄ L2</span>
+          <span class="text-white text-sm tracking-widest drop-shadow">${escapeHtml(formationStr)}</span>
+          <span class="pes-shoulder-pill">R2 ►</span>
+        </div>
+
+        <!-- Mini Lapangan Horizontal (Arah Serang Kiri ke Kanan) -->
+        <div class="bg-[#1b3319] p-2 border-y border-black/80">
+          <div class="rounded overflow-hidden border border-[#8fb388]/40 shadow-inner">
+            ${renderPESPitchSVG(sortedRoster)}
+          </div>
+        </div>
+
+        <!-- Bar Status Skuad & Rating (Klasik Remp / Strat) -->
+        <div class="bg-[#121318] px-3 py-1.5 flex items-center justify-between gap-2 border-b border-black">
+          <div class="flex items-center gap-1 flex-wrap max-w-[45%]">
+            ${miniDotsPreview || '<span class="text-[10px] text-zinc-500 italic">Kosong</span>'}
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-black tracking-wide">
+            <span class="text-zinc-200">Skuad.<span class="text-amber-300 ml-0.5">${sortedRoster.length}</span></span>
+            <span class="text-zinc-200">Avg.<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] text-white" style="background-color:${teamAvg > 0 ? getRatingBadgeHex(teamAvg) : '#3f3f46'};">${teamAvg > 0 ? formatRatingComma(teamAvg) : '-'}</span></span>
+          </div>
+        </div>
+
+        <!-- Bar L1 / LINEUP / R1 -->
+        <div class="pes-maroon-bar px-3 py-1 flex items-center justify-between text-[11px] font-black tracking-wider">
+          <span class="pes-shoulder-pill">◄ L1</span>
+          <span class="text-zinc-200 uppercase tracking-widest text-[10px]">LINEUP SKUAD</span>
+          <span class="pes-shoulder-pill">R1 ►</span>
+        </div>
+
+        <!-- Tabel Daftar Pemain Klasik PES/WE -->
+        <div class="pes-roster-table flex-1">
+          ${sortedRoster.length === 0 ? `
+            <div class="text-center py-8 px-4 text-xs font-bold text-zinc-700">
+              Belum ada pemain di tim ini. Tandai pemain Hadir di atas lalu masukkan ke tim.
+            </div>
+          ` : sortedRoster.map((item) => {
+            const { pid, player: p, pos: currentPos, number: shirtNum } = item;
+            const posCol = PES_POS_COLORS[currentPos] || PES_POS_COLORS.MID;
             return `
-              <div class="rounded-xl bg-kpr-elevated/80 border border-kpr-border px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="openPlayerProfileModal('${p.id}')">
-                  <img src="${p.photo || buildAvatarDataUri(p.name, team.color)}" alt="${escapeHtml(p.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
-                  <div class="min-w-0">
-                    <div class="text-xs font-bold text-white truncate hover:text-pink-400">${escapeHtml(p.name)}</div>
-                    <div class="text-[10px] text-zinc-400">${p.number ? '#' + escapeHtml(p.number) + ' • ' : ''}Rating ${formatRatingComma(avgR)}</div>
+              <div class="pes-roster-row flex items-center justify-between gap-1.5 px-2 py-1.5">
+                <div class="flex items-center min-w-0 flex-1 cursor-pointer group" onclick="openPlayerProfileModal('${p.id}')" title="Klik untuk lihat Kartu Profil ${escapeHtml(p.name)}">
+                  <div class="pes-pos-badge shrink-0" style="border-bottom-color:${posCol.bar};">
+                    ${escapeHtml(currentPos)}
+                  </div>
+                  <div class="pes-num-col shrink-0">${escapeHtml(shirtNum)}</div>
+                  <div class="pes-name-col truncate group-hover:text-pink-800 transition">
+                    ${escapeHtml(p.name)}
                   </div>
                 </div>
 
-                <div class="flex items-center gap-1.5 shrink-0">
-                  ${allowEdit ? `
-                  <select onchange="updatePlayerTeamPos('${team.id}', '${pid}', this.value)" title="Atur Posisi Pemain di Tim" class="bg-zinc-900 border border-emerald-500/40 text-emerald-300 text-[11px] font-extrabold rounded-lg px-2 py-1 focus:outline-none">
+                ${allowEdit ? `
+                <div class="flex items-center gap-1 shrink-0 pl-1">
+                  <select onchange="updatePlayerTeamPos('${team.id}', '${pid}', this.value)" title="Atur Posisi Pemain di Tim" class="bg-zinc-900/95 border border-zinc-700 text-amber-300 text-[10px] font-extrabold rounded px-1.5 py-0.5 focus:outline-none">
                     <option value="GK" ${currentPos === 'GK' ? 'selected' : ''}>GK</option>
                     <option value="DEF" ${currentPos === 'DEF' ? 'selected' : ''}>DEF</option>
                     <option value="MID" ${currentPos === 'MID' ? 'selected' : ''}>MID</option>
@@ -230,17 +405,16 @@ export function renderTransferTab() {
                   </select>
 
                   ${otherTeams.length > 0 ? `
-                    <select onchange="if(this.value) transferPlayerInWeek('${pid}', '${team.id}', this.value)" class="bg-zinc-900 border border-zinc-700 text-zinc-200 text-[11px] font-semibold rounded-lg px-2 py-1 focus:outline-none">
-                      <option value="">Transfer ke...</option>
+                    <select onchange="if(this.value) transferPlayerInWeek('${pid}', '${team.id}', this.value)" title="Transfer ke tim lain" class="bg-zinc-900/95 border border-zinc-700 text-zinc-200 text-[10px] font-semibold rounded px-1.5 py-0.5 focus:outline-none max-w-[92px]">
+                      <option value="">⇄ Tim</option>
                       ${otherTeams.map((ot) => `<option value="${ot.id}">→ ${escapeHtml(ot.name)}</option>`).join('')}
                     </select>
                   ` : ''}
 
-                  <button onclick="removePlayerFromTeam('${team.id}', '${pid}')" class="p-1.5 rounded-lg text-zinc-500 hover:text-rose-400 text-xs" title="Keluarkan dari Tim">
+                  <button type="button" onclick="removePlayerFromTeam('${team.id}', '${pid}')" class="w-6 h-6 rounded bg-zinc-900/85 hover:bg-rose-700 text-zinc-300 hover:text-white text-[10px] flex items-center justify-center transition" title="Keluarkan dari Tim">
                     <i class="fa-solid fa-user-minus"></i>
-                  </button>` : `
-                  <span class="px-2 py-1 rounded-lg bg-zinc-900 border border-emerald-500/30 text-emerald-300 text-[11px] font-extrabold">${currentPos}</span>`}
-                </div>
+                  </button>
+                </div>` : ''}
               </div>
             `;
           }).join('')}

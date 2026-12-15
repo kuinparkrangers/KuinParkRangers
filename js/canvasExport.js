@@ -2746,3 +2746,606 @@ export async function shareFinanceImageToWA() {
     }
   }
 }
+
+// =========================================================
+// EXPORT PNG: FORMASI SKUAD TIM (GAYA WINNING ELEVEN / PES)
+// Mendukung unduh Per Tim maupun Semua Tim (2 kolom per baris)
+// =========================================================
+const PES_POS_ORDER_CANVAS = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+const PES_COLORS_CANVAS = {
+  GK: { bar: '#facc15', dot: '#facc15', rim: '#854d0e' },
+  DEF: { bar: '#06b6d4', dot: '#38bdf8', rim: '#075985' },
+  MID: { bar: '#22c55e', dot: '#22c55e', rim: '#14532d' },
+  FWD: { bar: '#ef4444', dot: '#ef4444', rim: '#7f1d1d' }
+};
+
+function buildTeamPESRosterData(team, careerMap) {
+  const posMap = team.playerPositions || {};
+  const roster = (team.playerIds || []).map((pid, rawIdx) => {
+    const p = getPlayerById(pid);
+    const pos = posMap[pid] || p.preferredPos || 'MID';
+    const cs = careerMap[String(pid)];
+    const avgR = cs && cs.matches > 0 ? cs.avgRating : 6.0;
+    return {
+      pid: String(pid),
+      name: p.name || 'Pemain',
+      pos: PES_POS_ORDER_CANVAS[pos] !== undefined ? pos : 'MID',
+      number: p.number ? String(p.number) : String(rawIdx + 1),
+      avgR
+    };
+  }).sort((a, b) =>
+    (PES_POS_ORDER_CANVAS[a.pos] ?? 9) - (PES_POS_ORDER_CANVAS[b.pos] ?? 9) ||
+    (parseInt(a.number, 10) || 99) - (parseInt(b.number, 10) || 99) ||
+    a.name.localeCompare(b.name)
+  );
+
+  const def = roster.filter((r) => r.pos === 'DEF').length;
+  const mid = roster.filter((r) => r.pos === 'MID').length;
+  const fwd = roster.filter((r) => r.pos === 'FWD').length;
+  const formation = (def + mid + fwd > 0) ? `${def}-${mid}-${fwd}` : '0-0-0';
+  const avgRating = roster.length > 0
+    ? Math.round((roster.reduce((sum, r) => sum + r.avgR, 0) / roster.length) * 10) / 10
+    : 0;
+
+  return { team, roster, formation, avgRating };
+}
+
+function getPESCardHeight(playerCount, rowH = 52) {
+  const headerH = 66;
+  const formBarH = 38;
+  const pitchWrapH = 264;
+  const statusBarH = 40;
+  const subBarH = 34;
+  const rows = Math.max(1, playerCount);
+  return headerH + formBarH + pitchWrapH + statusBarH + subBarH + rows * rowH + 8;
+}
+
+async function drawSinglePESCardOnCanvas(ctx, roundRect, loadImgSafe, teamData, box) {
+  const { x, y, w, h, rowH = 52 } = box;
+  const { team, roster, formation, avgRating } = teamData;
+
+  ctx.save();
+
+  // Frame luar bevel klasik PES/WE
+  roundRect(x, y, w, h, 14);
+  ctx.fillStyle = '#14151a';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#6b4245';
+  ctx.stroke();
+
+  ctx.save();
+  roundRect(x + 2, y + 2, w - 4, h - 4, 12);
+  ctx.clip();
+
+  let cy = y + 2;
+  const ix = x + 2;
+  const iw = w - 4;
+
+  // 1. Header Tim (Dark Metallic + Crest + Nama Tim)
+  const headerH = 66;
+  const hGrad = ctx.createLinearGradient(0, cy, 0, cy + headerH);
+  hGrad.addColorStop(0, '#2a2d36');
+  hGrad.addColorStop(0.55, '#15171d');
+  hGrad.addColorStop(1, '#0b0c10');
+  ctx.fillStyle = hGrad;
+  ctx.fillRect(ix, cy, iw, headerH);
+
+  const logoSize = 44;
+  const teamImg = team.logo ? await loadImgSafe(team.logo, null) : null;
+  ctx.font = '900 29px Inter, Arial, sans-serif';
+  const nameW = Math.min(iw - 96, ctx.measureText(team.name || 'TIM').width);
+  const titleBlockW = logoSize + 14 + nameW;
+  const titleStartX = ix + (iw - titleBlockW) / 2;
+  const logoY = cy + (headerH - logoSize) / 2;
+
+  if (teamImg && teamImg.width > 0) {
+    ctx.save();
+    roundRect(titleStartX, logoY, logoSize, logoSize, 9);
+    ctx.clip();
+    ctx.drawImage(teamImg, titleStartX, logoY, logoSize, logoSize);
+    ctx.restore();
+    roundRect(titleStartX, logoY, logoSize, logoSize, 9);
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  } else {
+    roundRect(titleStartX, logoY, logoSize, logoSize, 9);
+    ctx.fillStyle = team.color || '#ec4899';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 17px Inter, Arial, sans-serif';
+    ctx.fillText(getTeamInitials(team.name || 'TM'), titleStartX + logoSize / 2, logoY + logoSize / 2 + 6);
+  }
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 29px Inter, Arial, sans-serif';
+  ctx.shadowColor = 'rgba(0,0,0,0.85)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 2;
+  ctx.fillText(team.name || 'TIM', titleStartX + logoSize + 14, cy + headerH / 2 + 10, iw - 96);
+  ctx.shadowColor = 'transparent';
+
+  cy += headerH;
+
+  // Helper bar maroon klasik PES
+  const drawMaroonBar = (by, bh, leftTxt, centerTxt, rightTxt, centerFont) => {
+    const mGrad = ctx.createLinearGradient(0, by, 0, by + bh);
+    mGrad.addColorStop(0, '#6d2d32');
+    mGrad.addColorStop(0.55, '#4b1d22');
+    mGrad.addColorStop(1, '#341115');
+    ctx.fillStyle = mGrad;
+    ctx.fillRect(ix, by, iw, bh);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.fillRect(ix, by, iw, 1.5);
+    ctx.fillStyle = '#120708';
+    ctx.fillRect(ix, by + bh - 2, iw, 2);
+
+    const pillW = 68;
+    const pillH = bh - 12;
+    const py = by + 6;
+    [
+      { px: ix + 14, txt: leftTxt },
+      { px: ix + iw - 14 - pillW, txt: rightTxt }
+    ].forEach((p) => {
+      roundRect(p.px, py, pillW, pillH, 5);
+      const pGrad = ctx.createLinearGradient(0, py, 0, py + pillH);
+      pGrad.addColorStop(0, '#363942');
+      pGrad.addColorStop(1, '#14161b');
+      ctx.fillStyle = pGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f4f4f5';
+      ctx.font = '900 14px Inter, Arial, sans-serif';
+      ctx.fillText(p.txt, p.px + pillW / 2, py + pillH / 2 + 5);
+    });
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = centerFont;
+    ctx.fillText(centerTxt, ix + iw / 2, by + bh / 2 + 7);
+  };
+
+  // 2. Bar Formasi (L2 | 2-2-2 | R2)
+  const formBarH = 38;
+  drawMaroonBar(cy, formBarH, '◄ L2', formation, 'R2 ►', '900 22px Inter, Arial, sans-serif');
+  cy += formBarH;
+
+  // 3. Lapangan Horizontal Klasik PES/WE
+  const pitchWrapH = 264;
+  ctx.fillStyle = '#193018';
+  ctx.fillRect(ix, cy, iw, pitchWrapH);
+
+  const pPad = 14;
+  const px = ix + pPad;
+  const py = cy + pPad;
+  const pw = iw - pPad * 2;
+  const ph = pitchWrapH - pPad * 2;
+
+  const stripeCount = 10;
+  const stripeW = pw / stripeCount;
+  for (let s = 0; s < stripeCount; s++) {
+    ctx.fillStyle = s % 2 === 0 ? '#325f2d' : '#2c5527';
+    ctx.fillRect(px + s * stripeW, py, stripeW + 0.5, ph);
+  }
+
+  // Right-pointing attack direction arrow
+  ctx.save();
+  const arrGrad = ctx.createLinearGradient(px + pw * 0.24, 0, px + pw * 0.82, 0);
+  arrGrad.addColorStop(0, 'rgba(163,230,53,0.04)');
+  arrGrad.addColorStop(1, 'rgba(163,230,53,0.20)');
+  ctx.fillStyle = arrGrad;
+  ctx.beginPath();
+  ctx.moveTo(px + pw * 0.24, py + ph * 0.30);
+  ctx.lineTo(px + pw * 0.55, py + ph * 0.30);
+  ctx.lineTo(px + pw * 0.55, py + ph * 0.12);
+  ctx.lineTo(px + pw * 0.82, py + ph * 0.50);
+  ctx.lineTo(px + pw * 0.55, py + ph * 0.88);
+  ctx.lineTo(px + pw * 0.55, py + ph * 0.70);
+  ctx.lineTo(px + pw * 0.24, py + ph * 0.70);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // White pitch markings
+  ctx.save();
+  ctx.strokeStyle = 'rgba(226,245,220,0.78)';
+  ctx.lineWidth = 2.2;
+  const mPadX = 14;
+  const mPadY = 12;
+  const fx = px + mPadX;
+  const fy = py + mPadY;
+  const fw = pw - mPadX * 2;
+  const fh = ph - mPadY * 2;
+  ctx.strokeRect(fx, fy, fw, fh);
+  ctx.beginPath();
+  ctx.moveTo(fx + fw / 2, fy);
+  ctx.lineTo(fx + fw / 2, fy + fh);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(fx + fw / 2, fy + fh / 2, fh * 0.19, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(226,245,220,0.9)';
+  ctx.beginPath();
+  ctx.arc(fx + fw / 2, fy + fh / 2, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeRect(fx, fy + fh * 0.20, fw * 0.15, fh * 0.60);
+  ctx.strokeRect(fx, fy + fh * 0.35, fw * 0.055, fh * 0.30);
+  ctx.beginPath();
+  ctx.arc(fx + fw * 0.115, fy + fh / 2, fh * 0.16, -0.68, 0.68);
+  ctx.stroke();
+  ctx.strokeRect(fx + fw - fw * 0.15, fy + fh * 0.20, fw * 0.15, fh * 0.60);
+  ctx.strokeRect(fx + fw - fw * 0.055, fy + fh * 0.35, fw * 0.055, fh * 0.30);
+  ctx.beginPath();
+  ctx.arc(fx + fw - fw * 0.115, fy + fh / 2, fh * 0.16, Math.PI - 0.68, Math.PI + 0.68);
+  ctx.stroke();
+  ctx.restore();
+
+  // Tactical Player Dots (Left -> Right)
+  const groups = {
+    GK: roster.filter((r) => r.pos === 'GK'),
+    DEF: roster.filter((r) => r.pos === 'DEF'),
+    MID: roster.filter((r) => r.pos === 'MID'),
+    FWD: roster.filter((r) => r.pos === 'FWD')
+  };
+  const drawPitchLine = (list, baseRatioX, posKey) => {
+    const n = list.length;
+    if (n === 0) return;
+    const col = PES_COLORS_CANVAS[posKey] || PES_COLORS_CANVAS.MID;
+    list.forEach((item, idx) => {
+      const yRatio = n === 1 ? 0.50 : 0.18 + (idx * 0.64) / (n - 1);
+      let xRatio = baseRatioX;
+      if (posKey === 'DEF' && n >= 4) xRatio = (idx === 0 || idx === n - 1) ? baseRatioX + 0.05 : baseRatioX - 0.02;
+      else if (posKey === 'MID' && n === 3) xRatio = idx === 1 ? baseRatioX - 0.05 : baseRatioX + 0.05;
+      else if (posKey === 'MID' && n >= 4) xRatio = (idx === 0 || idx === n - 1) ? baseRatioX + 0.05 : baseRatioX - 0.03;
+      else if (posKey === 'FWD' && n === 3) xRatio = idx === 1 ? baseRatioX + 0.06 : baseRatioX - 0.04;
+
+      const dx = fx + fw * xRatio;
+      const dy = fy + fh * yRatio;
+      const dr = 11.5;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.beginPath();
+      ctx.arc(dx + 2, dy + 2.5, dr, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = col.dot;
+      ctx.beginPath();
+      ctx.arc(dx, dy, dr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = col.rim;
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.68)';
+      ctx.beginPath();
+      ctx.arc(dx - 3.5, dy - 3.5, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  };
+  drawPitchLine(groups.GK, 0.06, 'GK');
+  drawPitchLine(groups.DEF, 0.27, 'DEF');
+  drawPitchLine(groups.MID, 0.52, 'MID');
+  drawPitchLine(groups.FWD, 0.77, 'FWD');
+
+  ctx.strokeStyle = 'rgba(180,210,175,0.5)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(px, py, pw, ph);
+
+  cy += pitchWrapH;
+
+  // 4. Dark Status Strip (Mini dots + Skuad.N + Avg.X,X)
+  const statusBarH = 40;
+  ctx.fillStyle = '#111217';
+  ctx.fillRect(ix, cy, iw, statusBarH);
+  roster.slice(0, 12).forEach((r, idx) => {
+    const col = PES_COLORS_CANVAS[r.pos] || PES_COLORS_CANVAS.MID;
+    const colX = ix + 18 + (idx % 6) * 18;
+    const rowY = cy + (idx < 6 ? 13 : 27);
+    ctx.fillStyle = col.dot;
+    ctx.beginPath();
+    ctx.arc(colX, rowY, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  });
+
+  ctx.textAlign = 'right';
+  ctx.font = '900 17px Inter, Arial, sans-serif';
+  ctx.fillStyle = '#e4e4e7';
+  const avgLabel = avgRating > 0 ? formatRatingComma(avgRating) : '-';
+  ctx.fillText(`Skuad. ${roster.length}   Avg. ${avgLabel}`, ix + iw - 16, cy + 26);
+
+  cy += statusBarH;
+
+  // 5. Bar L1 | LINEUP SKUAD | R1
+  const subBarH = 34;
+  drawMaroonBar(cy, subBarH, '◄ L1', 'LINEUP SKUAD', 'R1 ►', '900 15px Inter, Arial, sans-serif');
+  cy += subBarH;
+
+  // 6. Silver-Grey Roster Table (Klasik Winning Eleven / PES)
+  const tableH = Math.max(rowH, h - (cy - y) - 2);
+  const tblGrad = ctx.createLinearGradient(0, cy, 0, cy + tableH);
+  tblGrad.addColorStop(0, '#a8aeb5');
+  tblGrad.addColorStop(1, '#969ca4');
+  ctx.fillStyle = tblGrad;
+  ctx.fillRect(ix, cy, iw, tableH);
+
+  if (roster.length === 0) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#3f3f46';
+    ctx.font = '700 17px Inter, Arial, sans-serif';
+    ctx.fillText('Belum ada pemain di tim ini', ix + iw / 2, cy + rowH / 2 + 6);
+  } else {
+    roster.forEach((item, idx) => {
+      const ry = cy + idx * rowH;
+      const col = PES_COLORS_CANVAS[item.pos] || PES_COLORS_CANVAS.MID;
+
+      if (idx % 2 === 1) {
+        ctx.fillStyle = 'rgba(0,0,0,0.035)';
+        ctx.fillRect(ix, ry, iw, rowH);
+      }
+
+      if (idx > 0) {
+        ctx.fillStyle = '#5e636b';
+        ctx.fillRect(ix, ry, iw, 1.8);
+      }
+
+      // Column 1: Position Badge with thick colored bottom bar
+      const badgeW = 76;
+      const badgeH = rowH - 12;
+      const bx = ix + 14;
+      const by = ry + 6;
+      roundRect(bx, by, badgeW, badgeH, 5);
+      const bGrad = ctx.createLinearGradient(0, by, 0, by + badgeH);
+      bGrad.addColorStop(0, '#272a33');
+      bGrad.addColorStop(1, '#0d0e12');
+      ctx.fillStyle = bGrad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.fillStyle = col.bar;
+      ctx.fillRect(bx + 2, by + badgeH - 6.5, badgeW - 4, 5.5);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 19px Inter, Arial, sans-serif';
+      ctx.fillText(item.pos, bx + badgeW / 2, by + badgeH / 2 + 4);
+
+      // Column 2: Shirt Number
+      const numColRight = bx + badgeW + 56;
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#111216';
+      ctx.font = '900 22px Inter, Arial, sans-serif';
+      ctx.fillText(item.number, numColRight - 10, ry + rowH / 2 + 8);
+
+      // Vertical separator
+      ctx.fillStyle = 'rgba(30,33,40,0.42)';
+      ctx.fillRect(numColRight, ry + 3, 2, rowH - 6);
+
+      // Column 3: Player Name
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#090a0d';
+      ctx.font = '800 24px Inter, Arial, sans-serif';
+      ctx.fillText(item.name, numColRight + 16, ry + rowH / 2 + 8, iw - (numColRight - ix) - 28);
+    });
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
+
+async function renderTeamsSquadPESCanvas(targetTeamId = '') {
+  const week = getActiveWeek();
+  if (!week || !Array.isArray(week.teams) || week.teams.length === 0) {
+    showToast('Belum ada tim di pekan ini untuk diunduh.', 'error');
+    return null;
+  }
+
+  const targetTeams = targetTeamId
+    ? week.teams.filter((t) => String(t.id) === String(targetTeamId))
+    : week.teams;
+
+  if (targetTeams.length === 0) {
+    showToast('Tim tidak ditemukan.', 'error');
+    return null;
+  }
+
+  const careerMap = {};
+  computePlayersStats(store.appState.weeks || []).forEach((s) => {
+    careerMap[String(s.player.id)] = s;
+  });
+
+  const prepared = targetTeams.map((t) => buildTeamPESRosterData(t, careerMap));
+  const sponsors = getActiveSponsors();
+  const clubLogo = (store.appState && store.appState.clubLogo) || './assets/kpr-logo.png?v=2.16';
+  const urlsToPreload = [
+    clubLogo,
+    ...targetTeams.map((t) => t.logo).filter(Boolean),
+    ...getSponsorLogoUrls()
+  ];
+  const preloaded = await preloadImagesForCanvas(urlsToPreload);
+
+  const isSingle = prepared.length === 1;
+  const cols = isSingle ? 1 : 2;
+  const pad = isSingle ? 40 : 48;
+  const gap = 36;
+  const cardW = isSingle ? 680 : 660;
+  const rowH = 52;
+  const W = pad * 2 + cols * cardW + (cols - 1) * gap;
+  const headerH = 128;
+
+  const rowHeights = [];
+  const totalGridRows = Math.ceil(prepared.length / cols);
+  for (let r = 0; r < totalGridRows; r++) {
+    const slice = prepared.slice(r * cols, (r + 1) * cols);
+    const maxPlayers = Math.max(1, ...slice.map((item) => item.roster.length));
+    rowHeights.push(getPESCardHeight(maxPlayers, rowH));
+  }
+  const cardsBlockH = rowHeights.reduce((sum, h) => sum + h, 0) + Math.max(0, totalGridRows - 1) * gap;
+
+  const spMetrics = getSponsorBarMetrics(sponsors, W - pad * 2);
+  const spSpace = spMetrics.height > 0 ? spMetrics.height + 28 : 0;
+  const footerNoteH = 44;
+  const H = pad + headerH + cardsBlockH + spSpace + footerNoteH + pad;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const { roundRect, loadImgSafe } = makeCanvasHelpers(ctx, preloaded);
+
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, '#140c14');
+  bgGrad.addColorStop(0.5, '#0b0b0f');
+  bgGrad.addColorStop(1, '#09090b');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Top Header with Official KPR Crest
+  const crestImg = await loadImgSafe(clubLogo, null);
+  const crestSize = 72;
+  const crestX = pad;
+  const crestY = pad + 12;
+  if (crestImg && crestImg.width > 0) {
+    ctx.save();
+    roundRect(crestX, crestY, crestSize, crestSize, 16);
+    ctx.clip();
+    ctx.drawImage(crestImg, crestX, crestY, crestSize, crestSize);
+    ctx.restore();
+    roundRect(crestX, crestY, crestSize, crestSize, 16);
+    ctx.strokeStyle = 'rgba(236,72,153,0.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  const textStartX = crestX + crestSize + 20;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f472b6';
+  ctx.font = '900 15px Inter, Arial, sans-serif';
+  ctx.fillText(isSingle ? 'OFFICIAL TEAM LINEUP' : 'OFFICIAL SQUAD DIVISION — ALL TEAMS', textStartX, pad + 34);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = isSingle ? '900 30px Inter, Arial, sans-serif' : '900 36px Inter, Arial, sans-serif';
+  ctx.fillText('KUIN PARK RANGERS', textStartX, pad + 72);
+
+  ctx.fillStyle = '#a1a1aa';
+  ctx.font = '600 16px Inter, Arial, sans-serif';
+  ctx.fillText(`${week.name} • ${week.date || ''} • ${week.venue || 'Kuin Mini Soccer Arena'}`, textStartX, pad + 98);
+
+  // Draw PES/WE Team Cards row-by-row
+  let cursorY = pad + headerH;
+  for (let r = 0; r < totalGridRows; r++) {
+    const slice = prepared.slice(r * cols, (r + 1) * cols);
+    const rh = rowHeights[r];
+    const rowTotalW = slice.length * cardW + (slice.length - 1) * gap;
+    const startX = (W - rowTotalW) / 2;
+
+    for (let c = 0; c < slice.length; c++) {
+      await drawSinglePESCardOnCanvas(ctx, roundRect, loadImgSafe, slice[c], {
+        x: startX + c * (cardW + gap),
+        y: cursorY,
+        w: cardW,
+        h: rh,
+        rowH
+      });
+    }
+    cursorY += rh + gap;
+  }
+
+  // Official Sponsors & Official Partners Bar
+  if (hasFooterBrandItems(sponsors)) {
+    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+      x: pad,
+      y: pad + headerH + cardsBlockH + 28,
+      width: W - pad * 2
+    });
+  }
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#71717a';
+  ctx.font = '600 13px Inter, Arial, sans-serif';
+  ctx.fillText('KUIN PARK RANGERS FC • Tactical Squad Board • Match Center V2', W / 2, H - 22);
+
+  const safeTeamSlug = isSingle
+    ? prepared[0].team.name.replace(/[^a-zA-Z0-9]+/g, '_')
+    : 'Semua_Tim';
+
+  return {
+    canvas,
+    filename: `KPR_Skuad_${safeTeamSlug}_${week.id}_${Date.now()}.png`
+  };
+}
+
+export async function downloadSingleTeamSquadPNG(teamId) {
+  try {
+    showToast('Menyiapkan gambar formasi tim (PNG)...', 'info');
+    const res = await renderTeamsSquadPESCanvas(teamId);
+    if (!res || !res.canvas) return;
+    triggerDownloadCanvas(res.canvas, res.filename);
+    showToast('Gambar formasi tim (PNG) berhasil diunduh!');
+  } catch (err) {
+    showToast('Gagal membuat gambar PNG tim.', 'error');
+  }
+}
+
+export async function downloadAllTeamsSquadPNG() {
+  const btn = document.getElementById('btn-download-all-teams-png');
+  const orig = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Membuat PNG...</span>`;
+  }
+  try {
+    const res = await renderTeamsSquadPESCanvas('');
+    if (!res || !res.canvas) return;
+    triggerDownloadCanvas(res.canvas, res.filename);
+    showToast('Gambar semua tim (PNG) berhasil diunduh!');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+}
+
+export async function previewTeamsSquadPNG(teamId = '') {
+  const btn = document.getElementById('btn-preview-all-teams-png');
+  const orig = btn ? btn.innerHTML : '';
+  if (btn && !teamId) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Memuat...</span>`;
+  }
+  try {
+    const res = await renderTeamsSquadPESCanvas(teamId);
+    if (!res || !res.canvas) return;
+    const imgEl = document.getElementById('png-preview-modal-img');
+    const metaEl = document.getElementById('png-preview-modal-meta');
+    if (imgEl) imgEl.src = res.canvas.toDataURL('image/png', 1.0);
+    if (metaEl) {
+      const w = res.canvas.width;
+      const h = res.canvas.height;
+      const orient = h >= w ? 'POTRAIT' : 'LANDSCAPE';
+      metaEl.textContent = `${orient} • ${w} × ${h} px`;
+    }
+    openModal('modal-png-preview');
+  } finally {
+    if (btn && !teamId) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+}

@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.31" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.32" />
 
   <script>
     tailwind.config = {
@@ -524,6 +524,14 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-download-all-teams-png" onclick="downloadAllTeamsSquadPNG()" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition disabled:opacity-60">
+            <i class="fa-solid fa-image"></i>
+            <span>Unduh Semua Tim (PNG)</span>
+          </button>
+          <button id="btn-preview-all-teams-png" onclick="previewTeamsSquadPNG('')" class="px-3 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60" title="Pratinjau poster semua tim sebelum diunduh">
+            <i class="fa-solid fa-eye"></i>
+            <span>Preview</span>
+          </button>
           <button onclick="shareRsvpWhatsApp()" class="px-3.5 py-2.5 rounded-xl bg-green-600/20 hover:bg-green-600/30 border border-green-500/40 text-green-300 text-xs font-extrabold flex items-center gap-1.5 transition">
             <i class="fa-brands fa-whatsapp"></i>
             <span>Salin Skuad WA</span>
@@ -1672,6 +1680,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.31"></script>
+  <script type="module" src="./js/main.js?v=2.32"></script>
 </body>
 </html>
