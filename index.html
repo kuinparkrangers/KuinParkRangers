@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.32" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.33" />
 
   <script>
     tailwind.config = {
@@ -475,8 +475,10 @@
             </select>
 
             <select id="info-ratio-select" onchange="setInfografisRatio(this.value)" class="bg-zinc-900/80 border border-white/[0.09] text-zinc-200 text-xs font-semibold rounded-xl px-3.5 py-2 cursor-pointer">
-              <option value="standard">Rasio: Standar / Feed (1:1)</option>
-              <option value="story">Rasio: IG Story / WA Status (9:16)</option>
+              <option value="standard">Ukuran: Standar / Auto</option>
+              <option value="ig_post">IG Post Portrait (4:5 • 1080×1350)</option>
+              <option value="square">IG Feed Square (1:1 • 1080×1080)</option>
+              <option value="story">IG Story / WA Status (9:16 • 1080×1920)</option>
             </select>
           </div>
         </div>
@@ -524,6 +526,12 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <select id="squad-png-ratio-select" onchange="setSquadPngRatio(this.value)" class="bg-zinc-900/90 border border-white/15 text-zinc-100 text-xs font-bold rounded-xl px-3 py-2 cursor-pointer" title="Pilih ukuran PNG untuk Post Instagram / Standar">
+            <option value="auto">Ukuran PNG: Standar / Auto</option>
+            <option value="ig_post">IG Post Portrait (4:5 • 1080×1350)</option>
+            <option value="ig_square">IG Feed Square (1:1 • 1080×1080)</option>
+            <option value="ig_story">IG Story / WA Status (9:16 • 1080×1920)</option>
+          </select>
           <button id="btn-download-all-teams-png" onclick="downloadAllTeamsSquadPNG()" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition disabled:opacity-60">
             <i class="fa-solid fa-image"></i>
             <span>Unduh Semua Tim (PNG)</span>
@@ -1680,6 +1688,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.32"></script>
+  <script type="module" src="./js/main.js?v=2.33"></script>
 </body>
 </html>

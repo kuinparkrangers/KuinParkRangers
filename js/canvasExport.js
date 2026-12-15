@@ -283,12 +283,77 @@ function canvasToPngBlob(canvas) {
   });
 }
 
+const INSTAGRAM_RATIO_PRESETS = {
+  ig_post: { w: 1080, h: 1350, label: 'IG Post 4:5', slug: 'IG_Post_4x5' },
+  ig_square: { w: 1080, h: 1080, label: 'IG Square 1:1', slug: 'IG_Square_1x1' },
+  square: { w: 1080, h: 1080, label: 'IG Square 1:1', slug: 'IG_Square_1x1' },
+  ig_story: { w: 1080, h: 1920, label: 'IG Story 9:16', slug: 'IG_Story_9x16' },
+  story: { w: 1080, h: 1920, label: 'IG Story 9:16', slug: 'IG_Story_9x16' }
+};
+
+function fitCanvasToPresetRatio(rawCanvas, ratioKey) {
+  const preset = INSTAGRAM_RATIO_PRESETS[ratioKey];
+  if (!preset || !rawCanvas) return rawCanvas;
+  if (rawCanvas.width === preset.w && rawCanvas.height === preset.h) return rawCanvas;
+
+  const out = document.createElement('canvas');
+  out.width = preset.w;
+  out.height = preset.h;
+  const ctx = out.getContext('2d');
+
+  // Latar belakang stadion gelap gradasi KPR agar menyatu mulus tanpa tepi hitam kasar
+  const bg = ctx.createLinearGradient(0, 0, 0, preset.h);
+  bg.addColorStop(0, '#140c14');
+  bg.addColorStop(0.5, '#0b0b0f');
+  bg.addColorStop(1, '#09090b');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, preset.w, preset.h);
+
+  const glowTop = ctx.createRadialGradient(preset.w * 0.85, preset.h * 0.08, 20, preset.w * 0.85, preset.h * 0.08, preset.w * 0.65);
+  glowTop.addColorStop(0, 'rgba(236,72,153,0.14)');
+  glowTop.addColorStop(1, 'rgba(236,72,153,0)');
+  ctx.fillStyle = glowTop;
+  ctx.fillRect(0, 0, preset.w, preset.h);
+
+  const pad = 20;
+  const availW = preset.w - pad * 2;
+  const availH = preset.h - pad * 2;
+  const scale = Math.min(availW / rawCanvas.width, availH / rawCanvas.height);
+  const drawW = Math.round(rawCanvas.width * scale);
+  const drawH = Math.round(rawCanvas.height * scale);
+  const dx = Math.round((preset.w - drawW) / 2);
+  const dy = Math.round((preset.h - drawH) / 2);
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(rawCanvas, dx, dy, drawW, drawH);
+  return out;
+}
+
+export function setSquadPngRatio(ratio) {
+  store.squadPngRatio = ratio || 'auto';
+  const sel = document.getElementById('squad-png-ratio-select');
+  if (sel && sel.value !== store.squadPngRatio) sel.value = store.squadPngRatio;
+}
+
 async function renderCurrentStatisticPoster() {
   const tpl = store.infografisTemplate;
-  if (tpl === 'motm') return renderMotmPosterCanvas();
-  if (tpl === 'matchday') return renderMatchdayPosterCanvas();
-  if (tpl === 'standings') return renderStandingsPosterCanvas();
-  return renderPitchOrTotwCanvas();
+  let result;
+  if (tpl === 'motm') result = await renderMotmPosterCanvas();
+  else if (tpl === 'matchday') result = await renderMatchdayPosterCanvas();
+  else if (tpl === 'standings') result = await renderStandingsPosterCanvas();
+  else result = await renderPitchOrTotwCanvas();
+
+  if (result && result.canvas) {
+    const preset = INSTAGRAM_RATIO_PRESETS[store.infografisRatio];
+    if (preset) {
+      result.canvas = fitCanvasToPresetRatio(result.canvas, store.infografisRatio);
+      if (result.filename) {
+        result.filename = result.filename.replace(/\.png$/i, `_${preset.slug}.png`);
+      }
+    }
+  }
+  return result;
 }
 
 export async function downloadInfografisPNG() {
@@ -3284,9 +3349,15 @@ async function renderTeamsSquadPESCanvas(targetTeamId = '') {
     ? prepared[0].team.name.replace(/[^a-zA-Z0-9]+/g, '_')
     : 'Semua_Tim';
 
+  const ratioSel = document.getElementById('squad-png-ratio-select');
+  const activeRatio = (ratioSel && ratioSel.value) || store.squadPngRatio || 'auto';
+  const preset = INSTAGRAM_RATIO_PRESETS[activeRatio];
+  const finalCanvas = preset ? fitCanvasToPresetRatio(canvas, activeRatio) : canvas;
+  const ratioSuffix = preset ? `_${preset.slug}` : '';
+
   return {
-    canvas,
-    filename: `KPR_Skuad_${safeTeamSlug}_${week.id}_${Date.now()}.png`
+    canvas: finalCanvas,
+    filename: `KPR_Skuad_${safeTeamSlug}${ratioSuffix}_${week.id}_${Date.now()}.png`
   };
 }
 

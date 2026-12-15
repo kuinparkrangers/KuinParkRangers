@@ -22,7 +22,8 @@ export const store = {
   highlightNewsArticle: '',
   infografisMode: 'match',
   infografisTemplate: 'pitch', // 'pitch' | 'totw' | 'motm' | 'matchday' | 'standings'
-  infografisRatio: 'standard', // 'standard' | 'square' | 'story'
+  infografisRatio: 'standard', // 'standard' | 'ig_post' | 'square' | 'story'
+  squadPngRatio: 'auto', // 'auto' | 'ig_post' | 'ig_square' | 'ig_story'
   matchStatusFilter: 'ALL',
   tempPlayerPhoto: '',
   tempTeamLogo: '',

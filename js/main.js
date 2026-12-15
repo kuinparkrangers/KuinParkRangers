@@ -115,7 +115,8 @@ import {
   shareFinanceImageToWA,
   downloadSingleTeamSquadPNG,
   downloadAllTeamsSquadPNG,
-  previewTeamsSquadPNG
+  previewTeamsSquadPNG,
+  setSquadPngRatio
 } from './canvasExport.js';
 import {
   renderTransferTab,
@@ -630,6 +631,7 @@ Object.assign(window, {
   downloadSingleTeamSquadPNG,
   downloadAllTeamsSquadPNG,
   previewTeamsSquadPNG,
+  setSquadPngRatio,
   // Transfer, RSVP & Auto-Balance
   filterRsvpPlayers,
   togglePlayerAttendance,

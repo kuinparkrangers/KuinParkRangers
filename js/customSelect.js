@@ -12,6 +12,7 @@ const SELECT_META_TITLES = {
   'info-match-select': 'Pilih Pertandingan',
   'info-team-filter': 'Filter Tim',
   'info-ratio-select': 'Pilih Rasio Poster',
+  'squad-png-ratio-select': 'Ukuran PNG / Post Instagram',
   'recap-week-filter': 'Cakupan Rekap',
   'recap-sort-by': 'Urutkan Pemain Berdasarkan',
   'player-pos-input': 'Pilih Posisi Utama',

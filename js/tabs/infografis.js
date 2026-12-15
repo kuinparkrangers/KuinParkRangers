@@ -469,7 +469,11 @@ function renderMotmSpotlightTemplate(week, gridEl) {
 
   const player = getPlayerById(motm.playerId);
   const team = motm.side === 'home' ? ht : at;
-  const ratioClass = store.infografisRatio === 'story' ? 'aspect-[9/16] max-w-sm mx-auto' : 'aspect-square max-w-lg mx-auto';
+  const ratioClass = store.infografisRatio === 'story'
+    ? 'aspect-[9/16] max-w-sm mx-auto'
+    : store.infografisRatio === 'ig_post'
+      ? 'aspect-[4/5] max-w-md mx-auto'
+      : 'aspect-square max-w-lg mx-auto';
 
   gridEl.innerHTML = `
     <div class="w-full ${ratioClass} rounded-3xl border border-amber-400/50 bg-gradient-to-b from-[#1a1510] via-[#121216] to-[#09090b] p-6 sm:p-8 flex flex-col justify-between shadow-2xl relative overflow-hidden">
@@ -531,7 +535,11 @@ function renderMatchdayResultTemplate(week, gridEl) {
   const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match);
   const motmP = motm ? getPlayerById(motm.playerId) : null;
   const ev = extractMatchEvents(ratedHome, ratedAway);
-  const ratioClass = store.infografisRatio === 'story' ? 'aspect-[9/16] max-w-sm mx-auto' : 'min-h-[520px] max-w-lg mx-auto';
+  const ratioClass = store.infografisRatio === 'story'
+    ? 'aspect-[9/16] max-w-sm mx-auto'
+    : store.infografisRatio === 'ig_post'
+      ? 'aspect-[4/5] max-w-md mx-auto'
+      : 'min-h-[520px] max-w-lg mx-auto';
 
   const renderEventsCol = (goals, assists, og, isLeftSide) => {
     const alignCls = isLeftSide ? 'items-end text-right' : 'items-start text-left';
@@ -599,7 +607,11 @@ function renderStandingsPosterTemplate(week, gridEl) {
   const standings = computeStandings([week]);
   const { topScorer, topAssist, bestDefender, bestGoalkeeper, mvp } = computeWeekLeaders([week]);
   const clubLogo = store.appState.clubLogo || '';
-  const ratioClass = store.infografisRatio === 'story' ? 'max-w-sm mx-auto' : 'max-w-2xl mx-auto';
+  const ratioClass = store.infografisRatio === 'story'
+    ? 'max-w-sm mx-auto'
+    : store.infografisRatio === 'ig_post'
+      ? 'max-w-lg mx-auto'
+      : 'max-w-2xl mx-auto';
 
   const leaderCards = [
     {
