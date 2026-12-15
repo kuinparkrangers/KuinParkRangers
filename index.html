@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.25" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.26" />
 
   <script>
     tailwind.config = {
@@ -130,7 +130,7 @@
               HUB V2
             </span>
           </div>
-          <p class="text-[11px] sm:text-xs text-zinc-400">Match Center • Statistic • Auto-Balance • Absensi &amp; Kas</p>
+          <p class="text-[11px] sm:text-xs text-zinc-400">News • Match Center • Statistic • Auto-Balance • Absensi &amp; Kas</p>
         </div>
       </div>
 
@@ -194,6 +194,10 @@
 
         <!-- Desktop & Tablet Navigation Tabs -->
         <nav class="hidden sm:flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button onclick="switchTab('news')" data-tab="news" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition">
+            <i class="fa-solid fa-newspaper"></i>
+            <span>News</span>
+          </button>
           <button onclick="switchTab('match')" data-tab="match" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition">
             <i class="fa-solid fa-futbol"></i>
             <span>Match</span>
@@ -229,9 +233,16 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-6">
 
     <!-- ========================================================= -->
+    <!-- TAB 0 (HALAMAN UTAMA): NEWS — BERITA LIGA PEKANAN         -->
+    <!-- ========================================================= -->
+    <section id="tab-news" class="tab-section space-y-6">
+      <div id="news-page-content" class="space-y-6"></div>
+    </section>
+
+    <!-- ========================================================= -->
     <!-- TAB 1: MATCH & PAPAN FORMASI                              -->
     <!-- ========================================================= -->
-    <section id="tab-match" class="tab-section space-y-5">
+    <section id="tab-match" class="tab-section hidden space-y-5">
       <div class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap">
@@ -508,7 +519,7 @@
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-white">Absensi (RSVP), Auto-Balance Tim &amp; Transfer</h2>
             <p class="text-xs text-zinc-300 mt-0.5 leading-relaxed">
-              Catat kehadiran pemain, bagi tim secara adil otomatis berdasarkan rating &amp; posisi, atau atur transfer manual.
+              Tim cukup dibuat <strong>1x saja</strong> (otomatis muncul lengkap dengan logo &amp; warna di setiap pekan berikutnya). Catat Daftar Hadir lalu masukkan pemain yang hadir ke tim.
             </p>
           </div>
         </div>
@@ -912,12 +923,15 @@
   <!-- ========================================================= -->
   <!-- MOBILE BOTTOM NAVIGATION BAR (KHUSUS LAYAR HP)            -->
   <!-- ========================================================= -->
-  <nav id="mobile-bottom-nav" class="sm:hidden mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 bg-kpr-black/95 backdrop-blur-lg border-t border-kpr-border grid grid-cols-5 text-[10px]">
+  <nav id="mobile-bottom-nav" class="sm:hidden mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 bg-kpr-black/95 backdrop-blur-lg border-t border-kpr-border grid grid-cols-6 text-[9.5px]">
+    <button onclick="switchTab('news')" data-tab="news" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5">
+      <i class="fa-solid fa-newspaper text-sm"></i><span>News</span>
+    </button>
     <button onclick="switchTab('match')" data-tab="match" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5">
       <i class="fa-solid fa-futbol text-sm"></i><span>Match</span>
     </button>
     <button onclick="switchTab('infografis')" data-tab="infografis" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5">
-      <i class="fa-solid fa-chart-pie text-sm"></i><span>Statistic</span>
+      <i class="fa-solid fa-chart-pie text-sm"></i><span>Stat</span>
     </button>
     <button onclick="switchTab('transfer')" data-tab="transfer" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5">
       <i class="fa-solid fa-right-left text-sm"></i><span>Tim</span>
@@ -1602,6 +1616,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.25"></script>
+  <script type="module" src="./js/main.js?v=2.26"></script>
 </body>
 </html>

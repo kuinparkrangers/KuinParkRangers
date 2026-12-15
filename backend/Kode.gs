@@ -161,6 +161,11 @@ function processStateImages_(state) {
       sp.logo = uploadDataUrlIfNeeded_(sp.logo, 'sponsor_' + sp.id);
     });
   }
+  if (Array.isArray(state.masterTeams)) {
+    state.masterTeams.forEach(function (mt) {
+      mt.logo = uploadDataUrlIfNeeded_(mt.logo, 'master_team_' + mt.id);
+    });
+  }
   if (Array.isArray(state.weeks)) {
     state.weeks.forEach(function (w) {
       if (Array.isArray(w.teams)) {
@@ -194,6 +199,14 @@ function mergeAdminOnlyMatchChanges_(existingState, incomingState) {
       }
     });
     merged.weeks = incWeeks;
+  }
+
+  if (incomingState && Array.isArray(incomingState.masterTeams)) {
+    var incMasterTeams = JSON.parse(JSON.stringify(incomingState.masterTeams));
+    incMasterTeams.forEach(function (mt) {
+      mt.logo = uploadDataUrlIfNeeded_(mt.logo, 'master_team_' + mt.id);
+    });
+    merged.masterTeams = incMasterTeams;
   }
 
   if (incomingState && incomingState.ratingWeights && typeof incomingState.ratingWeights === 'object') {

@@ -165,15 +165,14 @@ export function applyRolePermissionsUI() {
     else el.classList.add('hidden');
   });
 
-  // Sesuaikan jumlah kolom navigasi bawah di layar mobile (5 untuk Viewer, 6 untuk Admin/Super Admin)
+  // Sesuaikan jumlah kolom navigasi bawah di layar mobile (6 untuk Viewer, 7 untuk Admin/Super Admin)
   const mobileNav = document.getElementById('mobile-bottom-nav');
   if (mobileNav) {
+    mobileNav.classList.remove('grid-cols-5', 'grid-cols-6', 'grid-cols-7');
     if (canAccessFinance()) {
-      mobileNav.classList.remove('grid-cols-5');
-      mobileNav.classList.add('grid-cols-6');
+      mobileNav.classList.add('grid-cols-7');
     } else {
-      mobileNav.classList.remove('grid-cols-6');
-      mobileNav.classList.add('grid-cols-5');
+      mobileNav.classList.add('grid-cols-6');
     }
   }
 

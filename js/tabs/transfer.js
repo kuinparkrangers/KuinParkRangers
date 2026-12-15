@@ -556,7 +556,41 @@ export function openTeamModal(teamId = '') {
   openModal('modal-team');
 }
 
+function upsertMasterTeam(previousName, teamData) {
+  if (!store.appState) return;
+  if (!Array.isArray(store.appState.masterTeams)) store.appState.masterTeams = [];
+  const prevKey = String(previousName || teamData.name || '').trim().toLowerCase();
+  const nextKey = String(teamData.name || '').trim().toLowerCase();
+  const existing = store.appState.masterTeams.find((mt) => {
+    const k = String(mt.name || '').trim().toLowerCase();
+    return (prevKey && k === prevKey) || (nextKey && k === nextKey);
+  });
+  if (existing) {
+    existing.name = teamData.name;
+    existing.color = teamData.color || '#ec4899';
+    existing.logo = teamData.logo || '';
+  } else {
+    store.appState.masterTeams.push({
+      id: `mt_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+      name: teamData.name,
+      color: teamData.color || '#ec4899',
+      logo: teamData.logo || ''
+    });
+  }
+}
+
+function removeMasterTeamByName(teamName) {
+  if (!store.appState || !Array.isArray(store.appState.masterTeams)) return;
+  const key = String(teamName || '').trim().toLowerCase();
+  if (!key) return;
+  store.appState.masterTeams = store.appState.masterTeams.filter(
+    (mt) => String(mt.name || '').trim().toLowerCase() !== key
+  );
+}
+
 function propagateTeamIdentityToFutureWeeks(activeWeek, previousName, teamData, isNewTeam = false) {
+  upsertMasterTeam(previousName, teamData);
+
   const weeks = (store.appState && store.appState.weeks) || [];
   const currentIdx = weeks.findIndex((w) => String(w.id) === String(activeWeek.id));
   if (currentIdx < 0) return;
@@ -815,10 +849,18 @@ export function removePlayerFromTeam(teamId, playerId) {
 export function deleteTeam(teamId) {
   if (!canManageLeague()) return;
   const week = getActiveWeek();
-  openConfirmModal('Hapus Tim?', 'Tim ini akan dihapus dari pekan aktif.', () => {
-    week.teams = week.teams.filter((t) => t.id !== teamId);
-    saveState();
-    renderTransferTab();
-    showToast('Tim dihapus dari pekan ini.');
-  });
+  const target = week && week.teams ? week.teams.find((t) => t.id === teamId) : null;
+  openConfirmModal(
+    'Hapus Tim?',
+    'Tim ini akan dihapus dari pekan aktif dan tidak akan otomatis muncul lagi pada pekan baru berikutnya.',
+    () => {
+      week.teams = week.teams.filter((t) => t.id !== teamId);
+      if (target && target.name) {
+        removeMasterTeamByName(target.name);
+      }
+      saveState();
+      renderTransferTab();
+      showToast('Tim dihapus dari pekan ini & daftar tim tetap.');
+    }
+  );
 }

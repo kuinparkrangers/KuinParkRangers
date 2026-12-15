@@ -50,6 +50,11 @@ import {
   deleteSponsor
 } from './sponsors.js?v=2.19';
 import {
+  renderNewsTab,
+  selectNewsWeek,
+  shareNewsWhatsApp
+} from './tabs/news.js';
+import {
   renderMatchTab,
   handleUpdateCurrentWeekMeta,
   setMatchStatusFilter,
@@ -193,6 +198,7 @@ function renderWeekSelector() {
 
 function handleWeekChange(weekId) {
   store.appState.activeWeekId = weekId;
+  store.newsWeekId = '';
   const week = getActiveWeek();
   store.appState.activeMatchId = week && week.matches.length > 0 ? week.matches[0].id : '';
   saveState();
@@ -208,7 +214,7 @@ function stepActiveWeek(delta) {
 
 function switchTab(tabName) {
   if (tabName === 'finance' && !canAccessFinance()) {
-    tabName = 'match';
+    tabName = 'news';
   }
   store.currentTab = tabName;
   document.querySelectorAll('.tab-section').forEach((sec) => sec.classList.add('hidden'));
@@ -242,6 +248,7 @@ function switchTab(tabName) {
     }
   });
 
+  if (tabName === 'news') renderNewsTab();
   if (tabName === 'match') renderMatchTab();
   if (tabName === 'infografis') renderInfografisTab();
   if (tabName === 'transfer') renderTransferTab();
@@ -256,6 +263,31 @@ function switchTab(tabName) {
 
 function getCarryOverSourceTeams() {
   const currentWeek = getActiveWeek();
+  const activeByName = new Map();
+  if (currentWeek && Array.isArray(currentWeek.teams)) {
+    currentWeek.teams.forEach((t) => {
+      activeByName.set(String(t.name || '').trim().toLowerCase(), t);
+    });
+  }
+
+  // Prioritas utama: Master Tim tetap (dibuat 1x -> otomatis muncul di setiap pekan berikutnya lengkap dengan logo & warna)
+  const masterTeams = (store.appState && Array.isArray(store.appState.masterTeams) && store.appState.masterTeams.length > 0)
+    ? store.appState.masterTeams
+    : [];
+
+  if (masterTeams.length > 0) {
+    return masterTeams.map((mt) => {
+      const matchActive = activeByName.get(String(mt.name || '').trim().toLowerCase());
+      return {
+        name: mt.name,
+        color: mt.color || (matchActive && matchActive.color) || '#ec4899',
+        logo: mt.logo || (matchActive && matchActive.logo) || '',
+        playerIds: matchActive && Array.isArray(matchActive.playerIds) ? matchActive.playerIds : [],
+        playerPositions: (matchActive && matchActive.playerPositions) || {}
+      };
+    });
+  }
+
   if (currentWeek && Array.isArray(currentWeek.teams) && currentWeek.teams.length > 0) {
     return currentWeek.teams;
   }
@@ -618,7 +650,9 @@ Object.assign(window, {
   markAllPaymentsLunas,
   handleAddClubTransaction,
   deleteClubTransaction,
-  // WhatsApp Share
+  // News & WhatsApp Share
+  selectNewsWeek,
+  shareNewsWhatsApp,
   shareMatchWhatsApp,
   shareRecapWhatsApp,
   shareRsvpWhatsApp,

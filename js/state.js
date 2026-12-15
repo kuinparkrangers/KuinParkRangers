@@ -17,7 +17,8 @@ export const store = {
   serverAuthSupported: false,
   authToken: '',
   currentRole: 'viewer',
-  currentTab: 'match',
+  currentTab: 'news',
+  newsWeekId: '',
   infografisMode: 'match',
   infografisTemplate: 'pitch', // 'pitch' | 'totw' | 'motm' | 'matchday' | 'standings'
   infografisRatio: 'standard', // 'standard' | 'square' | 'story'
@@ -344,6 +345,43 @@ export function normalizeState(rawState) {
 
   if (!Array.isArray(st.weeks) || st.weeks.length === 0) {
     st.weeks = seed.weeks;
+  }
+
+  // Master Daftar Tim (dibuat 1x -> otomatis muncul di setiap pekan berikutnya lengkap dengan logo & warna)
+  const hasExplicitMasterTeams = Array.isArray(rawState && rawState.masterTeams) && rawState.masterTeams.length > 0;
+  if (hasExplicitMasterTeams) {
+    const seenKeys = new Set();
+    st.masterTeams = [];
+    rawState.masterTeams.forEach((mt, idx) => {
+      if (!mt || !String(mt.name || '').trim()) return;
+      const name = String(mt.name).trim();
+      const key = name.toLowerCase();
+      if (seenKeys.has(key)) return;
+      seenKeys.add(key);
+      st.masterTeams.push({
+        id: String(mt.id || `mt_${idx + 1}`),
+        name,
+        color: mt.color || '#ec4899',
+        logo: mt.logo || ''
+      });
+    });
+  } else {
+    const masterMap = new Map();
+    st.weeks.forEach((w) => {
+      (w.teams || []).forEach((t) => {
+        const name = String((t && t.name) || '').trim();
+        if (!name) return;
+        const key = name.toLowerCase();
+        const prev = masterMap.get(key);
+        masterMap.set(key, {
+          id: (prev && prev.id) || `mt_${masterMap.size + 1}`,
+          name,
+          color: t.color || (prev && prev.color) || '#ec4899',
+          logo: t.logo || (prev && prev.logo) || ''
+        });
+      });
+    });
+    st.masterTeams = Array.from(masterMap.values());
   }
 
   st.weeks.forEach((w) => {
