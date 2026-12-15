@@ -320,18 +320,18 @@ export function renderMatchTab() {
   `;
 }
 
-function renderStatControl(matchId, side, playerId, field, value, iconHtml, label, accentClass, allowScoreEdit, activeBorderClass = 'border-white/20') {
+function renderStatControl(matchId, side, playerId, field, value, iconHtml, label, accentClass, allowScoreEdit, activeBorderClass = 'border-white/20', compact = false) {
   const num = Number(value) || 0;
   const isActive = num > 0;
   return `
-    <div class="min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between bg-zinc-900/95 border ${isActive ? activeBorderClass : 'border-white/[0.06]'} rounded-xl px-2.5 py-1.5 gap-1.5 transition">
-      <span class="${isActive ? 'text-white' : 'text-zinc-300'} font-bold flex items-center justify-center sm:justify-start gap-1.5 text-[11px] leading-none whitespace-nowrap">
+    <div class="min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between bg-zinc-900/95 border ${isActive ? activeBorderClass : 'border-white/[0.06]'} rounded-xl ${compact ? 'px-1.5 sm:px-2.5 py-1.5 gap-1' : 'px-2.5 py-1.5 gap-1.5'} transition">
+      <span class="${isActive ? 'text-white' : 'text-zinc-300'} font-bold flex items-center justify-center sm:justify-start gap-1 text-[10.5px] sm:text-[11px] leading-none whitespace-nowrap">
         <span class="shrink-0 inline-flex items-center justify-center">${iconHtml}</span>
         <span>${label}</span>
       </span>
-      <div class="flex items-center justify-center gap-1.5 shrink-0">
+      <div class="flex items-center justify-center ${compact ? 'gap-1 sm:gap-1.5' : 'gap-1.5'} shrink-0">
         ${allowScoreEdit ? `<button type="button" onclick="updatePlayerMatchStat('${matchId}', '${side}', '${playerId}', '${field}', -1)" class="stat-stepper-btn bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs" aria-label="Kurangi ${label}">-</button>` : ''}
-        <span class="font-black ${isActive ? 'text-white' : 'text-zinc-300'} min-w-[18px] text-center text-xs tabular-nums">${num}</span>
+        <span class="font-black ${isActive ? 'text-white' : 'text-zinc-300'} ${compact ? 'min-w-[14px] sm:min-w-[18px]' : 'min-w-[18px]'} text-center text-xs tabular-nums">${num}</span>
         ${allowScoreEdit ? `<button type="button" onclick="updatePlayerMatchStat('${matchId}', '${side}', '${playerId}', '${field}', 1)" class="stat-stepper-btn ${accentClass} text-white text-xs" aria-label="Tambah ${label}">+</button>` : ''}
       </div>
     </div>
@@ -463,10 +463,10 @@ function renderSideFormationColumn(week, match, side, team, ratedPlayers, isClea
 
                       <!-- Extra Stats: OG / KK / KM -->
                       ${(allowScoreEdit || hasExtraBadges) ? `
-                      <div class="mt-2 grid grid-cols-3 gap-2">
-                        ${renderStatControl(match.id, side, entry.playerId, 'ownGoals', entry.ownGoals, getOwnGoalBallSVG(13), 'OG', 'bg-rose-600 hover:bg-rose-500', allowScoreEdit, 'border-rose-500/45 bg-rose-500/10')}
-                        ${renderStatControl(match.id, side, entry.playerId, 'yellowCards', entry.yellowCards, getCardSVG('yellow', 12), 'KK', 'bg-amber-600 hover:bg-amber-500', allowScoreEdit, 'border-amber-500/45 bg-amber-500/10')}
-                        ${renderStatControl(match.id, side, entry.playerId, 'redCards', entry.redCards, getCardSVG('red', 12), 'KM', 'bg-red-600 hover:bg-red-500', allowScoreEdit, 'border-red-500/45 bg-red-500/10')}
+                      <div class="stat-compact-grid mt-2 grid grid-cols-3 gap-1.5 sm:gap-2">
+                        ${renderStatControl(match.id, side, entry.playerId, 'ownGoals', entry.ownGoals, getOwnGoalBallSVG(12), 'OG', 'bg-rose-600 hover:bg-rose-500', allowScoreEdit, 'border-rose-500/45 bg-rose-500/10', true)}
+                        ${renderStatControl(match.id, side, entry.playerId, 'yellowCards', entry.yellowCards, getCardSVG('yellow', 11), 'KK', 'bg-amber-600 hover:bg-amber-500', allowScoreEdit, 'border-amber-500/45 bg-amber-500/10', true)}
+                        ${renderStatControl(match.id, side, entry.playerId, 'redCards', entry.redCards, getCardSVG('red', 11), 'KM', 'bg-red-600 hover:bg-red-500', allowScoreEdit, 'border-red-500/45 bg-red-500/10', true)}
                       </div>` : ''}
                     </div>
                   `;

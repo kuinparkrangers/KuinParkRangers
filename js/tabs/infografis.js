@@ -673,31 +673,31 @@ function renderStandingsPosterTemplate(week, gridEl) {
       </div>
 
       <!-- Standings Table with Team Logos -->
-      <div class="rounded-2xl bg-black/45 border border-white/10 overflow-hidden">
+      <div class="rounded-2xl bg-black/45 border border-white/10 overflow-x-auto">
         <table class="w-full text-xs">
           <thead>
             <tr class="bg-white/5 text-zinc-400 text-[10px] uppercase">
-              <th class="py-2.5 px-3 text-left"># Tim</th>
-              <th class="py-2.5 px-2 text-center">M</th>
-              <th class="py-2.5 px-2 text-center">W-D-L</th>
-              <th class="py-2.5 px-2 text-center">SG</th>
-              <th class="py-2.5 px-3 text-center text-pink-400">Pts</th>
+              <th class="py-2.5 px-2.5 sm:px-3 text-left"># Tim</th>
+              <th class="py-2.5 px-1.5 sm:px-2 text-center whitespace-nowrap">M</th>
+              <th class="py-2.5 px-1.5 sm:px-2 text-center whitespace-nowrap">W-D-L</th>
+              <th class="py-2.5 px-1.5 sm:px-2 text-center whitespace-nowrap">SG</th>
+              <th class="py-2.5 px-2.5 sm:px-3 text-center text-pink-400 whitespace-nowrap">Pts</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-white/5">
             ${standings.map((s, i) => `
               <tr>
-                <td class="py-2.5 px-3">
-                  <div class="flex items-center gap-2">
-                    <span class="text-zinc-400 font-black w-4">${i + 1}</span>
-                    ${renderTeamCrestHTML(s, 'w-6 h-6 rounded-lg', 'text-[9px]')}
-                    <span class="font-extrabold text-white truncate">${escapeHtml(s.name)}</span>
+                <td class="py-2.5 px-2.5 sm:px-3">
+                  <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                    <span class="text-zinc-400 font-black w-3.5 shrink-0">${i + 1}</span>
+                    ${renderTeamCrestHTML(s, 'w-5 h-5 sm:w-6 sm:h-6 rounded-lg shrink-0', 'text-[9px]')}
+                    <span class="font-extrabold text-white truncate whitespace-nowrap">${escapeHtml(s.name)}</span>
                   </div>
                 </td>
-                <td class="py-2.5 px-2 text-center text-zinc-300 font-bold">${s.p}</td>
-                <td class="py-2.5 px-2 text-center text-zinc-400">${s.w}-${s.d}-${s.l}</td>
-                <td class="py-2.5 px-2 text-center font-bold ${s.gf - s.ga >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${s.gf - s.ga >= 0 ? '+' : ''}${s.gf - s.ga}</td>
-                <td class="py-2.5 px-3 text-center font-black text-pink-400 text-sm">${s.pts}</td>
+                <td class="py-2.5 px-1.5 sm:px-2 text-center text-zinc-300 font-bold whitespace-nowrap tabular-nums">${s.p}</td>
+                <td class="py-2.5 px-1.5 sm:px-2 text-center text-zinc-400 whitespace-nowrap tabular-nums">${s.w}-${s.d}-${s.l}</td>
+                <td class="py-2.5 px-1.5 sm:px-2 text-center font-bold whitespace-nowrap tabular-nums ${s.gf - s.ga >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${s.gf - s.ga >= 0 ? '+' : ''}${s.gf - s.ga}</td>
+                <td class="py-2.5 px-2.5 sm:px-3 text-center font-black text-pink-400 text-sm whitespace-nowrap tabular-nums">${s.pts}</td>
               </tr>
             `).join('')}
           </tbody>

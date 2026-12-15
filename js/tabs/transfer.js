@@ -384,8 +384,8 @@ export function renderTransferTab() {
             const { pid, player: p, pos: currentPos, number: shirtNum } = item;
             const posCol = PES_POS_COLORS[currentPos] || PES_POS_COLORS.MID;
             return `
-              <div class="pes-roster-row flex items-center justify-between gap-1.5 px-2 py-1.5">
-                <div class="flex items-center min-w-0 flex-1 cursor-pointer group" onclick="openPlayerProfileModal('${p.id}')" title="Klik untuk lihat Kartu Profil ${escapeHtml(p.name)}">
+              <div class="pes-roster-row flex ${allowEdit ? 'flex-col sm:flex-row sm:items-center' : 'items-center'} justify-between gap-1.5 px-2 py-1.5">
+                <div class="flex items-center min-w-0 flex-1 w-full sm:w-auto cursor-pointer group" onclick="openPlayerProfileModal('${p.id}')" title="Klik untuk lihat Kartu Profil ${escapeHtml(p.name)}">
                   <div class="pes-pos-badge shrink-0" style="border-bottom-color:${posCol.bar};">
                     ${escapeHtml(currentPos)}
                   </div>
@@ -396,7 +396,7 @@ export function renderTransferTab() {
                 </div>
 
                 ${allowEdit ? `
-                <div class="flex items-center gap-1 shrink-0 pl-1">
+                <div class="flex items-center justify-end gap-1 shrink-0 w-full sm:w-auto pt-1 sm:pt-0 border-t border-black/10 sm:border-t-0 sm:pl-1">
                   <select onchange="updatePlayerTeamPos('${team.id}', '${pid}', this.value)" title="Atur Posisi Pemain di Tim" class="bg-zinc-900/95 border border-zinc-700 text-amber-300 text-[10px] font-extrabold rounded px-1.5 py-0.5 focus:outline-none">
                     <option value="GK" ${currentPos === 'GK' ? 'selected' : ''}>GK</option>
                     <option value="DEF" ${currentPos === 'DEF' ? 'selected' : ''}>DEF</option>
@@ -405,7 +405,7 @@ export function renderTransferTab() {
                   </select>
 
                   ${otherTeams.length > 0 ? `
-                    <select onchange="if(this.value) transferPlayerInWeek('${pid}', '${team.id}', this.value)" title="Transfer ke tim lain" class="bg-zinc-900/95 border border-zinc-700 text-zinc-200 text-[10px] font-semibold rounded px-1.5 py-0.5 focus:outline-none max-w-[92px]">
+                    <select onchange="if(this.value) transferPlayerInWeek('${pid}', '${team.id}', this.value)" title="Transfer ke tim lain" class="bg-zinc-900/95 border border-zinc-700 text-zinc-200 text-[10px] font-semibold rounded px-1.5 py-0.5 focus:outline-none max-w-[110px] sm:max-w-[92px]">
                       <option value="">⇄ Tim</option>
                       ${otherTeams.map((ot) => `<option value="${ot.id}">→ ${escapeHtml(ot.name)}</option>`).join('')}
                     </select>

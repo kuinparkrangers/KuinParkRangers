@@ -277,16 +277,16 @@ export function renderFinanceTab() {
             : 'bg-amber-500/20 text-amber-300 border-amber-500/40';
         return `
           <tr class="hover:bg-white/[0.02]">
-            <td class="py-2.5 px-4">
+            <td class="py-2.5 px-3 sm:px-4 whitespace-nowrap">
               <div onclick="openPlayerProfileModal('${r.player.id}')" class="flex items-center gap-2.5 cursor-pointer group" title="Lihat Kartu Profil &amp; Statistik Karier">
                 <img src="${r.player.photo || buildAvatarDataUri(r.player.name)}" alt="${escapeHtml(r.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 group-hover:ring-2 group-hover:ring-pink-400 transition" />
                 <div>
-                  <div class="font-extrabold text-white group-hover:text-pink-400 transition flex items-center gap-1.5 flex-wrap">
+                  <div class="font-extrabold text-white group-hover:text-pink-400 transition flex items-center gap-1.5 whitespace-nowrap">
                     <span>${escapeHtml(r.player.name)}</span>
-                    ${r.isGK ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/30 text-[9px] font-black text-sky-300">GK • FREE</span>` : ''}
+                    ${r.isGK ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/30 text-[9px] font-black text-sky-300 whitespace-nowrap">GK • FREE</span>` : ''}
                   </div>
-                  <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 flex-wrap">
-                    ${r.teamName ? `<span class="inline-flex items-center gap-1 text-zinc-300 font-semibold"><span class="w-1.5 h-1.5 rounded-full" style="background-color:${r.teamColor};"></span>${escapeHtml(r.teamName)}</span>` : `<span>${r.player.number ? '#' + escapeHtml(r.player.number) : 'Pemain KPR'}</span>`}
+                  <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 whitespace-nowrap">
+                    ${r.teamName ? `<span class="inline-flex items-center gap-1 text-zinc-300 font-semibold whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${r.teamColor};"></span>${escapeHtml(r.teamName)}</span>` : `<span>${r.player.number ? '#' + escapeHtml(r.player.number) : 'Pemain KPR'}</span>`}
                   </div>
                 </div>
               </div>

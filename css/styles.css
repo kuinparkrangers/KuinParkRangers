@@ -166,9 +166,15 @@ body {
     padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
   .stat-stepper-btn {
-    min-width: 28px;
-    min-height: 28px;
-    font-size: 13px;
+    min-width: 26px;
+    min-height: 26px;
+    font-size: 12px;
+  }
+  .stat-compact-grid .stat-stepper-btn {
+    min-width: 22px;
+    min-height: 22px;
+    font-size: 11px;
+    border-radius: 0.4rem;
   }
 }
 
@@ -195,6 +201,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 0.55rem;
+  max-width: 100%;
+  min-width: 0;
   text-align: left;
   cursor: pointer;
   padding-right: 0.75rem !important;

@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.33" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.34" />
 
   <script>
     tailwind.config = {
@@ -104,55 +104,55 @@
   <!-- ========================================================= -->
   <!-- TOP NAVIGATION & CLUB HEADER                              -->
   <!-- ========================================================= -->
-  <header class="sticky top-0 z-40 bg-kpr-black/90 backdrop-blur-md border-b border-kpr-border">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+  <header class="sticky top-0 z-40 bg-kpr-black/95 backdrop-blur-md border-b border-kpr-border">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
       <!-- Club Brand & Uploadable Crest -->
-      <div class="flex items-center gap-3">
-        <div id="club-logo-wrapper" onclick="triggerClubLogoUpload()" title="Logo KUIN PARK RANGERS" class="relative group w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-pink-500 via-pink-600 to-zinc-900 p-0.5 cursor-pointer shadow-lg shadow-pink-500/20 shrink-0">
-          <div class="w-full h-full rounded-[14px] bg-kpr-card flex items-center justify-center overflow-hidden">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div id="club-logo-wrapper" onclick="triggerClubLogoUpload()" title="Logo KUIN PARK RANGERS" class="relative group w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-gradient-to-br from-pink-500 via-pink-600 to-zinc-900 p-0.5 cursor-pointer shadow-lg shadow-pink-500/20 shrink-0">
+          <div class="w-full h-full rounded-[10px] sm:rounded-[14px] bg-kpr-card flex items-center justify-center overflow-hidden">
             <img id="club-logo-img" src="" alt="KPR Crest" class="w-full h-full object-cover hidden" />
             <div id="club-logo-fallback" class="w-full h-full flex items-center justify-center overflow-hidden">
               <img src="./assets/kpr-logo.png?v=2.16" alt="KUIN PARK RANGERS" class="w-full h-full object-cover" />
             </div>
           </div>
-          <div id="club-logo-hover-overlay" class="absolute inset-0 rounded-2xl bg-black/65 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+          <div id="club-logo-hover-overlay" class="absolute inset-0 rounded-xl sm:rounded-2xl bg-black/65 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
             <i class="fa-solid fa-camera text-white text-xs"></i>
           </div>
         </div>
         <input type="file" id="club-logo-input" accept="image/*" class="hidden" onchange="handleClubLogoUpload(event)" />
 
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-xl font-black tracking-tight text-white">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <h1 class="text-sm sm:text-xl font-black tracking-tight text-white truncate">
               KUIN PARK <span class="text-pink-500">RANGERS</span>
             </h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-500/15 text-pink-400 border border-pink-500/30">
               HUB V2
             </span>
           </div>
-          <p class="text-[11px] sm:text-xs text-zinc-400">News • Match Center • Statistic • Auto-Balance • Absensi &amp; Kas</p>
+          <p class="hidden sm:block text-xs text-zinc-400">News • Match Center • Statistic • Auto-Balance • Absensi &amp; Kas</p>
         </div>
       </div>
 
       <!-- Role Switcher, PWA Install, Data & Backend Sync Actions -->
       <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-        <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden px-2.5 py-2 rounded-xl bg-pink-600/20 hover:bg-pink-600/30 border border-pink-500/40 text-xs font-extrabold text-pink-300 flex items-center gap-1.5 transition" title="Install aplikasi ke HP / Desktop">
+        <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl bg-pink-600/20 hover:bg-pink-600/30 border border-pink-500/40 text-xs font-extrabold text-pink-300 flex items-center gap-1.5 transition" title="Install aplikasi ke HP / Desktop">
           <i class="fa-solid fa-mobile-screen-button"></i>
           <span class="hidden sm:inline">Install App</span>
         </button>
 
-        <button id="role-switcher-btn" onclick="openRoleModal()" class="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-extrabold text-sky-300 flex items-center gap-1.5 transition" title="Ganti Mode Akses (Super Admin / Admin / Viewer)">
+        <button id="role-switcher-btn" onclick="openRoleModal()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-[11px] sm:text-xs font-extrabold text-sky-300 flex items-center gap-1.5 transition" title="Ganti Mode Akses (Super Admin / Admin / Viewer)">
           <i id="role-badge-icon" class="fa-solid fa-eye"></i>
           <span id="role-badge-label">Viewer</span>
-          <i class="fa-solid fa-chevron-down text-[10px] opacity-75"></i>
+          <i class="fa-solid fa-chevron-down text-[9px] sm:text-[10px] opacity-75"></i>
         </button>
 
-        <button id="backend-status-btn" onclick="openBackendConfigModal()" class="hidden px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Status Staging & Sinkronisasi Google Sheets">
+        <button id="backend-status-btn" onclick="openBackendConfigModal()" class="hidden px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Status Staging & Sinkronisasi Google Sheets">
           <span id="backend-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span id="backend-status-label" class="hidden sm:inline">Memori</span>
         </button>
 
-        <button onclick="pullFromBackendServer(true)" class="px-2.5 sm:px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition" title="Muat Ulang Data Terbaru">
+        <button onclick="pullFromBackendServer(true)" class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition" title="Muat Ulang Data Terbaru">
           <i class="fa-solid fa-arrows-rotate"></i>
           <span class="hidden sm:inline">Refresh</span>
         </button>
@@ -177,18 +177,19 @@
 
     <!-- Active Week Selector & Navigation Tabs -->
     <div class="bg-kpr-card/80 border-t border-kpr-border">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2">
         <!-- Week Selector -->
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-xs font-bold text-zinc-400 flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 sm:gap-2 w-full md:w-auto min-w-0">
+          <span class="text-[11px] sm:text-xs font-bold text-zinc-400 flex items-center gap-1 shrink-0">
             <i class="fa-regular fa-calendar-days text-pink-500"></i>
-            Pekan:
+            <span class="hidden sm:inline">Pekan:</span>
           </span>
-          <select id="week-selector" onchange="handleWeekChange(this.value)" class="bg-kpr-elevated border border-kpr-border text-white text-xs sm:text-sm font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
+          <select id="week-selector" onchange="handleWeekChange(this.value)" class="flex-1 md:flex-initial min-w-0 bg-kpr-elevated border border-kpr-border text-white text-xs sm:text-sm font-bold rounded-xl px-2.5 sm:px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
           </select>
-          <button onclick="openNewWeekModal()" class="admin-or-super-only hidden px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-pink-600/20 transition">
+          <button onclick="openNewWeekModal()" class="admin-or-super-only hidden shrink-0 px-2.5 sm:px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-[11px] sm:text-xs font-bold flex items-center gap-1 shadow-md shadow-pink-600/20 transition whitespace-nowrap">
             <i class="fa-solid fa-plus"></i>
-            <span>Pekan Baru</span>
+            <span class="sm:hidden">Baru</span>
+            <span class="hidden sm:inline">Pekan Baru</span>
           </button>
         </div>
 
@@ -245,18 +246,18 @@
     <section id="tab-match" class="tab-section hidden space-y-5">
       <div class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2 flex-wrap">
-            <label for="match-tab-week-filter" class="text-xs font-extrabold text-zinc-300 flex items-center gap-1.5">
+          <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto min-w-0">
+            <label for="match-tab-week-filter" class="text-xs font-extrabold text-zinc-300 flex items-center gap-1.5 shrink-0">
               <i class="fa-solid fa-filter text-pink-500"></i>
               <span>Pilih Liga Pekan:</span>
             </label>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="stepActiveWeek(-1)" class="w-8 h-8 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-zinc-300 hover:text-white flex items-center justify-center text-xs transition" title="Pekan Sebelumnya">
+            <div class="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
+              <button type="button" onclick="stepActiveWeek(-1)" class="w-8 h-8 shrink-0 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-zinc-300 hover:text-white flex items-center justify-center text-xs transition" title="Pekan Sebelumnya">
                 <i class="fa-solid fa-chevron-left"></i>
               </button>
-              <select id="match-tab-week-filter" onchange="handleWeekChange(this.value)" class="bg-kpr-elevated border border-pink-500/40 text-white text-xs sm:text-sm font-extrabold rounded-xl px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
+              <select id="match-tab-week-filter" onchange="handleWeekChange(this.value)" class="flex-1 sm:flex-initial min-w-0 bg-kpr-elevated border border-pink-500/40 text-white text-xs sm:text-sm font-extrabold rounded-xl px-2.5 sm:px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
               </select>
-              <button type="button" onclick="stepActiveWeek(1)" class="w-8 h-8 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-zinc-300 hover:text-white flex items-center justify-center text-xs transition" title="Pekan Berikutnya">
+              <button type="button" onclick="stepActiveWeek(1)" class="w-8 h-8 shrink-0 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-zinc-300 hover:text-white flex items-center justify-center text-xs transition" title="Pekan Berikutnya">
                 <i class="fa-solid fa-chevron-right"></i>
               </button>
             </div>
@@ -266,7 +267,7 @@
             </button>
           </div>
 
-          <div class="admin-or-super-only hidden flex flex-wrap items-center gap-2">
+          <div class="admin-or-super-only hidden flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button onclick="openRatingWeightsModal()" class="px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-bold text-amber-400 flex items-center gap-1.5 transition">
               <i class="fa-solid fa-sliders"></i>
               <span>Bobot Rating</span>
@@ -275,9 +276,9 @@
               <i class="fa-solid fa-layer-group"></i>
               <span>Setting 12 Match</span>
             </button>
-            <button onclick="openAddMatchModal()" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-pink-600/25 transition">
+            <button onclick="openAddMatchModal()" class="px-3.5 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-pink-600/25 transition">
               <i class="fa-solid fa-plus"></i>
-              <span>+ 1 Match</span>
+              <span>1 Match</span>
             </button>
           </div>
         </div>
@@ -318,12 +319,12 @@
       <!-- Multi-Match Navigator -->
       <div id="match-navigator-panel" class="bg-kpr-card rounded-2xl border border-kpr-border p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-1.5">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-1.5 whitespace-nowrap">
               <i class="fa-solid fa-list-ol text-pink-500"></i>
               <span>Daftar Match Pekan Ini</span>
             </h3>
-            <span id="match-total-pill" class="px-2 py-0.5 rounded-full text-[11px] font-black bg-pink-500/15 text-pink-400 border border-pink-500/30">0 Match</span>
+            <span id="match-total-pill" class="px-2 py-0.5 rounded-full text-[10.5px] sm:text-[11px] font-black bg-pink-500/15 text-pink-400 border border-pink-500/30 whitespace-nowrap">0 Match</span>
           </div>
 
           <div class="inline-flex rounded-xl bg-kpr-elevated p-1 border border-kpr-border text-[11px] font-extrabold">
@@ -525,18 +526,18 @@
             </p>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <select id="squad-png-ratio-select" onchange="setSquadPngRatio(this.value)" class="bg-zinc-900/90 border border-white/15 text-zinc-100 text-xs font-bold rounded-xl px-3 py-2 cursor-pointer" title="Pilih ukuran PNG untuk Post Instagram / Standar">
+        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto min-w-0">
+          <select id="squad-png-ratio-select" onchange="setSquadPngRatio(this.value)" class="w-full sm:w-auto bg-zinc-900/90 border border-white/15 text-zinc-100 text-xs font-bold rounded-xl px-3 py-2 cursor-pointer" title="Pilih ukuran PNG untuk Post Instagram / Standar">
             <option value="auto">Ukuran PNG: Standar / Auto</option>
             <option value="ig_post">IG Post Portrait (4:5 • 1080×1350)</option>
             <option value="ig_square">IG Feed Square (1:1 • 1080×1080)</option>
             <option value="ig_story">IG Story / WA Status (9:16 • 1080×1920)</option>
           </select>
-          <button id="btn-download-all-teams-png" onclick="downloadAllTeamsSquadPNG()" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition disabled:opacity-60">
+          <button id="btn-download-all-teams-png" onclick="downloadAllTeamsSquadPNG()" class="flex-1 sm:flex-initial justify-center px-3 py-2 sm:py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition disabled:opacity-60">
             <i class="fa-solid fa-image"></i>
             <span>Unduh Semua Tim (PNG)</span>
           </button>
-          <button id="btn-preview-all-teams-png" onclick="previewTeamsSquadPNG('')" class="px-3 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60" title="Pratinjau poster semua tim sebelum diunduh">
+          <button id="btn-preview-all-teams-png" onclick="previewTeamsSquadPNG('')" class="px-3 py-2 sm:py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60" title="Pratinjau poster semua tim sebelum diunduh">
             <i class="fa-solid fa-eye"></i>
             <span>Preview</span>
           </button>
@@ -1004,10 +1005,10 @@
         <div id="footer-partners-grid" class="flex flex-wrap items-center justify-center gap-3"></div>
       </div>
 
-      <div class="pt-5 border-t border-kpr-border/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500">
-        <div class="flex items-center gap-2">
+      <div class="pt-5 border-t border-kpr-border/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-zinc-500">
+        <div class="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
           <span class="font-extrabold text-zinc-300">KUIN PARK RANGERS FC</span>
-          <span>•</span>
+          <span class="hidden sm:inline">•</span>
           <span>Official League &amp; Tactical Match Center (PWA V2)</span>
         </div>
         <div>Mendukung Mode Staging Lokal &amp; Google Sheets Cloud Sync.</div>
@@ -1688,6 +1689,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.33"></script>
+  <script type="module" src="./js/main.js?v=2.34"></script>
 </body>
 </html>

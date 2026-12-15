@@ -35,11 +35,11 @@ export function renderRecapTab() {
     ? `<tr><td colspan="10" class="py-6 text-center text-zinc-500">Belum ada data pertandingan selesai.</td></tr>`
     : standingsList.map((s, idx) => `
       <tr class="hover:bg-white/[0.02]">
-        <td class="py-3 px-4 font-black text-zinc-400">${idx + 1}</td>
-        <td class="py-3 px-4">
-          <div class="flex items-center gap-2.5">
-            ${renderTeamCrestHTML(s, 'w-6 h-6 rounded-lg', 'text-[9px]')}
-            <span class="font-extrabold text-white">${escapeHtml(s.name)}</span>
+        <td class="py-3 px-3 sm:px-4 font-black text-zinc-400 whitespace-nowrap">${idx + 1}</td>
+        <td class="py-3 px-3 sm:px-4 whitespace-nowrap">
+          <div class="flex items-center gap-2">
+            ${renderTeamCrestHTML(s, 'w-6 h-6 rounded-lg shrink-0', 'text-[9px]')}
+            <span class="font-extrabold text-white whitespace-nowrap">${escapeHtml(s.name)}</span>
           </div>
         </td>
         <td class="py-3 px-3 text-center font-bold text-zinc-300">${s.p}</td>
@@ -97,12 +97,12 @@ export function renderRecapTab() {
     : statsList.map((rec, idx) => `
       <tr onclick="openPlayerProfileModal('${rec.player.id}')" class="hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil Pemain">
         <td class="py-3 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
-        <td class="py-3 px-3">
+        <td class="py-3 px-3 whitespace-nowrap">
           <div class="flex items-center gap-2.5">
             <img src="${rec.player.photo || buildAvatarDataUri(rec.player.name)}" alt="${escapeHtml(rec.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
             <div>
-              <div class="font-extrabold text-white hover:text-pink-400">${escapeHtml(rec.player.name)}</div>
-              <div class="text-[10px] text-zinc-400">${rec.player.number ? '#' + escapeHtml(rec.player.number) + ' • ' : ''}${rec.primaryPos}</div>
+              <div class="font-extrabold text-white hover:text-pink-400 whitespace-nowrap">${escapeHtml(rec.player.name)}</div>
+              <div class="text-[10px] text-zinc-400 whitespace-nowrap">${rec.player.number ? '#' + escapeHtml(rec.player.number) + ' • ' : ''}${rec.primaryPos}</div>
             </div>
           </div>
         </td>
