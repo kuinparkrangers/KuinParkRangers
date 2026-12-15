@@ -104,6 +104,48 @@ export function renderMatchTab() {
     totalPillEl.textContent = `${totalMatches} Match (${playedMatches} Selesai • ${upcomingMatches} Jadwal)`;
   }
 
+  // Render bar Upload Poster Jadwal Match (khusus Admin & Super Admin) agar langsung tampil di News
+  const posterBarEl = document.getElementById('match-schedule-poster-bar');
+  if (posterBarEl) {
+    if (!canManageLeague()) {
+      posterBarEl.classList.add('hidden');
+    } else {
+      posterBarEl.classList.remove('hidden');
+      const hasPoster = Boolean(week.schedulePoster);
+      posterBarEl.innerHTML = `
+        <div class="rounded-xl bg-kpr-elevated/80 border border-pink-500/25 p-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            ${hasPoster
+              ? `<img src="${week.schedulePoster}" alt="Poster Jadwal" class="w-12 h-12 rounded-lg object-cover border border-white/15 shrink-0 bg-zinc-950" />`
+              : `<div class="w-12 h-12 rounded-lg bg-zinc-900 border border-dashed border-pink-500/40 flex items-center justify-center text-pink-400 shrink-0"><i class="fa-regular fa-image text-lg"></i></div>`
+            }
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-white flex items-center gap-1.5 flex-wrap">
+                <span>Poster Jadwal Match (Tampil di News)</span>
+                ${hasPoster ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[9.5px] font-black">TERPASANG</span>` : ''}
+              </div>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Upload poster jadwal pertandingan pekan ini — otomatis tampil berdampingan dengan artikel Pre-Match di halaman <strong>News</strong>.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button type="button" onclick="triggerWeekSchedulePosterUpload()" class="px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-extrabold flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              <span>${hasPoster ? 'Ganti Poster' : 'Upload Poster'}</span>
+            </button>
+            ${hasPoster ? `
+              <button type="button" onclick="removeWeekSchedulePoster()" class="px-2.5 py-1.5 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-700/50 text-rose-300 text-[11px] font-bold transition" title="Hapus poster jadwal">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            ` : ''}
+            <button type="button" onclick="switchTab('news')" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-bold transition">
+              Lihat di News →
+            </button>
+          </div>
+        </div>
+      `;
+    }
+  }
+
   document.querySelectorAll('.match-status-filter-btn').forEach((btn) => {
     const f = btn.getAttribute('data-mfilter');
     if (f === store.matchStatusFilter) {

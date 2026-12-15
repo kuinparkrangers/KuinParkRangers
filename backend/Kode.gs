@@ -173,6 +173,7 @@ function processStateImages_(state) {
   }
   if (Array.isArray(state.weeks)) {
     state.weeks.forEach(function (w) {
+      w.schedulePoster = uploadDataUrlIfNeeded_(w.schedulePoster, 'week_poster_' + w.id);
       if (Array.isArray(w.teams)) {
         w.teams.forEach(function (t) {
           t.logo = uploadDataUrlIfNeeded_(t.logo, 'team_' + t.id);
@@ -195,8 +196,9 @@ function mergeAdminOnlyMatchChanges_(existingState, incomingState) {
 
   if (incomingState && Array.isArray(incomingState.weeks)) {
     var incWeeks = JSON.parse(JSON.stringify(incomingState.weeks));
-    // Proses upload logo tim jika ada data URL baru
+    // Proses upload logo tim & poster jadwal match jika ada data URL baru
     incWeeks.forEach(function (w) {
+      w.schedulePoster = uploadDataUrlIfNeeded_(w.schedulePoster, 'week_poster_' + w.id);
       if (Array.isArray(w.teams)) {
         w.teams.forEach(function (t) {
           t.logo = uploadDataUrlIfNeeded_(t.logo, 'team_' + t.id);

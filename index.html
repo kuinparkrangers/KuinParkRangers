@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.35" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.36" />
 
   <script>
     tailwind.config = {
@@ -333,6 +333,8 @@
             <button type="button" onclick="setMatchStatusFilter('UPCOMING')" data-mfilter="UPCOMING" class="match-status-filter-btn px-2.5 py-1 rounded-lg transition">Belum Main</button>
           </div>
         </div>
+        <div id="match-schedule-poster-bar" class="admin-or-super-only hidden"></div>
+        <input type="file" id="week-schedule-poster-input" accept="image/*" class="hidden" onchange="handleWeekSchedulePosterUpload(event)" />
         <div id="match-pills-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 max-h-64 overflow-y-auto pr-1"></div>
       </div>
 
@@ -1689,6 +1691,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.35"></script>
+  <script type="module" src="./js/main.js?v=2.36"></script>
 </body>
 </html>

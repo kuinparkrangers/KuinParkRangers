@@ -63,6 +63,9 @@ import {
   shareNewsWhatsApp,
   shareNewsArticleLink,
   copyJuruKunciArticleWA,
+  triggerWeekSchedulePosterUpload,
+  handleWeekSchedulePosterUpload,
+  removeWeekSchedulePoster,
   initNewsDeepLinkFromUrl
 } from './tabs/news.js';
 import {
@@ -681,6 +684,9 @@ Object.assign(window, {
   shareNewsWhatsApp,
   shareNewsArticleLink,
   copyJuruKunciArticleWA,
+  triggerWeekSchedulePosterUpload,
+  handleWeekSchedulePosterUpload,
+  removeWeekSchedulePoster,
   shareMatchWhatsApp,
   shareRecapWhatsApp,
   shareRsvpWhatsApp,

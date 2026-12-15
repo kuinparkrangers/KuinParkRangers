@@ -11,6 +11,8 @@ import {
   getTeamById,
   triggerRenderAll
 } from '../state.js';
+import { canManageLeague } from '../auth.js';
+import { saveState } from '../backend.js';
 import {
   computeStandings,
   computePlayersStats,
@@ -19,6 +21,7 @@ import {
 } from '../rating.js';
 import {
   buildAvatarDataUri,
+  compressImageToDataURL,
   renderTeamCrestHTML,
   formatRatingComma,
   getRatingBadgeHex,
@@ -476,13 +479,148 @@ export function initNewsDeepLinkFromUrl() {
   } catch (e) {}
 }
 
+const PREMATCH_POS_ORDER = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
+
+function getWeekPreMatchData(week) {
+  const allTeams = Array.isArray(week && week.teams) ? week.teams : [];
+  const matches = Array.isArray(week && week.matches) ? week.matches : [];
+  const att = (week && week.attendance) || {};
+  const inTeamIds = new Set();
+
+  const teamDetails = allTeams.map((t) => {
+    const posMap = t.playerPositions || {};
+    const roster = (t.playerIds || []).map((pid, idx) => {
+      const sPid = String(pid);
+      inTeamIds.add(sPid);
+      const p = getPlayerById(sPid);
+      const pos = posMap[sPid] || p.preferredPos || 'MID';
+      return {
+        id: sPid,
+        name: p.name,
+        photo: p.photo || '',
+        number: p.number ? String(p.number) : String(idx + 1),
+        pos: PREMATCH_POS_ORDER[pos] !== undefined ? pos : 'MID'
+      };
+    }).sort((a, b) =>
+      (PREMATCH_POS_ORDER[a.pos] ?? 9) - (PREMATCH_POS_ORDER[b.pos] ?? 9) ||
+      (parseInt(a.number, 10) || 99) - (parseInt(b.number, 10) || 99) ||
+      a.name.localeCompare(b.name)
+    );
+
+    const def = roster.filter((r) => r.pos === 'DEF').length;
+    const mid = roster.filter((r) => r.pos === 'MID').length;
+    const fwd = roster.filter((r) => r.pos === 'FWD').length;
+    const formation = def + mid + fwd > 0 ? `${def}-${mid}-${fwd}` : 'Belum diisi';
+    return { team: t, roster, formation };
+  });
+
+  // Prioritaskan tim yang sudah punya jadwal/pemain; jika semua masih kosong, tampilkan semua tim terdaftar
+  const matchTeamIds = new Set();
+  matches.forEach((m) => {
+    if (m.homeTeamId) matchTeamIds.add(String(m.homeTeamId));
+    if (m.awayTeamId) matchTeamIds.add(String(m.awayTeamId));
+  });
+  const activeTeams = teamDetails.filter((td) => td.roster.length > 0 || matchTeamIds.has(String(td.team.id)));
+  const displayTeams = activeTeams.length > 0 ? activeTeams : teamDetails;
+
+  const cadanganPlayers = (store.appState.players || []).filter(
+    (p) => !inTeamIds.has(String(p.id)) && att[String(p.id)] === 'CADANGAN'
+  );
+
+  const scheduledMatches = matches.map((m, idx) => ({
+    id: m.id,
+    num: idx + 1,
+    home: getTeamById(week, m.homeTeamId),
+    away: getTeamById(week, m.awayTeamId),
+    played: Boolean(m.played)
+  }));
+
+  const totalAssigned = displayTeams.reduce((sum, td) => sum + td.roster.length, 0);
+  return { displayTeams, scheduledMatches, cadanganPlayers, totalAssigned };
+}
+
+function buildPreMatchArticle(week) {
+  const pre = getWeekPreMatchData(week);
+  const teamNames = pre.displayTeams.map((td) => td.team.name);
+  const teamNamesText = formatNameListIndo(teamNames);
+  const matchCount = pre.scheduledMatches.length;
+  const venue = week.venue || 'Kuin Mini Soccer Arena';
+  const dateLabel = formatDateIndo(week.date);
+
+  const headline = pickVariant(week.id + '_prematch_h', [
+    `SIAP PANASIN RUMPUT! ${pre.displayTeams.length} Tim Siap Bentrok di ${week.name} — Cek Jadwal & Pembagian Skuad!`,
+    `MATCHDAY LOADING! Ini Jadwal Pertandingan & Susunan Tim Lengkap ${week.name}!`,
+    `GENDANG PERANG DITABUH! ${teamNamesText || 'Skuad KPR'} Siap Adu Gengsi di ${week.name}!`
+  ]);
+
+  const p1 = `Siapkan sepatu, pemanasan dari rumah, dan jangan sampai telat! ${week.name} bakal digelar pada ${dateLabel} bertempat di ${venue}. ${pre.displayTeams.length > 0 ? `Pekan ini ada ${pre.displayTeams.length} tim yang bakal turun ke lapangan—yaitu ${teamNamesText}` : 'Para punggawa KPR siap merumput kembali'}${matchCount > 0 ? `—dengan total ${matchCount} pertandingan panas yang sudah tersusun rapi di jadwal!` : ' dan jadwal pertandingan segera meluncur!'}`;
+
+  let p2;
+  if (matchCount > 0) {
+    const firstM = pre.scheduledMatches[0];
+    const lastM = pre.scheduledMatches[matchCount - 1];
+    p2 = `Laga pembuka bakal langsung memanas lewat duel Match #1 antara ${firstM.home.name} kontra ${firstM.away.name}${matchCount > 1 ? `, dan terus digeber sampai Match #${lastM.num} (${lastM.home.name} vs ${lastM.away.name})` : ''}. ${pre.totalAssigned > 0 ? `Total ${pre.totalAssigned} pemain sudah resmi terbagi ke skuad masing-masing${pre.cadanganPlayers.length > 0 ? ` ditambah ${pre.cadanganPlayers.length} pemain cadangan yang siap turun kapan saja` : ''}.` : 'Pembagian pemain per tim sedang diracik biar semua kubu sama-sama seimbang dan seru!'}`;
+  } else {
+    p2 = pre.totalAssigned > 0
+      ? `Pembagian tim sudah resmi diumumkan dengan total ${pre.totalAssigned} pemain siap tempur${pre.cadanganPlayers.length > 0 ? ` plus ${pre.cadanganPlayers.length} pemain cadangan yang siap siaga` : ''}. Tinggal tunggu jadwal kick-off diumumkan, langsung gas pol!`
+      : `Saat ini panitia sedang menyiapkan susunan skuad dan jadwal pertandingan. Pantau terus halaman News ini biar nggak ketinggalan update tim dan lawan mainmu!`;
+  }
+
+  const p3 = `Siapa yang bakal angkat gelar Champions pekan ini, siapa yang ngebut di papan Top Score & Top Assist, dan tim mana yang bakal masuk Kolom Pundit Juru Kunci? Semua jawabannya bakal ketahuan habis peluit panjang nanti—datang on-time, main sportif, dan bikin pertandingan makin pecah!`;
+
+  return {
+    headline,
+    paragraphs: [p1, p2, p3],
+    body: [p1, p2, p3].join('\n\n'),
+    ...pre
+  };
+}
+
+export function triggerWeekSchedulePosterUpload() {
+  if (!canManageLeague()) return;
+  const inp = document.getElementById('week-schedule-poster-input');
+  if (inp) inp.click();
+}
+
+export async function handleWeekSchedulePosterUpload(event) {
+  if (!canManageLeague()) return;
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const week = getActiveWeek();
+  if (!week) return;
+  try {
+    const dataUrl = await compressImageToDataURL(file, 900, 0.84, false);
+    week.schedulePoster = dataUrl;
+    saveState();
+    triggerRenderAll();
+    showToast(`Poster jadwal ${week.name} berhasil diunggah & tampil di News!`);
+  } catch (err) {
+    showToast('Gagal memproses poster jadwal match.', 'error');
+  }
+  event.target.value = '';
+}
+
+export function removeWeekSchedulePoster() {
+  if (!canManageLeague()) return;
+  const week = getActiveWeek();
+  if (!week) return;
+  week.schedulePoster = '';
+  saveState();
+  triggerRenderAll();
+  showToast('Poster jadwal match dihapus.');
+}
+
 export async function shareNewsArticleLink(weekId, articleKey) {
   const weeks = (store.appState && store.appState.weeks) || [];
   const week = weeks.find((w) => String(w.id) === String(weekId)) || getActiveWeek();
   if (!week) return;
 
   const d = computeWeekNewsDigest(week);
+  const preArticle = buildPreMatchArticle(week);
   const articlesMap = {
+    prematch: { label: 'Preview & Jadwal Pekan Ini', ...preArticle },
+    schedule: { label: 'Jadwal Pertandingan', headline: `Jadwal ${preArticle.scheduledMatches.length} Match ${week.name}`, body: preArticle.body },
+    lineups: { label: 'Pembagian Tim Pekan Ini', headline: `Pembagian ${preArticle.displayTeams.length} Tim ${week.name}`, body: preArticle.body },
     champions: { label: 'Tim Champions', ...buildChampionsArticle(d) },
     motm: { label: 'MOTM Pekan Ini', ...buildMotmArticle(d) },
     keeper: { label: 'Best Keeper', ...buildBestKeeperArticle(d) },
@@ -491,7 +629,7 @@ export async function shareNewsArticleLink(weekId, articleKey) {
     jurukunci: { label: 'Peringkat Paling Bawah', ...buildBottomTeamArticle(d) }
   };
 
-  const info = articlesMap[articleKey] || articlesMap.champions;
+  const info = articlesMap[articleKey] || (d.playedCount === 0 ? articlesMap.prematch : articlesMap.champions);
   const shareUrl = buildNewsArticleUrl(week.id, articleKey);
 
   // Untuk artikel Juru Kunci, sertakan headline + cuplikan pundit kocak agar langsung bikin ngakak saat dibagikan
@@ -507,6 +645,17 @@ export async function shareNewsArticleLink(weekId, articleKey) {
       ...(botNames ? [``, `👥 *Skuad Juru Kunci:* ${botNames}`] : []),
       ``,
       `🔗 Baca hujatan manis lengkapnya di sini:`,
+      shareUrl
+    ].join('\n');
+  } else if (articleKey === 'prematch' || articleKey === 'schedule' || articleKey === 'lineups') {
+    const leadPara = (preArticle.paragraphs && preArticle.paragraphs[0]) || '';
+    sharePayload = [
+      `🔥 *KPR MATCHDAY PREVIEW — ${week.name.toUpperCase()}* ⚽`,
+      `*${info.headline}*`,
+      ``,
+      leadPara,
+      ``,
+      `🔗 Cek jadwal & pembagian tim lengkapnya di sini:`,
       shareUrl
     ].join('\n');
   }
@@ -706,6 +855,8 @@ export function renderNewsTab() {
   const archiveHtml = archiveWeeks.map((w) => {
     const d = computeWeekNewsDigest(w);
     const isSelected = String(w.id) === String(displayWeek.id);
+    const isPreMatch = d.playedCount === 0;
+    const preInfo = isPreMatch ? getWeekPreMatchData(w) : null;
     return `
       <button type="button" onclick="selectNewsWeek('${w.id}')" class="text-left rounded-2xl p-3.5 border transition flex flex-col gap-2 ${
         isSelected
@@ -716,7 +867,9 @@ export function renderNewsTab() {
           <span class="text-xs font-black text-white truncate">${escapeHtml(w.name)}</span>
           ${isSelected
             ? `<span class="px-2 py-0.5 rounded-full bg-pink-500 text-white text-[9px] font-black shrink-0">DIBACA</span>`
-            : `<span class="text-[10px] font-semibold text-zinc-400 shrink-0">${d.playedCount} Match</span>`
+            : isPreMatch
+              ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/35 text-sky-300 text-[9px] font-black shrink-0">JADWAL</span>`
+              : `<span class="text-[10px] font-semibold text-zinc-400 shrink-0">${d.playedCount} Match</span>`
           }
         </div>
         <div class="text-[10.5px] text-zinc-400 flex items-center gap-1.5">
@@ -724,26 +877,328 @@ export function renderNewsTab() {
           <span>${escapeHtml(formatDateIndo(w.date))}</span>
         </div>
         <div class="pt-1.5 border-t border-white/[0.06] space-y-1 text-[11px]">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-zinc-400">🏆 Champions</span>
-            <span class="font-extrabold text-amber-300 truncate">${d.champion ? escapeHtml(d.champion.name) : 'Belum ada'}</span>
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-zinc-400">👑 MOTM</span>
-            <span class="font-bold text-white truncate">${d.motm ? escapeHtml(d.motm.player.name) : '-'}</span>
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-zinc-400">⚽ Top Score</span>
-            <span class="font-bold text-emerald-300 truncate">${d.topScorer && d.topScorer.goals > 0 ? `${escapeHtml(d.topScorer.player.name)} (${d.topScorer.goals}G)` : '-'}</span>
-          </div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-zinc-400">😅 Juru Kunci</span>
-            <span class="font-bold text-rose-300 truncate">${d.bottomTeam ? escapeHtml(d.bottomTeam.name) : '-'}</span>
-          </div>
+          ${isPreMatch ? `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-zinc-400">📅 Jadwal</span>
+              <span class="font-extrabold text-sky-300 truncate">${preInfo.scheduledMatches.length} Match</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-zinc-400">🛡️ Tim</span>
+              <span class="font-bold text-white truncate">${preInfo.displayTeams.length} Tim</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-zinc-400">👥 Skuad</span>
+              <span class="font-bold text-emerald-300 truncate">${preInfo.totalAssigned} Pemain</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-zinc-400">🖼️ Poster</span>
+              <span class="font-bold ${w.schedulePoster ? 'text-pink-300' : 'text-zinc-500'} truncate">${w.schedulePoster ? 'Terpasang' : 'Belum'}</span>
+            </div>
+          ` : `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-zinc-400">🏆 Champions</span>
+              <span class="font-extrabold text-amber-300 truncate">${d.champion ? escapeHtml(d.champion.name) : 'Belum ada'}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-zinc-400">👑 MOTM</span>
+              <span class="font-bold text-white truncate">${d.motm ? escapeHtml(d.motm.player.name) : '-'}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-zinc-400">⚽ Top Score</span>
+              <span class="font-bold text-emerald-300 truncate">${d.topScorer && d.topScorer.goals > 0 ? `${escapeHtml(d.topScorer.player.name)} (${d.topScorer.goals}G)` : '-'}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-zinc-400">😅 Juru Kunci</span>
+              <span class="font-bold text-rose-300 truncate">${d.bottomTeam ? escapeHtml(d.bottomTeam.name) : '-'}</span>
+            </div>
+          `}
         </div>
       </button>
     `;
   }).join('');
+
+  // MODE 1: PRE-MATCH / JADWAL (Saat pekan yang dipilih belum ada klasemen / 0 match selesai)
+  if (digest.playedCount === 0) {
+    const allowEdit = canManageLeague();
+    const pre = buildPreMatchArticle(displayWeek);
+    const hasPoster = Boolean(displayWeek.schedulePoster);
+
+    container.innerHTML = `
+      <!-- HERO PRE-MATCH: POSTER JADWAL DI SAMPING ARTIKEL -->
+      <section id="news-article-prematch" class="relative rounded-3xl overflow-hidden border border-sky-500/35 bg-gradient-to-br from-[#111926] via-[#131318] to-[#0b0b0f] shadow-2xl scroll-mt-24">
+        <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-sky-500/15 blur-3xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-pink-600/15 blur-3xl"></div>
+
+        <div class="relative z-10 p-4 sm:p-7 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-600 text-white text-[10.5px] font-black uppercase tracking-widest shadow-md shadow-sky-600/30">
+                <i class="fa-solid fa-calendar-week"></i>
+                <span>EDISI PRE-MATCH &amp; JADWAL</span>
+              </span>
+              <span class="px-2.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[11px] font-bold text-zinc-200">
+                ${escapeHtml(displayWeek.name)} • ${escapeHtml(formatDateIndo(displayWeek.date))}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="shareNewsWhatsApp('${displayWeek.id}')" class="px-3.5 py-2 rounded-xl bg-green-600/20 hover:bg-green-600/30 border border-green-500/40 text-green-300 text-xs font-extrabold flex items-center gap-1.5 transition">
+                <i class="fa-brands fa-whatsapp"></i>
+                <span>Salin Berita Jadwal WA</span>
+              </button>
+              <button type="button" onclick="shareNewsArticleLink('${displayWeek.id}', 'prematch')" class="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-sky-500/20 border border-white/15 hover:border-sky-400/40 text-zinc-100 text-xs font-bold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-share-nodes"></i>
+                <span>Share Link</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Kolom Kiri: Poster Jadwal Match (Upload Admin) -->
+            <div class="lg:col-span-5 space-y-2.5">
+              ${hasPoster ? `
+                <div class="rounded-2xl overflow-hidden border border-white/15 bg-zinc-950/90 shadow-2xl">
+                  <img src="${displayWeek.schedulePoster}" alt="Poster Jadwal ${escapeHtml(displayWeek.name)}" class="w-full h-auto max-h-[520px] object-contain mx-auto block" />
+                </div>
+              ` : `
+                <div class="rounded-2xl border border-dashed border-sky-400/35 bg-gradient-to-b from-zinc-900/90 via-zinc-950/95 to-black p-6 flex flex-col items-center justify-center text-center min-h-[290px] sm:min-h-[340px] gap-4 shadow-inner">
+                  <img src="${clubLogo}" alt="KPR Crest" class="w-16 h-16 rounded-2xl object-cover border-2 border-pink-500/50 shadow-lg" />
+                  <div class="space-y-1">
+                    <div class="text-[10px] font-black uppercase tracking-[0.22em] text-sky-400">OFFICIAL MATCHDAY SCHEDULE</div>
+                    <h3 class="text-lg font-black text-white">${escapeHtml(displayWeek.name)}</h3>
+                    <div class="text-xs text-zinc-400">${escapeHtml(formatDateIndo(displayWeek.date))} • ${escapeHtml(displayWeek.venue || 'Kuin Mini Soccer Arena')}</div>
+                  </div>
+                  ${pre.displayTeams.length > 0 ? `
+                    <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      ${pre.displayTeams.map((td) => `
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/[0.05] border border-white/10 text-[11px] font-bold text-white">
+                          ${renderTeamCrestHTML(td.team, 'w-5 h-5 rounded-md', 'text-[8px]')}
+                          <span>${escapeHtml(td.team.name)}</span>
+                        </span>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                  ${allowEdit ? `
+                    <button type="button" onclick="triggerWeekSchedulePosterUpload()" class="mt-1 px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-pink-600/25 transition">
+                      <i class="fa-solid fa-cloud-arrow-up"></i>
+                      <span>Upload Poster Jadwal Match</span>
+                    </button>
+                  ` : ''}
+                </div>
+              `}
+
+              ${allowEdit && hasPoster ? `
+                <div class="flex items-center justify-between gap-2 px-1">
+                  <span class="text-[10.5px] text-zinc-400 font-semibold">Poster Jadwal Pekan Ini</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="triggerWeekSchedulePosterUpload()" class="px-2.5 py-1 rounded-lg bg-pink-600/20 hover:bg-pink-600/35 border border-pink-500/40 text-pink-200 text-[11px] font-bold inline-flex items-center gap-1 transition">
+                      <i class="fa-solid fa-camera"></i>
+                      <span>Ganti Poster</span>
+                    </button>
+                    <button type="button" onclick="removeWeekSchedulePoster()" class="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-700/50 text-rose-300 text-[11px] font-bold transition" title="Hapus poster">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Kolom Kanan: Artikel Bahasa Gaul di Samping Poster -->
+            <div class="lg:col-span-7 flex flex-col justify-between space-y-4">
+              <div class="space-y-3">
+                <div class="inline-flex items-center gap-2 text-sky-300 text-xs font-black uppercase tracking-wider">
+                  <i class="fa-solid fa-bullhorn"></i>
+                  <span>PREVIEW PERTANDINGAN &amp; PEMBAGIAN TIM</span>
+                </div>
+                <h2 class="text-xl sm:text-3xl font-black text-white leading-tight tracking-tight">
+                  ${escapeHtml(pre.headline)}
+                </h2>
+                <div class="space-y-2.5 text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                  ${pre.paragraphs.map((para) => `<p>${escapeHtml(para)}</p>`).join('')}
+                </div>
+              </div>
+
+              <!-- Ringkasan Info Cepat -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div class="rounded-xl bg-black/40 border border-white/[0.08] p-2.5 text-center">
+                  <div class="text-[10px] font-bold text-zinc-400">Tim Main</div>
+                  <div class="text-base font-black text-white">${pre.displayTeams.length} Tim</div>
+                </div>
+                <div class="rounded-xl bg-black/40 border border-white/[0.08] p-2.5 text-center">
+                  <div class="text-[10px] font-bold text-zinc-400">Jadwal Match</div>
+                  <div class="text-base font-black text-sky-400">${pre.scheduledMatches.length} Laga</div>
+                </div>
+                <div class="rounded-xl bg-black/40 border border-white/[0.08] p-2.5 text-center">
+                  <div class="text-[10px] font-bold text-zinc-400">Skuad Siap</div>
+                  <div class="text-base font-black text-emerald-400">${pre.totalAssigned} Pemain</div>
+                </div>
+                <div class="rounded-xl bg-black/40 border border-white/[0.08] p-2.5 text-center">
+                  <div class="text-[10px] font-bold text-zinc-400">Cadangan</div>
+                  <div class="text-base font-black text-amber-400">${pre.cadanganPlayers.length} Orang</div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button type="button" onclick="switchTab('match')" class="px-3.5 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md shadow-pink-600/25 transition">
+                  <i class="fa-solid fa-futbol"></i>
+                  <span>Buka Jadwal Match</span>
+                </button>
+                <button type="button" onclick="switchTab('transfer')" class="px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-zinc-100 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i class="fa-solid fa-right-left"></i>
+                  <span>Lihat Pembagian Tim &amp; PNG</span>
+                </button>
+                ${latestPlayedWeek && String(latestPlayedWeek.id) !== String(displayWeek.id) ? `
+                  <button type="button" onclick="selectNewsWeek('${latestPlayedWeek.id}')" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-amber-200 text-xs font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-trophy"></i>
+                    <span>Lihat Hasil ${escapeHtml(latestPlayedWeek.name)}</span>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: JADWAL PERTANDINGAN PEKAN INI -->
+      <article id="news-article-schedule" class="bg-kpr-card rounded-2xl border border-kpr-border overflow-hidden shadow-lg scroll-mt-24">
+        <div class="px-4 sm:px-5 py-3 border-b border-kpr-border bg-sky-500/10 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-calendar-days text-sky-400"></i>
+            <h3 class="text-xs sm:text-sm font-black uppercase tracking-wider text-white">Jadwal Match — ${escapeHtml(displayWeek.name)}</h3>
+            <span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/35 text-sky-200 text-[10px] font-black">${pre.scheduledMatches.length} Match</span>
+          </div>
+          <button type="button" onclick="shareNewsArticleLink('${displayWeek.id}', 'schedule')" class="px-3 py-1 rounded-xl bg-white/[0.06] hover:bg-sky-500/20 border border-white/10 text-zinc-200 text-[11px] font-bold inline-flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-share-nodes text-[10px]"></i>
+            <span>Share Link</span>
+          </button>
+        </div>
+
+        <div class="p-4 sm:p-5">
+          ${pre.scheduledMatches.length === 0 ? `
+            <div class="text-center py-6 space-y-2">
+              <div class="text-xs text-zinc-400">Jadwal pertandingan untuk <strong>${escapeHtml(displayWeek.name)}</strong> belum dibuat.</div>
+              ${allowEdit ? `<button type="button" onclick="switchTab('match')" class="px-3.5 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-200 text-xs font-extrabold">Atur Jadwal Match di Tab Match →</button>` : ''}
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${pre.scheduledMatches.map((m) => `
+                <div class="rounded-xl bg-kpr-elevated/80 border border-kpr-border px-3 py-2.5 flex items-center justify-between gap-2">
+                  <span class="px-2 py-0.5 rounded-lg bg-zinc-900 border border-white/10 text-[10px] font-black text-sky-300 shrink-0 tabular-nums">M#${m.num}</span>
+                  <div class="flex items-center justify-center gap-2 min-w-0 flex-1">
+                    <div class="flex items-center justify-end gap-1.5 min-w-0 flex-1">
+                      <span class="text-xs font-extrabold text-white truncate">${escapeHtml(m.home.name)}</span>
+                      ${renderTeamCrestHTML(m.home, 'w-6 h-6 rounded-md shrink-0', 'text-[8px]')}
+                    </div>
+                    <span class="px-1.5 py-0.5 rounded bg-pink-600/20 border border-pink-500/35 text-[10px] font-black text-pink-300 shrink-0">VS</span>
+                    <div class="flex items-center justify-start gap-1.5 min-w-0 flex-1">
+                      ${renderTeamCrestHTML(m.away, 'w-6 h-6 rounded-md shrink-0', 'text-[8px]')}
+                      <span class="text-xs font-extrabold text-white truncate">${escapeHtml(m.away.name)}</span>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      </article>
+
+      <!-- SECTION 3: TIM YANG BERMAIN & PEMBAGIAN TIM -->
+      <article id="news-article-lineups" class="bg-kpr-card rounded-2xl border border-kpr-border overflow-hidden shadow-lg scroll-mt-24">
+        <div class="px-4 sm:px-5 py-3 border-b border-kpr-border bg-emerald-500/10 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <i class="fa-solid fa-users-line text-emerald-400"></i>
+            <h3 class="text-xs sm:text-sm font-black uppercase tracking-wider text-white">Tim yang Bermain &amp; Pembagian Tim</h3>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-[10px] font-black">${pre.displayTeams.length} Tim • ${pre.totalAssigned} Pemain</span>
+          </div>
+          <button type="button" onclick="shareNewsArticleLink('${displayWeek.id}', 'lineups')" class="px-3 py-1 rounded-xl bg-white/[0.06] hover:bg-emerald-500/20 border border-white/10 text-zinc-200 text-[11px] font-bold inline-flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-share-nodes text-[10px]"></i>
+            <span>Share Link</span>
+          </button>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${pre.displayTeams.map(({ team, roster, formation }) => `
+              <div class="rounded-2xl bg-kpr-elevated/80 border border-kpr-border overflow-hidden flex flex-col">
+                <div class="px-4 py-3 border-b border-kpr-border flex items-center justify-between gap-2" style="background: linear-gradient(90deg, ${team.color || '#ec4899'}26 0%, transparent 100%);">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${renderTeamCrestHTML(team, 'w-9 h-9 rounded-xl shadow shrink-0', 'text-xs')}
+                    <div class="min-w-0">
+                      <h4 class="text-sm font-black text-white truncate">${escapeHtml(team.name)}</h4>
+                      <div class="text-[10.5px] text-zinc-400 font-semibold">${roster.length} Pemain • Formasi ${escapeHtml(formation)}</div>
+                    </div>
+                  </div>
+                  <span class="w-3 h-3 rounded-full border border-white/30 shrink-0" style="background-color:${team.color || '#ec4899'};"></span>
+                </div>
+
+                <div class="p-3 space-y-1.5 flex-1">
+                  ${roster.length === 0 ? `
+                    <div class="text-center py-4 text-xs text-zinc-500">Pemain tim ini belum dimasukkan.</div>
+                  ` : roster.map((p, idx) => `
+                    <button type="button" onclick="openPlayerProfileModal('${p.id}')" class="w-full px-2.5 py-1.5 rounded-xl bg-zinc-950/70 hover:bg-zinc-900 border border-white/[0.06] hover:border-pink-500/35 flex items-center justify-between gap-2 text-left transition group">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-[10px] font-black text-zinc-500 w-4 text-center tabular-nums">${idx + 1}</span>
+                        <img src="${p.photo || buildAvatarDataUri(p.name, team.color)}" alt="${escapeHtml(p.name)}" class="w-7 h-7 rounded-full object-cover shrink-0 border border-white/10" />
+                        <span class="text-xs font-bold text-white truncate group-hover:text-pink-400 transition">${escapeHtml(p.name)}</span>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-white/10 text-[10px] font-black text-emerald-300 shrink-0">${escapeHtml(p.pos)}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          ${pre.cadanganPlayers.length > 0 ? `
+            <div class="rounded-2xl bg-amber-500/[0.07] border border-amber-500/25 p-3.5 space-y-2">
+              <div class="text-[11px] font-black uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                <i class="fa-solid fa-clock"></i>
+                <span>Pemain Cadangan Siap Siaga (${pre.cadanganPlayers.length})</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${pre.cadanganPlayers.map((p) => `
+                  <button type="button" onclick="openPlayerProfileModal('${p.id}')" class="inline-flex items-center gap-2 px-2.5 py-1 rounded-xl bg-zinc-950/80 hover:bg-zinc-900 border border-amber-500/30 text-xs font-bold text-amber-100 transition">
+                    <img src="${p.photo || buildAvatarDataUri(p.name)}" alt="${escapeHtml(p.name)}" class="w-5 h-5 rounded-full object-cover shrink-0" />
+                    <span>${escapeHtml(p.name)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      </article>
+
+      <!-- ARSIP BERITA PEKAN LAINNYA -->
+      <section class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
+            <i class="fa-solid fa-clock-rotate-left text-pink-500"></i>
+            <span>Arsip Berita KPR Setiap Pekan (${weeks.length} Edisi)</span>
+          </h3>
+          <span class="text-[11px] text-zinc-400">Ketuk pekan mana saja untuk baca berita lengkapnya</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          ${archiveHtml}
+        </div>
+      </section>
+    `;
+
+    document.dispatchEvent(new CustomEvent('kpr:sync-selects'));
+
+    if (store.highlightNewsArticle) {
+      const targetKey = store.highlightNewsArticle;
+      store.highlightNewsArticle = '';
+      setTimeout(() => {
+        const targetEl = document.getElementById(`news-article-${targetKey}`);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          targetEl.classList.add('news-article-highlight');
+          setTimeout(() => targetEl.classList.remove('news-article-highlight'), 3500);
+        }
+      }, 120);
+    }
+    return;
+  }
 
   const champTeamObj = digest.champion
     ? (displayWeek.teams || []).find((t) => t.name === digest.champion.name) || { name: digest.champion.name, color: digest.champion.color, logo: digest.champion.logo }
@@ -1108,6 +1563,55 @@ export async function shareNewsWhatsApp(weekId) {
   if (!week) return;
 
   const d = computeWeekNewsDigest(week);
+  const editionUrl = buildNewsArticleUrl(week.id, '');
+
+  // Jika pekan belum ada klasemen / match selesai -> salin artikel Pre-Match (Jadwal + Tim + Pembagian Tim)
+  if (d.playedCount === 0) {
+    const pre = buildPreMatchArticle(week);
+    const lines = [
+      `🔥 *KPR MATCHDAY PREVIEW — ${week.name.toUpperCase()}* ⚽`,
+      `📅 ${formatDateIndo(week.date)} | 📍 ${week.venue || 'Kuin Mini Soccer Arena'}`,
+      ``,
+      `*${pre.headline}*`,
+      ``,
+      ...pre.paragraphs.flatMap((p) => [p, ``])
+    ];
+
+    if (pre.scheduledMatches.length > 0) {
+      lines.push(`📅 *JADWAL PERTANDINGAN (${pre.scheduledMatches.length} Match):*`);
+      pre.scheduledMatches.forEach((m) => {
+        lines.push(`${m.num}. ${m.home.name} vs ${m.away.name}`);
+      });
+      lines.push(``);
+    }
+
+    if (pre.displayTeams.length > 0) {
+      lines.push(`👕 *TIM YANG BERMAIN & PEMBAGIAN TIM:*`);
+      pre.displayTeams.forEach(({ team, roster }) => {
+        lines.push(``, `*${team.name}* (${roster.length} pemain):`);
+        if (roster.length === 0) {
+          lines.push(`- Belum ada pemain`);
+        } else {
+          roster.forEach((p, idx) => lines.push(`${idx + 1}. ${p.name} [${p.pos}]`));
+        }
+      });
+    }
+
+    if (pre.cadanganPlayers.length > 0) {
+      lines.push(``, `⏳ *CADANGAN (${pre.cadanganPlayers.length} pemain):*`);
+      pre.cadanganPlayers.forEach((p, idx) => lines.push(`${idx + 1}. ${p.name}`));
+    }
+
+    lines.push(``, `🔗 Lihat poster & info lengkap di web: ${editionUrl}`);
+    const copied = await copyTextSafe(lines.join('\n'));
+    if (copied) {
+      showToast('Berita jadwal & pembagian tim berhasil disalin untuk Grup WA!');
+    } else {
+      showToast('Gagal menyalin otomatis. Coba ulangi.', 'error');
+    }
+    return;
+  }
+
   const champ = buildChampionsArticle(d);
   const motm = buildMotmArticle(d);
   const gk = buildBestKeeperArticle(d);
@@ -1115,7 +1619,6 @@ export async function shareNewsWhatsApp(weekId) {
   const ta = buildTopAssistArticle(d);
   const bot = buildBottomTeamArticle(d);
   const botNames = d.bottomTeamPlayers.map((p) => p.name).join(', ');
-  const editionUrl = buildNewsArticleUrl(week.id, '');
 
   const lines = [
     `🔥 *KPR WEEKLY NEWS — ${week.name.toUpperCase()}* 🔥`,
