@@ -14,6 +14,10 @@ import {
 import { canManageLeague } from '../auth.js';
 import {
   saveState,
+  isGoogleAppsScriptEnv,
+  runGasMethod,
+  getBackendApiUrl,
+  isGasExecUrl,
   submitArticleCommentToBackend,
   deleteArticleCommentFromBackend
 } from '../backend.js';
@@ -651,6 +655,102 @@ export function removeWeekChampionsPoster() {
   showToast('Poster Champions dihapus.');
 }
 
+function triggerFileHrefDownload(href, filename) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+export async function downloadNewsPoster(weekId, posterType = 'champions') {
+  const weeks = (store.appState && store.appState.weeks) || [];
+  const week = weeks.find((w) => String(w.id) === String(weekId)) || getActiveWeek();
+  if (!week) return;
+
+  const isSchedule = posterType === 'schedule';
+  const posterSrc = isSchedule ? week.schedulePoster : week.championsPoster;
+  if (!posterSrc) {
+    showToast('Poster belum tersedia untuk diunduh.', 'error');
+    return;
+  }
+
+  const btnId = isSchedule ? 'btn-download-news-schedule-poster' : 'btn-download-news-champions-poster';
+  const btn = document.getElementById(btnId);
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-xs"></i>`;
+  }
+
+  const safeSlug = String(week.name || week.id || 'Pekan').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const baseFilename = `KPR_Poster_${isSchedule ? 'Jadwal' : 'Champions'}_${safeSlug}`;
+
+  try {
+    // 1. Jika data URL inline (Staging Lokal / baru diupload) -> langsung unduh
+    if (String(posterSrc).startsWith('data:image/')) {
+      const extMatch = String(posterSrc).match(/^data:image\/([a-zA-Z0-9.+-]+);/);
+      const rawExt = extMatch ? extMatch[1].toLowerCase() : 'jpg';
+      const ext = rawExt.includes('png') ? 'png' : rawExt.includes('webp') ? 'webp' : 'jpg';
+      triggerFileHrefDownload(posterSrc, `${baseFilename}.${ext}`);
+      showToast('Foto poster berhasil diunduh!');
+      return;
+    }
+
+    // 2. Jika URL eksternal (Google Drive Production) -> coba fetch blob langsung
+    try {
+      const res = await fetch(posterSrc, { mode: 'cors' });
+      if (res.ok) {
+        const blob = await res.blob();
+        const mime = (blob.type || 'image/jpeg').toLowerCase();
+        const ext = mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : 'jpg';
+        const objUrl = URL.createObjectURL(blob);
+        triggerFileHrefDownload(objUrl, `${baseFilename}.${ext}`);
+        setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+        showToast('Foto poster berhasil diunduh!');
+        return;
+      }
+    } catch (e) {}
+
+    // 3. Fallback bebas-CORS via proxy Google Apps Script (apiGetImageBase64)
+    let dataUrl = '';
+    try {
+      if (isGoogleAppsScriptEnv()) {
+        const gasRes = await runGasMethod('apiGetImageBase64', posterSrc);
+        if (gasRes && gasRes.ok && gasRes.dataUrl) dataUrl = gasRes.dataUrl;
+      } else {
+        const apiUrl = getBackendApiUrl();
+        if (apiUrl && isGasExecUrl(apiUrl)) {
+          const proxyRes = await fetch(`${apiUrl}?action=imageBase64&url=${encodeURIComponent(posterSrc)}`);
+          if (proxyRes.ok) {
+            const proxyJson = await proxyRes.json();
+            if (proxyJson && proxyJson.ok && proxyJson.dataUrl) dataUrl = proxyJson.dataUrl;
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (dataUrl) {
+      const extMatch = String(dataUrl).match(/^data:image\/([a-zA-Z0-9.+-]+);/);
+      const rawExt = extMatch ? extMatch[1].toLowerCase() : 'jpg';
+      const ext = rawExt.includes('png') ? 'png' : rawExt.includes('webp') ? 'webp' : 'jpg';
+      triggerFileHrefDownload(dataUrl, `${baseFilename}.${ext}`);
+      showToast('Foto poster berhasil diunduh!');
+      return;
+    }
+
+    // 4. Fallback terakhir: buka gambar di tab baru agar bisa disimpan manual
+    window.open(posterSrc, '_blank', 'noopener');
+    showToast('Poster dibuka di tab baru untuk disimpan.', 'info');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  }
+}
+
 export async function shareNewsArticleLink(weekId, articleKey) {
   const weeks = (store.appState && store.appState.weeks) || [];
   const week = weeks.find((w) => String(w.id) === String(weekId)) || getActiveWeek();
@@ -1202,8 +1302,11 @@ export function renderNewsTab() {
             <!-- Kolom Kiri: Poster Jadwal Match (Upload Admin) -->
             <div class="lg:col-span-5 space-y-2.5">
               ${hasPoster ? `
-                <div class="rounded-2xl overflow-hidden border border-white/15 bg-zinc-950/90 shadow-2xl">
+                <div class="relative group rounded-2xl overflow-hidden border border-white/15 bg-zinc-950/90 shadow-2xl">
                   <img src="${displayWeek.schedulePoster}" alt="Poster Jadwal ${escapeHtml(displayWeek.name)}" class="w-full h-auto max-h-[520px] object-contain mx-auto block" />
+                  <button id="btn-download-news-schedule-poster" type="button" onclick="downloadNewsPoster('${escapeHtml(displayWeek.id)}', 'schedule')" class="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl bg-black/70 hover:bg-emerald-600/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-lg transition disabled:opacity-60" title="Unduh Foto Poster Jadwal" aria-label="Unduh Foto Poster Jadwal">
+                    <i class="fa-solid fa-download text-xs"></i>
+                  </button>
                 </div>
               ` : `
                 <div class="rounded-2xl border border-dashed border-sky-400/35 bg-gradient-to-b from-zinc-900/90 via-zinc-950/95 to-black p-6 flex flex-col items-center justify-center text-center min-h-[290px] sm:min-h-[340px] gap-4 shadow-inner">
@@ -1498,8 +1601,11 @@ export function renderNewsTab() {
           <!-- Poster Champions (Kiri) Berdampingan dengan Artikel Champions (Kanan) -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div class="lg:col-span-5 space-y-2">
-              <div class="rounded-2xl overflow-hidden border border-amber-400/40 bg-zinc-950/90 shadow-2xl">
+              <div class="relative group rounded-2xl overflow-hidden border border-amber-400/40 bg-zinc-950/90 shadow-2xl">
                 <img src="${displayWeek.championsPoster}" alt="Poster Champions ${escapeHtml(displayWeek.name)}" class="w-full h-auto max-h-[540px] object-contain mx-auto block" />
+                <button id="btn-download-news-champions-poster" type="button" onclick="downloadNewsPoster('${escapeHtml(displayWeek.id)}', 'champions')" class="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl bg-black/70 hover:bg-emerald-600/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-lg transition disabled:opacity-60" title="Unduh Foto Poster Champions" aria-label="Unduh Foto Poster Champions">
+                  <i class="fa-solid fa-download text-xs"></i>
+                </button>
               </div>
               <div class="text-center text-[10.5px] font-bold uppercase tracking-wider text-amber-300/80">
                 🏆 Official Champions Poster — ${escapeHtml(displayWeek.name)}
