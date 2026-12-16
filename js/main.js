@@ -500,7 +500,23 @@ function isStandaloneAppMode() {
 
 function initPWA() {
   if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    const needsTailwindRecovery = typeof window.tailwind === 'undefined';
+    if (needsTailwindRecovery) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        try {
+          if (!sessionStorage.getItem('kpr_sw_recovered_v244')) {
+            sessionStorage.setItem('kpr_sw_recovered_v244', '1');
+            window.location.reload();
+          }
+        } catch (e) {}
+      });
+    }
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+      })
+      .catch(() => {});
   }
 
   // Tampilkan tombol Install App jika belum terpasang sebagai aplikasi standalone (mendukung Android & iOS)

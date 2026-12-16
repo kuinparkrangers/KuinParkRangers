@@ -30,31 +30,33 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.43" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.44" />
 
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif']
-          },
-          colors: {
-            kpr: {
-              pink: '#ec4899',
-              pinkDark: '#be185d',
-              black: '#09090b',
-              card: '#121216',
-              elevated: '#1a1a21',
-              border: '#272730',
-              pitch: '#18181b',
-              pitchLine: '#2c2c33'
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif']
+            },
+            colors: {
+              kpr: {
+                pink: '#ec4899',
+                pinkDark: '#be185d',
+                black: '#09090b',
+                card: '#121216',
+                elevated: '#1a1a21',
+                border: '#272730',
+                pitch: '#18181b',
+                pitchLine: '#2c2c33'
+              }
             }
           }
         }
-      }
-    };
+      };
+    }
   </script>
 </head>
 <body class="min-h-screen flex flex-col bg-kpr-black text-zinc-100 selection:bg-pink-500 selection:text-white">
@@ -1667,6 +1669,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.43"></script>
+  <script type="module" src="./js/main.js?v=2.44"></script>
 </body>
 </html>

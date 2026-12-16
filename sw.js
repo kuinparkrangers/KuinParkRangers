@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kpr-match-hub-v2.43';
+const CACHE_NAME = 'kpr-match-hub-v2.44';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -51,8 +51,9 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Always network-only for Google Apps Script API calls
-  if (url.hostname.includes('script.google.com') || url.hostname.includes('googleusercontent.com')) {
+  // Jangan pernah mencegat request lintas-origin (Tailwind CDN, Fonts, FontAwesome, Google Apps Script, Drive, dll.)
+  // Di Safari, mencegat request redirect/no-cors lintas-origin di Service Worker dapat menggagalkan pemuatan Tailwind CSS.
+  if (url.origin !== self.location.origin) {
     return;
   }
 
@@ -62,16 +63,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first (bypass browser HTTP cache on GitHub Pages) for app assets with offline fallback
+  // Network-first aman Safari untuk aset same-origin dengan fallback cache offline
   event.respondWith(
-    fetch(req, { cache: 'reload' })
+    fetch(req)
       .then((res) => {
-        if (res && res.status === 200 && url.origin === self.location.origin) {
+        if (res && res.status === 200) {
           const cloned = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, cloned)).catch(() => {});
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(() => caches.match(req).then((cached) => cached || Response.error()))
   );
 });
