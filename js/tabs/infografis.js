@@ -52,6 +52,25 @@ function formatEventListText(items) {
   return (items || []).map((x) => `${x.name}${x.count > 1 ? ` (${x.count})` : ''}`).join(', ');
 }
 
+function renderStatPartActionButtons(part, targetId = '', compact = true) {
+  const sz = compact ? 'w-7 h-7 sm:w-8 sm:h-8' : 'w-8 h-8 sm:w-9 sm:h-9';
+  const safePart = escapeHtml(part);
+  const safeTarget = escapeHtml(targetId);
+  return `
+    <div class="inline-flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
+      <button type="button" onclick="previewStatPartPNG('${safePart}', '${safeTarget}', this)" class="${sz} rounded-lg bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/35 text-sky-300 text-[11px] flex items-center justify-center transition disabled:opacity-60" title="Preview PNG bagian ini" aria-label="Preview PNG">
+        <i class="fa-solid fa-eye"></i>
+      </button>
+      <button type="button" onclick="downloadStatPartPNG('${safePart}', '${safeTarget}', this)" class="${sz} rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-300 text-[11px] flex items-center justify-center transition disabled:opacity-60" title="Unduh PNG bagian ini" aria-label="Unduh PNG">
+        <i class="fa-solid fa-download"></i>
+      </button>
+      <button type="button" onclick="shareStatPartToSocial('${safePart}', '${safeTarget}', this)" class="${sz} rounded-lg bg-pink-500/15 hover:bg-pink-500/30 border border-pink-400/35 text-pink-300 text-[11px] flex items-center justify-center transition disabled:opacity-60" title="Share ke Sosmed (IG, TikTok, FB, WA, dll.)" aria-label="Share ke Sosmed">
+        <i class="fa-solid fa-share-nodes"></i>
+      </button>
+    </div>
+  `;
+}
+
 const TEMPLATE_META = {
   pitch: { label: 'Formasi Per Tim', icon: 'fa-solid fa-shirt text-pink-400 text-xs' },
   totw: { label: 'Team of The Week', icon: 'fa-solid fa-star text-emerald-400 text-xs' },
@@ -281,8 +300,11 @@ export function renderInfografisTab() {
               ${renderTeamCrestHTML(at, 'w-8 h-8 rounded-full', 'text-xs')}
             </div>
           </div>
-          <div class="px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-wider ${m.played ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20' : 'bg-amber-500/15 text-amber-300 border border-amber-500/20'}">
-            ${m.played ? 'FULL TIME' : 'LIVE / DRAFT'}
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="px-2.5 py-1 rounded-lg text-[10px] font-bold tracking-wider whitespace-nowrap ${m.played ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20' : 'bg-amber-500/15 text-amber-300 border border-amber-500/20'}">
+              ${m.played ? 'FULL TIME' : 'LIVE / DRAFT'}
+            </div>
+            ${renderStatPartActionButtons('score_banner')}
           </div>
         </div>
         ${hasAnyEvent ? `
@@ -337,9 +359,10 @@ export function renderInfografisTab() {
               <div class="text-[11px] text-zinc-400">Dilengkapi info Gol, Assist &amp; Own Goal • Klik kartu untuk detail match</div>
             </div>
           </div>
-          <div class="flex items-center gap-2 text-[11px] font-semibold">
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
             <span class="px-2.5 py-1 rounded-lg bg-emerald-500/12 border border-emerald-500/20 text-emerald-300">${playedCount} Selesai</span>
             <span class="px-2.5 py-1 rounded-lg bg-zinc-900/80 border border-white/[0.08] text-zinc-300">${matchList.length} Match</span>
+            ${renderStatPartActionButtons('score_banner')}
           </div>
         </div>
 
@@ -485,7 +508,10 @@ function renderMotmSpotlightTemplate(week, gridEl) {
           <div class="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400">KUIN PARK RANGERS</div>
           <div class="text-[11px] sm:text-xs font-bold text-zinc-400 mt-0.5 leading-snug">${escapeHtml(week.name)} • <span class="whitespace-nowrap">Match #${matchIdx + 1}</span></div>
         </div>
-        <span class="px-2.5 sm:px-3 py-1 rounded-full bg-amber-400 text-black text-[10.5px] sm:text-[11px] font-black tracking-wider whitespace-nowrap shrink-0">★ MOTM</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="px-2.5 sm:px-3 py-1 rounded-full bg-amber-400 text-black text-[10.5px] sm:text-[11px] font-black tracking-wider whitespace-nowrap shrink-0">★ MOTM</span>
+          ${renderStatPartActionButtons('motm')}
+        </div>
       </div>
 
       <div class="relative z-10 flex flex-col items-center text-center my-auto py-4">
@@ -558,10 +584,14 @@ function renderMatchdayResultTemplate(week, gridEl) {
 
   gridEl.innerHTML = `
     <div class="w-full ${ratioClass} rounded-3xl border border-white/[0.09] bg-gradient-to-br from-[#19131a] via-[#131318] to-[#0b0b0f] p-6 sm:p-8 flex flex-col justify-between shadow-2xl relative overflow-hidden">
-      <div class="text-center">
-        <div class="text-[10px] font-extrabold uppercase tracking-[0.25em] text-pink-300/90">FULL TIME RESULT</div>
-        <h3 class="text-lg font-black text-white mt-1">KUIN PARK RANGERS</h3>
-        <div class="text-xs text-zinc-400">${escapeHtml(week.name)} • Match #${matchIdx + 1}</div>
+      <div class="flex items-start justify-between gap-2">
+        <div class="w-24 hidden sm:block"></div>
+        <div class="text-center flex-1">
+          <div class="text-[10px] font-extrabold uppercase tracking-[0.25em] text-pink-300/90">FULL TIME RESULT</div>
+          <h3 class="text-lg font-black text-white mt-1">KUIN PARK RANGERS</h3>
+          <div class="text-xs text-zinc-400">${escapeHtml(week.name)} • Match #${matchIdx + 1}</div>
+        </div>
+        <div class="shrink-0">${renderStatPartActionButtons('matchday')}</div>
       </div>
 
       <div class="my-auto py-4 space-y-5">
@@ -673,7 +703,12 @@ function renderStandingsPosterTemplate(week, gridEl) {
       </div>
 
       <!-- Standings Table with Team Logos -->
-      <div class="rounded-2xl bg-black/45 border border-white/10 overflow-x-auto">
+      <div class="rounded-2xl bg-black/45 border border-white/10 overflow-hidden">
+        <div class="px-3 py-2 border-b border-white/10 bg-white/[0.03] flex items-center justify-between gap-2">
+          <span class="text-[10px] font-black uppercase tracking-wider text-zinc-300">Tabel Klasemen Tim</span>
+          ${renderStatPartActionButtons('standings_table')}
+        </div>
+        <div class="overflow-x-auto">
         <table class="w-full text-xs">
           <thead>
             <tr class="bg-white/5 text-zinc-400 text-[10px] uppercase">
@@ -702,11 +737,15 @@ function renderStandingsPosterTemplate(week, gridEl) {
             `).join('')}
           </tbody>
         </table>
+        </div>
       </div>
 
       <!-- 5 Leaders with Photos -->
       <div class="space-y-2">
-        <div class="text-[10px] font-black uppercase tracking-wider text-zinc-400 text-center">Awards &amp; Leaders Pekan Ini</div>
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div class="text-[10px] font-black uppercase tracking-wider text-zinc-400">Awards &amp; Leaders Pekan Ini</div>
+          ${renderStatPartActionButtons('leaders_only')}
+        </div>
         <div class="grid ${store.infografisRatio === 'story' ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-5'} gap-2.5">
           ${leaderCards.map((c, idx) => {
             const p = c.rec ? c.rec.player : null;
@@ -872,9 +911,9 @@ function renderSingleSofascoreTeamCard(card) {
           }
           <span class="text-xs sm:text-base font-extrabold text-white tracking-tight truncate">${escapeHtml(card.teamName)}</span>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <span class="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[11px] sm:text-xs font-bold text-zinc-300 whitespace-nowrap tabular-nums">${escapeHtml(card.formation)}</span>
-          <span class="text-[11px] font-semibold text-zinc-500 hidden sm:inline">${escapeHtml(card.subtitle)}</span>
+          ${renderStatPartActionButtons('team', card.teamId)}
         </div>
       </div>
 

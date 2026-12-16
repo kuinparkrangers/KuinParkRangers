@@ -123,8 +123,13 @@ import {
   previewStatisticPNG,
   downloadInfografisPNG,
   shareStatisticToWA,
+  shareStatisticToSocial,
   downloadPreviewModalPNG,
   sharePreviewModalToWA,
+  sharePreviewModalToSocial,
+  previewStatPartPNG,
+  downloadStatPartPNG,
+  shareStatPartToSocial,
   downloadPlayerCardPNG,
   downloadRecapPNG,
   shareRecapImageToWA,
@@ -148,7 +153,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=2.46';
+} from './canvasExport.js?v=2.47';
 import {
   renderTransferTab,
   toggleTeamRosterBadgeMode,
@@ -677,8 +682,13 @@ Object.assign(window, {
   previewStatisticPNG,
   downloadInfografisPNG,
   shareStatisticToWA,
+  shareStatisticToSocial,
   downloadPreviewModalPNG,
   sharePreviewModalToWA,
+  sharePreviewModalToSocial,
+  previewStatPartPNG,
+  downloadStatPartPNG,
+  shareStatPartToSocial,
   downloadPlayerCardPNG,
   downloadRecapPNG,
   shareRecapImageToWA,
