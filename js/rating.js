@@ -3,7 +3,7 @@
 // =========================================================
 
 import { DEFAULT_RATING_WEIGHTS } from './config.js';
-import { store, getPlayerById, getTeamById } from './state.js';
+import { store, getPlayerById, getTeamById, getWeekRatingWeights } from './state.js';
 
 export function getMatchEffectiveScores(match) {
   const homeLineup = (match.lineups && match.lineups.home) || [];
@@ -29,8 +29,8 @@ export function getMatchEffectiveScores(match) {
   return { homeScore, awayScore, homeCS, awayCS, homeOG, awayOG };
 }
 
-export function calculatePlayerMatchRating(entry, teamCleanSheet, teamWon = false) {
-  const w = (store.appState && store.appState.ratingWeights) || DEFAULT_RATING_WEIGHTS;
+export function calculatePlayerMatchRating(entry, teamCleanSheet, teamWon = false, weights = null) {
+  const w = weights || (store.appState && store.appState.ratingWeights) || DEFAULT_RATING_WEIGHTS;
   const pos = entry.pos || 'MID';
   const goals = Number(entry.goals) || 0;
   const assists = Number(entry.assists) || 0;
@@ -81,20 +81,23 @@ export function calculatePlayerMatchRating(entry, teamCleanSheet, teamWon = fals
   return { rating, csBonus, csEligible, winBonus };
 }
 
-export function evaluateMatchRatingsAndMOTM(match) {
+export function evaluateMatchRatingsAndMOTM(match, weekOrWeights = null) {
   const scores = getMatchEffectiveScores(match);
   const homeLineup = (match.lineups && match.lineups.home) || [];
   const awayLineup = (match.lineups && match.lineups.away) || [];
   const homeWon = scores.homeScore > scores.awayScore;
   const awayWon = scores.awayScore > scores.homeScore;
+  const resolvedWeights = weekOrWeights
+    ? (weekOrWeights.ratingWeights || weekOrWeights.matches ? getWeekRatingWeights(weekOrWeights) : weekOrWeights)
+    : null;
 
   const ratedHome = homeLineup.map((entry) => {
-    const calc = calculatePlayerMatchRating(entry, scores.homeCS, homeWon);
+    const calc = calculatePlayerMatchRating(entry, scores.homeCS, homeWon, resolvedWeights);
     return { ...entry, playerId: String(entry.playerId), side: 'home', ...calc };
   });
 
   const ratedAway = awayLineup.map((entry) => {
-    const calc = calculatePlayerMatchRating(entry, scores.awayCS, awayWon);
+    const calc = calculatePlayerMatchRating(entry, scores.awayCS, awayWon, resolvedWeights);
     return { ...entry, playerId: String(entry.playerId), side: 'away', ...calc };
   });
 
@@ -124,7 +127,7 @@ export function computeStandings(targetWeeks) {
     (w.matches || []).filter((m) => m.played).forEach((m) => {
       const ht = getTeamById(w, m.homeTeamId);
       const at = getTeamById(w, m.awayTeamId);
-      const { scores } = evaluateMatchRatingsAndMOTM(m);
+      const { scores } = evaluateMatchRatingsAndMOTM(m, w);
 
       if (!standingsMap[ht.name]) standingsMap[ht.name] = { name: ht.name, color: ht.color, logo: ht.logo || '', p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
       if (!standingsMap[at.name]) standingsMap[at.name] = { name: at.name, color: at.color, logo: at.logo || '', p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
@@ -192,7 +195,7 @@ export function computePlayersStats(targetWeeks) {
     });
 
     (w.matches || []).filter((m) => m.played).forEach((m, mIdx) => {
-      const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(m);
+      const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(m, w);
       const ht = getTeamById(w, m.homeTeamId);
       const at = getTeamById(w, m.awayTeamId);
       const allEntries = [...ratedHome, ...ratedAway];
@@ -301,7 +304,7 @@ export function computeTeamOfTheWeek(week, targetSize = 7) {
   if (!week) return [];
   const agg = {};
   (week.matches || []).filter((m) => m.played).forEach((m) => {
-    const { ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(m);
+    const { ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(m, week);
     const ht = getTeamById(week, m.homeTeamId);
     const at = getTeamById(week, m.awayTeamId);
 

@@ -167,7 +167,7 @@ export function renderInfografisTab() {
   matchSel.innerHTML = week.matches.map((m, idx) => {
     const ht = getTeamById(week, m.homeTeamId);
     const at = getTeamById(week, m.awayTeamId);
-    const { scores } = evaluateMatchRatingsAndMOTM(m);
+    const { scores } = evaluateMatchRatingsAndMOTM(m, week);
     return `<option value="${m.id}" ${m.id === store.appState.activeMatchId ? 'selected' : ''}>Match #${idx + 1}: ${escapeHtml(ht.name)} ${scores.homeScore}-${scores.awayScore} ${escapeHtml(at.name)}</option>`;
   }).join('');
 
@@ -221,7 +221,7 @@ export function renderInfografisTab() {
     const m = week.matches[matchIdx >= 0 ? matchIdx : 0];
     const ht = getTeamById(week, m.homeTeamId);
     const at = getTeamById(week, m.awayTeamId);
-    const { scores, ratedHome, ratedAway } = evaluateMatchRatingsAndMOTM(m);
+    const { scores, ratedHome, ratedAway } = evaluateMatchRatingsAndMOTM(m, week);
     const ev = extractMatchEvents(ratedHome, ratedAway);
 
     store.currentScoreBannerData = {
@@ -299,7 +299,7 @@ export function renderInfografisTab() {
     const matchList = week.matches.map((m, idx) => {
       const ht = getTeamById(week, m.homeTeamId);
       const at = getTeamById(week, m.awayTeamId);
-      const { scores, ratedHome, ratedAway } = evaluateMatchRatingsAndMOTM(m);
+      const { scores, ratedHome, ratedAway } = evaluateMatchRatingsAndMOTM(m, week);
       const ev = extractMatchEvents(ratedHome, ratedAway);
       return {
         id: m.id,
@@ -460,7 +460,7 @@ function renderMotmSpotlightTemplate(week, gridEl) {
   const match = week.matches[matchIdx >= 0 ? matchIdx : 0];
   const ht = getTeamById(week, match.homeTeamId);
   const at = getTeamById(week, match.awayTeamId);
-  const { scores, motm } = evaluateMatchRatingsAndMOTM(match);
+  const { scores, motm } = evaluateMatchRatingsAndMOTM(match, week);
 
   if (!motm) {
     gridEl.innerHTML = `<div class="bg-kpr-card rounded-2xl border border-dashed border-kpr-border p-10 text-center text-xs text-zinc-400">Belum ada pemain pada pertandingan ini.</div>`;
@@ -532,7 +532,7 @@ function renderMatchdayResultTemplate(week, gridEl) {
   const match = week.matches[matchIdx >= 0 ? matchIdx : 0];
   const ht = getTeamById(week, match.homeTeamId);
   const at = getTeamById(week, match.awayTeamId);
-  const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match);
+  const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match, week);
   const motmP = motm ? getPlayerById(motm.playerId) : null;
   const ev = extractMatchEvents(ratedHome, ratedAway);
   const ratioClass = store.infografisRatio === 'story'
@@ -738,7 +738,7 @@ export function buildTeamCardsForInfografis(week, mode, activeMatchId, selectedT
     if (!week.matches || week.matches.length === 0) return [];
     const matchIdx = week.matches.findIndex((m) => m.id === activeMatchId);
     const match = week.matches[matchIdx >= 0 ? matchIdx : 0];
-    const { ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match);
+    const { ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match, week);
 
     const sides = [
       { side: 'home', team: getTeamById(week, match.homeTeamId), players: ratedHome },
@@ -788,7 +788,7 @@ export function buildTeamCardsForInfografis(week, mode, activeMatchId, selectedT
       let topAvg = -1;
 
       week.matches.forEach((m) => {
-        const { ratedHome, ratedAway } = evaluateMatchRatingsAndMOTM(m);
+        const { ratedHome, ratedAway } = evaluateMatchRatingsAndMOTM(m, week);
         const sideList = m.homeTeamId === team.id ? ratedHome : (m.awayTeamId === team.id ? ratedAway : []);
         sideList.forEach((entry) => {
           if (!aggMap[entry.playerId]) {

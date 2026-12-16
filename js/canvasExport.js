@@ -12,9 +12,13 @@ import {
   isGoogleAppsScriptEnv,
   runGasMethod,
   getBackendApiUrl,
-  isGasExecUrl,
-  saveState
+  isGasExecUrl
 } from './backend.js';
+import {
+  buildRsvpLineupWhatsAppText,
+  buildRecapWhatsAppText,
+  buildFinanceWhatsAppText
+} from './whatsappShare.js';
 import {
   evaluateMatchRatingsAndMOTM,
   computeStandings,
@@ -43,6 +47,7 @@ import {
 } from './utils.js';
 
 let cachedVectorIcons = null;
+let lastPreviewPoster = null;
 
 function svgToImage(svgMarkup) {
   return new Promise((resolve) => {
@@ -361,7 +366,7 @@ export async function downloadInfografisPNG() {
   const originalBtnHtml = dlBtn ? dlBtn.innerHTML : '';
   if (dlBtn) {
     dlBtn.disabled = true;
-    dlBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Membuat PNG...</span>`;
+    dlBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
   }
 
   try {
@@ -384,24 +389,25 @@ async function shareCanvasPosterToWhatsApp(canvas, filename, caption) {
     return;
   }
 
+  const finalCaption = (caption || 'KUIN PARK RANGERS — Update Terbaru').trim();
   const file = new File([blob], filename, { type: 'image/png' });
 
-  // 1. Mobile / Browser dengan Web Share API Level 2 (langsung kirim file gambar ke WA)
+  // 1. Mobile / Browser dengan Web Share API Level 2 (meneruskan langsung gambar + teks keterangan ke WhatsApp)
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({
         files: [file],
         title: 'KUIN PARK RANGERS',
-        text: caption
+        text: finalCaption
       });
-      showToast('Gambar PNG dibagikan ke WhatsApp!');
+      showToast('Gambar & teks keterangan diteruskan ke WhatsApp!');
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
     }
   }
 
-  // 2. Desktop (Mac/Windows): Salin PNG ke Clipboard + Unduh PNG + Buka WA Group / WhatsApp
+  // 2. Fallback Desktop (Mac/Windows): Salin PNG ke Clipboard + Unduh PNG + Buka WhatsApp Forward dengan teks keterangan
   let copiedImage = false;
   try {
     if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
@@ -414,14 +420,13 @@ async function shareCanvasPosterToWhatsApp(canvas, filename, caption) {
 
   triggerDownloadCanvas(canvas, filename);
 
-  const groupUrl = ((store.appState && store.appState.waGroupUrl) || '').trim();
-  const targetUrl = groupUrl || `https://wa.me/?text=${encodeURIComponent(caption)}`;
-  window.open(targetUrl, '_blank', 'noopener');
+  const waForwardUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(finalCaption)}`;
+  window.open(waForwardUrl, '_blank', 'noopener');
 
   showToast(
     copiedImage
-      ? 'Gambar PNG tersalin ke clipboard & diunduh! Di WA Group tekan ⌘+V (Paste) lalu Kirim.'
-      : 'Gambar PNG diunduh! Lampirkan file PNG di WA Group yang baru dibuka.',
+      ? 'WhatsApp terbuka dengan teks keterangan! Gambar tersalin ke clipboard (tekan ⌘+V / Ctrl+V) & diunduh.'
+      : 'WhatsApp terbuka dengan teks keterangan! Lampirkan file gambar PNG yang baru diunduh.',
     'success'
   );
 }
@@ -431,11 +436,16 @@ export async function previewStatisticPNG() {
   const orig = btn ? btn.innerHTML : '';
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Memuat...</span>`;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
   }
   try {
     const result = await renderCurrentStatisticPoster();
     if (!result || !result.canvas) return;
+    lastPreviewPoster = {
+      canvas: result.canvas,
+      filename: result.filename,
+      caption: result.caption || 'KUIN PARK RANGERS — Statistic Terbaru'
+    };
     const imgEl = document.getElementById('png-preview-modal-img');
     const metaEl = document.getElementById('png-preview-modal-meta');
     if (imgEl) imgEl.src = result.canvas.toDataURL('image/png', 1.0);
@@ -459,7 +469,7 @@ export async function shareStatisticToWhatsAppGroup() {
   const originalHtml = waBtn ? waBtn.innerHTML : '';
   if (waBtn) {
     waBtn.disabled = true;
-    waBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Menyiapkan...</span>`;
+    waBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
   }
 
   try {
@@ -478,24 +488,25 @@ export async function shareStatisticToWhatsAppGroup() {
   }
 }
 
-export function openWaGroupConfigModal() {
-  const inp = document.getElementById('wa-group-url-input');
-  if (inp) inp.value = (store.appState && store.appState.waGroupUrl) || '';
-  openModal('modal-wa-group');
-}
-
-export function handleSaveWaGroupUrl(e) {
-  e.preventDefault();
-  const inp = document.getElementById('wa-group-url-input');
-  const val = inp ? inp.value.trim() : '';
-  if (val && !/^https?:\/\//i.test(val)) {
-    showToast('URL harus diawali https:// (contoh: https://chat.whatsapp.com/...)', 'error');
+export function downloadPreviewModalPNG() {
+  if (lastPreviewPoster && lastPreviewPoster.canvas) {
+    triggerDownloadCanvas(lastPreviewPoster.canvas, lastPreviewPoster.filename);
+    showToast('Gambar PNG berhasil diunduh!');
     return;
   }
-  store.appState.waGroupUrl = val;
-  saveState();
-  closeModal('modal-wa-group');
-  showToast(val ? 'Link WA Group berhasil disimpan!' : 'Link WA Group dikosongkan (menggunakan wa.me default).');
+  downloadInfografisPNG();
+}
+
+export async function sharePreviewModalToWA() {
+  if (lastPreviewPoster && lastPreviewPoster.canvas) {
+    await shareCanvasPosterToWhatsApp(
+      lastPreviewPoster.canvas,
+      lastPreviewPoster.filename,
+      lastPreviewPoster.caption
+    );
+    return;
+  }
+  await shareStatisticToWhatsAppGroup();
 }
 
 function getActiveSponsors() {
@@ -1390,7 +1401,7 @@ async function renderMotmPosterCanvas() {
   const match = week.matches[matchIdx >= 0 ? matchIdx : 0];
   const ht = getTeamById(week, match.homeTeamId);
   const at = getTeamById(week, match.awayTeamId);
-  const { scores, motm } = evaluateMatchRatingsAndMOTM(match);
+  const { scores, motm } = evaluateMatchRatingsAndMOTM(match, week);
   if (!motm) return;
 
   const player = getPlayerById(motm.playerId);
@@ -1514,7 +1525,7 @@ async function renderMatchdayPosterCanvas() {
   const match = week.matches[matchIdx >= 0 ? matchIdx : 0];
   const ht = getTeamById(week, match.homeTeamId);
   const at = getTeamById(week, match.awayTeamId);
-  const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match);
+  const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match, week);
 
   const sponsors = getActiveSponsors();
   const W = 1080;
@@ -2445,7 +2456,7 @@ async function renderRecapPosterCanvas() {
   return {
     canvas,
     filename: `KPR_Rekap_${scope === 'ALL' ? 'SemuaPekan' : scope}_${Date.now()}.png`,
-    caption: `🏆 *REKAP AKUMULASI & KLASEMEN — KUIN PARK RANGERS*\n📌 ${scopeTitle}`
+    caption: buildRecapWhatsAppText(scope) || `🏆 *REKAP AKUMULASI & KLASEMEN — KUIN PARK RANGERS*\n📌 ${scopeTitle}`
   };
 }
 
@@ -2454,7 +2465,7 @@ export async function downloadRecapPNG() {
   const orig = btn ? btn.innerHTML : '';
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Membuat PNG...</span>`;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
   }
   try {
     const res = await renderRecapPosterCanvas();
@@ -2474,7 +2485,7 @@ export async function shareRecapImageToWA() {
   const orig = btn ? btn.innerHTML : '';
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Menyiapkan...</span>`;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
   }
   try {
     const res = await renderRecapPosterCanvas();
@@ -2761,7 +2772,7 @@ async function renderFinancePosterCanvas() {
   return {
     canvas,
     filename: `KPR_Kas_${week.id}_${Date.now()}.png`,
-    caption: `💰 *LAPORAN IURAN & KAS — KUIN PARK RANGERS*\n📅 ${week.name}\n📥 Total Masuk: ${formatRupiah(summary.totalIncome)} • 📤 Biaya: ${formatRupiah(summary.totalExpense)} • Saldo Kas: ${formatRupiah(clubBalance)}`
+    caption: buildFinanceWhatsAppText() || `💰 *LAPORAN IURAN & KAS — KUIN PARK RANGERS*\n📅 ${week.name}\n📥 Total Masuk: ${formatRupiah(summary.totalIncome)} • 📤 Biaya: ${formatRupiah(summary.totalExpense)} • Saldo Kas: ${formatRupiah(clubBalance)}`
   };
 }
 
@@ -2774,7 +2785,7 @@ export async function downloadFinancePNG() {
   const orig = btn ? btn.innerHTML : '';
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Membuat PNG...</span>`;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
   }
   try {
     const res = await renderFinancePosterCanvas();
@@ -2798,7 +2809,7 @@ export async function shareFinanceImageToWA() {
   const orig = btn ? btn.innerHTML : '';
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Menyiapkan...</span>`;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
   }
   try {
     const res = await renderFinancePosterCanvas();
@@ -3355,9 +3366,24 @@ async function renderTeamsSquadPESCanvas(targetTeamId = '') {
   const finalCanvas = preset ? fitCanvasToPresetRatio(canvas, activeRatio) : canvas;
   const ratioSuffix = preset ? `_${preset.slug}` : '';
 
+  let squadCaption = '';
+  if (isSingle && prepared[0]) {
+    const item = prepared[0];
+    const lines = [
+      `👕 *SKUAD ${item.team.name.toUpperCase()} — KUIN PARK RANGERS*`,
+      `📅 ${week.name}${week.date ? ` (${week.date})` : ''} • Formasi ${item.formationStr}`,
+      ``,
+      ...item.roster.map((r, i) => `${i + 1}. ${r.name} [${r.pos}]`)
+    ];
+    squadCaption = lines.join('\n');
+  } else {
+    squadCaption = buildRsvpLineupWhatsAppText() || `👕 *PEMBAGIAN TIM — KUIN PARK RANGERS*\n📅 ${week.name}`;
+  }
+
   return {
     canvas: finalCanvas,
-    filename: `KPR_Skuad_${safeTeamSlug}${ratioSuffix}_${week.id}_${Date.now()}.png`
+    filename: `KPR_Skuad_${safeTeamSlug}${ratioSuffix}_${week.id}_${Date.now()}.png`,
+    caption: squadCaption
   };
 }
 
@@ -3373,12 +3399,23 @@ export async function downloadSingleTeamSquadPNG(teamId) {
   }
 }
 
+export async function shareSingleTeamSquadToWA(teamId) {
+  try {
+    showToast('Menyiapkan gambar & keterangan tim untuk WhatsApp...', 'info');
+    const res = await renderTeamsSquadPESCanvas(teamId);
+    if (!res || !res.canvas) return;
+    await shareCanvasPosterToWhatsApp(res.canvas, res.filename, res.caption);
+  } catch (err) {
+    showToast('Gagal menyiapkan gambar tim untuk WhatsApp.', 'error');
+  }
+}
+
 export async function downloadAllTeamsSquadPNG() {
   const btn = document.getElementById('btn-download-all-teams-png');
   const orig = btn ? btn.innerHTML : '';
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Membuat PNG...</span>`;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
   }
   try {
     const res = await renderTeamsSquadPESCanvas('');
@@ -3393,16 +3430,40 @@ export async function downloadAllTeamsSquadPNG() {
   }
 }
 
+export async function shareAllTeamsSquadToWA() {
+  const btn = document.getElementById('btn-share-all-teams-wa');
+  const orig = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
+  }
+  try {
+    const res = await renderTeamsSquadPESCanvas('');
+    if (!res || !res.canvas) return;
+    await shareCanvasPosterToWhatsApp(res.canvas, res.filename, res.caption);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+}
+
 export async function previewTeamsSquadPNG(teamId = '') {
   const btn = document.getElementById('btn-preview-all-teams-png');
   const orig = btn ? btn.innerHTML : '';
   if (btn && !teamId) {
     btn.disabled = true;
-    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Memuat...</span>`;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
   }
   try {
     const res = await renderTeamsSquadPESCanvas(teamId);
     if (!res || !res.canvas) return;
+    lastPreviewPoster = {
+      canvas: res.canvas,
+      filename: res.filename,
+      caption: res.caption
+    };
     const imgEl = document.getElementById('png-preview-modal-img');
     const metaEl = document.getElementById('png-preview-modal-meta');
     if (imgEl) imgEl.src = res.canvas.toDataURL('image/png', 1.0);

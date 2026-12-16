@@ -26,7 +26,7 @@ export function buildMatchWhatsAppText(matchId) {
 
   const ht = getTeamById(week, match.homeTeamId);
   const at = getTeamById(week, match.awayTeamId);
-  const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match);
+  const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match, week);
 
   const formatScorers = (list) => {
     const scorers = list

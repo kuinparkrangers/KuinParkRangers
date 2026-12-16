@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.38" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.39" />
 
   <script>
     tailwind.config = {
@@ -361,20 +361,14 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button id="btn-preview-statistic-png" onclick="previewStatisticPNG()" class="px-3.5 py-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/10 text-zinc-200 text-xs font-extrabold flex items-center gap-1.5 transition disabled:opacity-60" title="Lihat preview hasil poster PNG sebelum diunduh">
-              <i class="fa-solid fa-eye text-pink-400"></i>
-              <span>Preview PNG</span>
+            <button id="btn-preview-statistic-png" onclick="previewStatisticPNG()" class="w-10 h-10 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/10 text-pink-400 hover:text-pink-300 text-sm flex items-center justify-center transition disabled:opacity-60" title="Preview Poster PNG" aria-label="Preview Poster PNG">
+              <i class="fa-solid fa-eye"></i>
             </button>
-            <button id="btn-download-infografis-png" onclick="downloadInfografisPNG()" class="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-xs font-extrabold flex items-center gap-2 transition disabled:opacity-60 disabled:cursor-wait">
-              <i class="fa-solid fa-image"></i>
-              <span>Unduh Statistic (PNG)</span>
+            <button id="btn-download-infografis-png" onclick="downloadInfografisPNG()" class="w-10 h-10 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-sm flex items-center justify-center transition disabled:opacity-60 disabled:cursor-wait" title="Unduh Statistic (PNG)" aria-label="Unduh Statistic PNG">
+              <i class="fa-solid fa-download"></i>
             </button>
-            <button id="btn-share-statistic-wa" onclick="shareStatisticToWhatsAppGroup()" class="px-4 py-2 rounded-xl bg-green-500/15 hover:bg-green-500/25 border border-green-400/30 text-green-200 text-xs font-extrabold flex items-center gap-2 transition disabled:opacity-60 disabled:cursor-wait" title="Bagikan gambar PNG langsung ke WhatsApp Group">
-              <i class="fa-brands fa-whatsapp text-sm"></i>
-              <span>Kirim ke WA Group</span>
-            </button>
-            <button type="button" onclick="openWaGroupConfigModal()" class="w-9 h-9 rounded-xl bg-zinc-900/70 hover:bg-zinc-800 border border-white/10 text-zinc-400 hover:text-green-300 text-xs flex items-center justify-center transition" title="Atur Link WhatsApp Group">
-              <i class="fa-solid fa-gear"></i>
+            <button id="btn-share-statistic-wa" onclick="shareStatisticToWhatsAppGroup()" class="w-10 h-10 rounded-xl bg-green-500/15 hover:bg-green-500/25 border border-green-400/35 text-green-300 text-base flex items-center justify-center transition disabled:opacity-60 disabled:cursor-wait" title="Kirim Gambar &amp; Keterangan ke WhatsApp" aria-label="Kirim ke WhatsApp">
+              <i class="fa-brands fa-whatsapp"></i>
             </button>
           </div>
         </div>
@@ -536,18 +530,20 @@
             <option value="ig_square">IG Feed Square (1:1 • 1080×1080)</option>
             <option value="ig_story">IG Story / WA Status (9:16 • 1080×1920)</option>
           </select>
-          <button id="btn-download-all-teams-png" onclick="downloadAllTeamsSquadPNG()" class="flex-1 sm:flex-initial justify-center px-3 py-2 sm:py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition disabled:opacity-60">
-            <i class="fa-solid fa-image"></i>
-            <span>Unduh Semua Tim (PNG)</span>
-          </button>
-          <button id="btn-preview-all-teams-png" onclick="previewTeamsSquadPNG('')" class="px-3 py-2 sm:py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-60" title="Pratinjau poster semua tim sebelum diunduh">
-            <i class="fa-solid fa-eye"></i>
-            <span>Preview</span>
-          </button>
-          <button onclick="shareRsvpWhatsApp()" class="px-3.5 py-2.5 rounded-xl bg-green-600/20 hover:bg-green-600/30 border border-green-500/40 text-green-300 text-xs font-extrabold flex items-center gap-1.5 transition">
-            <i class="fa-brands fa-whatsapp"></i>
-            <span>Salin Skuad WA</span>
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-preview-all-teams-png" onclick="previewTeamsSquadPNG('')" class="w-10 h-10 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 text-sm flex items-center justify-center transition disabled:opacity-60" title="Preview PNG Semua Tim" aria-label="Preview PNG Semua Tim">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+            <button id="btn-download-all-teams-png" onclick="downloadAllTeamsSquadPNG()" class="w-10 h-10 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-300 text-sm flex items-center justify-center transition disabled:opacity-60" title="Unduh Semua Tim (PNG)" aria-label="Unduh Semua Tim PNG">
+              <i class="fa-solid fa-download"></i>
+            </button>
+            <button id="btn-share-all-teams-wa" onclick="shareAllTeamsSquadToWA()" class="w-10 h-10 rounded-xl bg-green-600/20 hover:bg-green-600/30 border border-green-500/40 text-green-300 text-base flex items-center justify-center transition disabled:opacity-60" title="Kirim Gambar Skuad &amp; Keterangan ke WhatsApp" aria-label="Kirim Gambar Skuad ke WhatsApp">
+              <i class="fa-brands fa-whatsapp"></i>
+            </button>
+            <button onclick="shareRsvpWhatsApp()" class="w-10 h-10 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/10 text-zinc-300 text-sm flex items-center justify-center transition" title="Salin Teks Skuad &amp; Cadangan" aria-label="Salin Teks Skuad">
+              <i class="fa-regular fa-copy"></i>
+            </button>
+          </div>
           <button onclick="openAutoBalanceModal()" class="admin-or-super-only hidden px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-xs font-extrabold flex items-center gap-1.5 transition">
             <i class="fa-solid fa-scale-balanced"></i>
             <span>Auto-Balance Tim</span>
@@ -706,18 +702,17 @@
             <option value="assists">Urutkan: Top Assist</option>
             <option value="motm">Urutkan: Terbanyak MOTM</option>
           </select>
-          <button id="btn-download-recap-png" onclick="downloadRecapPNG()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition disabled:opacity-60">
-            <i class="fa-solid fa-image"></i>
-            <span>Unduh Rekap (PNG)</span>
-          </button>
-          <button id="btn-share-recap-wa" onclick="shareRecapImageToWA()" class="px-3.5 py-2 rounded-xl bg-green-500/15 hover:bg-green-500/25 border border-green-400/30 text-green-200 text-xs font-extrabold flex items-center gap-1.5 transition disabled:opacity-60" title="Kirim gambar Rekap PNG ke WA Group">
-            <i class="fa-brands fa-whatsapp"></i>
-            <span>Kirim ke WA Group</span>
-          </button>
-          <button onclick="shareRecapWhatsApp()" class="px-3 py-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/10 text-zinc-300 text-xs font-bold flex items-center gap-1.5 transition" title="Salin teks rekap untuk WhatsApp">
-            <i class="fa-regular fa-copy"></i>
-            <span>Salin Teks</span>
-          </button>
+          <div class="flex items-center gap-2">
+            <button id="btn-download-recap-png" onclick="downloadRecapPNG()" class="w-10 h-10 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-sm flex items-center justify-center transition disabled:opacity-60" title="Unduh Rekap (PNG)" aria-label="Unduh Rekap PNG">
+              <i class="fa-solid fa-download"></i>
+            </button>
+            <button id="btn-share-recap-wa" onclick="shareRecapImageToWA()" class="w-10 h-10 rounded-xl bg-green-500/15 hover:bg-green-500/25 border border-green-400/35 text-green-300 text-base flex items-center justify-center transition disabled:opacity-60" title="Kirim Gambar Rekap &amp; Keterangan ke WhatsApp" aria-label="Kirim Rekap ke WhatsApp">
+              <i class="fa-brands fa-whatsapp"></i>
+            </button>
+            <button onclick="shareRecapWhatsApp()" class="w-10 h-10 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/10 text-zinc-300 text-sm flex items-center justify-center transition" title="Salin Teks Rekap" aria-label="Salin Teks Rekap">
+              <i class="fa-regular fa-copy"></i>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -801,17 +796,14 @@
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-download-finance-png" onclick="downloadFinancePNG()" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-xs font-extrabold flex items-center gap-1.5 transition disabled:opacity-60">
-            <i class="fa-solid fa-image"></i>
-            <span>Unduh Kas (PNG)</span>
+          <button id="btn-download-finance-png" onclick="downloadFinancePNG()" class="w-10 h-10 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-sm flex items-center justify-center transition disabled:opacity-60" title="Unduh Laporan Kas (PNG)" aria-label="Unduh Kas PNG">
+            <i class="fa-solid fa-download"></i>
           </button>
-          <button id="btn-share-finance-wa" onclick="shareFinanceImageToWA()" class="px-3.5 py-2 rounded-xl bg-green-500/15 hover:bg-green-500/25 border border-green-400/30 text-green-200 text-xs font-extrabold flex items-center gap-1.5 transition disabled:opacity-60" title="Kirim gambar Laporan Kas PNG ke WA Group">
+          <button id="btn-share-finance-wa" onclick="shareFinanceImageToWA()" class="w-10 h-10 rounded-xl bg-green-500/15 hover:bg-green-500/25 border border-green-400/35 text-green-300 text-base flex items-center justify-center transition disabled:opacity-60" title="Kirim Gambar Kas &amp; Keterangan ke WhatsApp" aria-label="Kirim Kas ke WhatsApp">
             <i class="fa-brands fa-whatsapp"></i>
-            <span>Kirim ke WA Group</span>
           </button>
-          <button onclick="shareFinanceWhatsApp()" class="px-3 py-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/10 text-zinc-300 text-xs font-bold flex items-center gap-1.5 transition" title="Salin teks rekap kas">
+          <button onclick="shareFinanceWhatsApp()" class="w-10 h-10 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-white/10 text-zinc-300 text-sm flex items-center justify-center transition" title="Salin Teks Rekap Kas" aria-label="Salin Teks Kas">
             <i class="fa-regular fa-copy"></i>
-            <span>Salin Teks</span>
           </button>
           <button onclick="markAllPaymentsLunas()" class="admin-or-super-only hidden px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 transition">
             <i class="fa-solid fa-check-double"></i>
@@ -1032,9 +1024,8 @@
           <span>Kartu Profil &amp; Statistik Karier</span>
         </h3>
         <div class="flex items-center gap-2">
-          <button onclick="downloadPlayerCardPNG()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white text-xs font-extrabold flex items-center gap-1.5">
+          <button onclick="downloadPlayerCardPNG()" class="w-9 h-9 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white text-sm flex items-center justify-center transition" title="Unduh Kartu Profil (PNG)" aria-label="Unduh Kartu Profil PNG">
             <i class="fa-solid fa-download"></i>
-            <span>Unduh Kartu PNG</span>
           </button>
           <button onclick="closeModal('modal-player-profile')" class="text-zinc-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-base"></i></button>
         </div>
@@ -1283,17 +1274,27 @@
     </div>
   </div>
 
-  <!-- Modal: Atur Bobot Rating Pemain (Termasuk Save GK, OG, KK, KM) -->
+  <!-- Modal: Atur Bobot Rating Pemain Per Pekan (Setiap Pekan Bisa Berbeda) -->
   <div id="modal-rating-weights" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-          <i class="fa-solid fa-sliders text-amber-400"></i>
-          <span>Rumus &amp; Bobot Rating Pemain</span>
-        </h3>
+        <div>
+          <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-amber-400"></i>
+            <span>Rumus &amp; Bobot Rating Per Pekan</span>
+          </h3>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Pengaturan bobot berlaku khusus untuk pekan yang dipilih — setiap pekan bisa berbeda.</p>
+        </div>
         <button onclick="closeModal('modal-rating-weights')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <form onsubmit="handleSaveRatingWeights(event)" class="space-y-4">
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1.5">
+          <label for="weight-week-select" class="block text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+            <i class="fa-regular fa-calendar mr-1"></i>Pilih Pekan yang Diatur Bobotnya
+          </label>
+          <select id="weight-week-select" onchange="loadRatingWeightsForWeek(this.value)" class="w-full bg-zinc-950 border border-amber-500/35 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-amber-400 cursor-pointer"></select>
+        </div>
+
         <div class="p-3 rounded-xl bg-kpr-elevated/70 border border-kpr-border space-y-2.5">
           <div class="text-xs font-extrabold text-amber-400">Bobot Awal Bermain (Per Posisi)</div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1325,11 +1326,11 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between pt-2">
-          <button type="button" onclick="resetDefaultRatingWeights()" class="text-xs text-zinc-400 hover:text-white underline">Reset Default</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button type="button" onclick="resetDefaultRatingWeights()" class="text-xs text-zinc-400 hover:text-white underline">Reset Default Pekan Ini</button>
           <div class="flex gap-2">
             <button type="button" onclick="closeModal('modal-rating-weights')" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-xs font-extrabold text-white">Simpan Bobot</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-xs font-extrabold text-white">Simpan Bobot Pekan</button>
           </div>
         </div>
       </form>
@@ -1577,32 +1578,6 @@
     </div>
   </div>
 
-  <!-- Modal: Atur Link WhatsApp Group -->
-  <div id="modal-wa-group" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-          <i class="fa-brands fa-whatsapp text-green-400"></i>
-          <span>Pengaturan Link WA Group</span>
-        </h3>
-        <button onclick="closeModal('modal-wa-group')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <form onsubmit="handleSaveWaGroupUrl(event)" class="space-y-3.5">
-        <div>
-          <label for="wa-group-url-input" class="block text-xs font-bold text-zinc-300 mb-1">URL Invite / Link Grup WhatsApp (Opsional)</label>
-          <input type="url" id="wa-group-url-input" placeholder="https://chat.whatsapp.com/..." class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-green-500" />
-          <p class="text-[11px] text-zinc-400 mt-1.5 leading-relaxed">
-            Saat menekan <strong>Kirim ke WA Group</strong>: di HP akan langsung membuka menu Share dengan file PNG terlampir; di Mac/Desktop gambar otomatis disalin ke clipboard (tinggal <code>⌘+V</code>) &amp; membuka link grup ini.
-          </p>
-        </div>
-        <div class="flex justify-end gap-2 pt-1">
-          <button type="button" onclick="closeModal('modal-wa-group')" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-500 text-xs font-extrabold text-white">Simpan Link WA</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Modal: Preview Poster PNG -->
   <div id="modal-png-preview" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
     <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-4xl w-full p-4 sm:p-5 space-y-3 shadow-2xl max-h-[94vh] flex flex-col">
@@ -1615,13 +1590,13 @@
           <span id="png-preview-modal-meta" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-pink-500/15 border border-pink-500/30 text-pink-300"></span>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="downloadInfografisPNG()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5">
-            <i class="fa-solid fa-download"></i><span>Unduh</span>
+          <button onclick="downloadPreviewModalPNG()" class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm flex items-center justify-center transition" title="Unduh Gambar PNG" aria-label="Unduh Gambar PNG">
+            <i class="fa-solid fa-download"></i>
           </button>
-          <button onclick="shareStatisticToWhatsAppGroup()" class="px-3 py-1.5 rounded-xl bg-green-600 hover:bg-green-500 text-white text-xs font-extrabold flex items-center gap-1.5">
-            <i class="fa-brands fa-whatsapp"></i><span>Kirim WA</span>
+          <button onclick="sharePreviewModalToWA()" class="w-9 h-9 rounded-xl bg-green-600 hover:bg-green-500 text-white text-base flex items-center justify-center transition" title="Kirim Gambar &amp; Keterangan ke WhatsApp" aria-label="Kirim ke WhatsApp">
+            <i class="fa-brands fa-whatsapp"></i>
           </button>
-          <button onclick="closeModal('modal-png-preview')" class="text-zinc-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-base"></i></button>
+          <button onclick="closeModal('modal-png-preview')" class="w-9 h-9 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center transition" title="Tutup" aria-label="Tutup"><i class="fa-solid fa-xmark text-base"></i></button>
         </div>
       </div>
       <div class="flex-1 overflow-auto rounded-xl bg-zinc-950 border border-white/10 p-3 flex items-center justify-center">
@@ -1692,6 +1667,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.38"></script>
+  <script type="module" src="./js/main.js?v=2.39"></script>
 </body>
 </html>

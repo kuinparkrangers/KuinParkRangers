@@ -613,3 +613,134 @@ export async function copyShareableCloudUrl(roleTarget) {
     showToast('Gagal menyalin tautan.', 'error');
   }
 }
+
+// =========================================================
+// KOMENTAR PUBLIK ARTIKEL NEWS (TERBUKA UNTUK SEMUA PENGUNJUNG)
+// =========================================================
+export async function submitArticleCommentToBackend(weekId, articleKey, author, text) {
+  const commentKey = `${String(weekId)}__${String(articleKey)}`;
+  const cleanAuthor = String(author || 'Pengunjung KPR').trim().replace(/\s+/g, ' ').slice(0, 40) || 'Pengunjung KPR';
+  const cleanText = String(text || '').trim().slice(0, 500);
+  if (!cleanText) return { ok: false, error: 'Komentar tidak boleh kosong.' };
+
+  if (!store.appState.articleComments || typeof store.appState.articleComments !== 'object') {
+    store.appState.articleComments = {};
+  }
+  if (!Array.isArray(store.appState.articleComments[commentKey])) {
+    store.appState.articleComments[commentKey] = [];
+  }
+
+  const localComment = {
+    id: `cmt_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+    author: cleanAuthor,
+    text: cleanText,
+    role: store.currentRole || 'viewer',
+    createdAt: new Date().toISOString()
+  };
+
+  store.appState.articleComments[commentKey].push(localComment);
+
+  // Mode Staging Lokal: simpan langsung ke localStorage Staging tanpa menyentuh Production
+  if (isStagingMode()) {
+    saveToStagingStorage();
+    return { ok: true, comment: localComment, syncedCloud: false };
+  }
+
+  // Mode Production: kirim ke endpoint publik addArticleComment (bisa dipakai Viewer tanpa PIN!)
+  saveProductionCache();
+  try {
+    let data = null;
+    if (isGoogleAppsScriptEnv()) {
+      data = await runGasMethod('apiAddArticleComment', String(weekId), String(articleKey), cleanAuthor, cleanText, store.authToken || '');
+    } else {
+      const apiUrl = getBackendApiUrl();
+      if (apiUrl) {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'addArticleComment',
+            weekId: String(weekId),
+            articleKey: String(articleKey),
+            author: cleanAuthor,
+            text: cleanText,
+            authToken: store.authToken || ''
+          })
+        });
+        if (res.ok) data = await res.json();
+      }
+    }
+
+    if (data && data.ok) {
+      if (Array.isArray(data.comments)) {
+        store.appState.articleComments[commentKey] = data.comments;
+        saveProductionCache();
+      }
+      return { ok: true, comment: data.comment || localComment, syncedCloud: true };
+    }
+
+    // Fallback bila server Google Apps Script masih versi lama (belum di-redeploy Kode.gs terbaru)
+    if (store.currentRole !== 'viewer') {
+      const pushed = await pushToBackendServer(false);
+      return { ok: true, comment: localComment, syncedCloud: Boolean(pushed) };
+    }
+    return { ok: true, comment: localComment, syncedCloud: false, needsBackendUpgrade: true };
+  } catch (err) {
+    if (store.currentRole !== 'viewer') {
+      const pushed = await pushToBackendServer(false);
+      return { ok: true, comment: localComment, syncedCloud: Boolean(pushed) };
+    }
+    return { ok: true, comment: localComment, syncedCloud: false };
+  }
+}
+
+export async function deleteArticleCommentFromBackend(weekId, articleKey, commentId) {
+  if (store.currentRole === 'viewer') return { ok: false, error: 'Hanya Admin yang dapat menghapus komentar.' };
+  const commentKey = `${String(weekId)}__${String(articleKey)}`;
+  if (store.appState.articleComments && Array.isArray(store.appState.articleComments[commentKey])) {
+    store.appState.articleComments[commentKey] = store.appState.articleComments[commentKey].filter(
+      (c) => String(c.id) !== String(commentId)
+    );
+  }
+
+  if (isStagingMode()) {
+    saveToStagingStorage();
+    return { ok: true };
+  }
+
+  saveProductionCache();
+  try {
+    let data = null;
+    if (isGoogleAppsScriptEnv()) {
+      data = await runGasMethod('apiDeleteArticleComment', String(weekId), String(articleKey), String(commentId), store.authToken || '');
+    } else {
+      const apiUrl = getBackendApiUrl();
+      if (apiUrl) {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'deleteArticleComment',
+            weekId: String(weekId),
+            articleKey: String(articleKey),
+            commentId: String(commentId),
+            authToken: store.authToken || ''
+          })
+        });
+        if (res.ok) data = await res.json();
+      }
+    }
+    if (data && data.ok) {
+      if (Array.isArray(data.comments)) {
+        store.appState.articleComments[commentKey] = data.comments;
+        saveProductionCache();
+      }
+      return { ok: true };
+    }
+    await pushToBackendServer(false);
+    return { ok: true };
+  } catch (err) {
+    await pushToBackendServer(false);
+    return { ok: true };
+  }
+}

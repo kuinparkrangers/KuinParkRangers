@@ -303,29 +303,60 @@ function normalizeLineupEntry(entry, defaultPos = 'MID') {
   };
 }
 
+export function mergeRatingWeights(rawWeights, fallbackWeights = DEFAULT_RATING_WEIGHTS) {
+  const fb = fallbackWeights || DEFAULT_RATING_WEIGHTS;
+  const rw = (rawWeights && typeof rawWeights === 'object') ? rawWeights : {};
+  const legacyBase = rw.base !== undefined ? Number(rw.base) : (fb.base !== undefined ? Number(fb.base) : 6.0);
+  return {
+    ...DEFAULT_RATING_WEIGHTS,
+    ...fb,
+    ...rw,
+    baseGK: rw.baseGK !== undefined ? Number(rw.baseGK) : (fb.baseGK !== undefined ? Number(fb.baseGK) : legacyBase),
+    baseDEF: rw.baseDEF !== undefined ? Number(rw.baseDEF) : (fb.baseDEF !== undefined ? Number(fb.baseDEF) : legacyBase),
+    baseMID: rw.baseMID !== undefined ? Number(rw.baseMID) : (fb.baseMID !== undefined ? Number(fb.baseMID) : legacyBase),
+    baseFWD: rw.baseFWD !== undefined ? Number(rw.baseFWD) : (fb.baseFWD !== undefined ? Number(fb.baseFWD) : legacyBase),
+    winBonus: rw.winBonus !== undefined ? Number(rw.winBonus) : (fb.winBonus !== undefined ? Number(fb.winBonus) : DEFAULT_RATING_WEIGHTS.winBonus),
+    saveGK: rw.saveGK !== undefined ? Number(rw.saveGK) : (fb.saveGK !== undefined ? Number(fb.saveGK) : DEFAULT_RATING_WEIGHTS.saveGK),
+    ownGoal: rw.ownGoal !== undefined ? Number(rw.ownGoal) : (fb.ownGoal !== undefined ? Number(fb.ownGoal) : DEFAULT_RATING_WEIGHTS.ownGoal),
+    yellowCard: rw.yellowCard !== undefined ? Number(rw.yellowCard) : (fb.yellowCard !== undefined ? Number(fb.yellowCard) : DEFAULT_RATING_WEIGHTS.yellowCard),
+    redCard: rw.redCard !== undefined ? Number(rw.redCard) : (fb.redCard !== undefined ? Number(fb.redCard) : DEFAULT_RATING_WEIGHTS.redCard)
+  };
+}
+
+export function getWeekRatingWeights(week) {
+  const globalFallback = (store.appState && store.appState.ratingWeights) || DEFAULT_RATING_WEIGHTS;
+  if (week && week.ratingWeights && typeof week.ratingWeights === 'object') {
+    return mergeRatingWeights(week.ratingWeights, globalFallback);
+  }
+  return mergeRatingWeights(globalFallback, DEFAULT_RATING_WEIGHTS);
+}
+
 export function normalizeState(rawState) {
   const seed = createSeedData();
   const rawWeights = (rawState && rawState.ratingWeights) || {};
-  const legacyBase = rawWeights.base !== undefined ? Number(rawWeights.base) : 6.0;
+  const mergedWeights = mergeRatingWeights(rawWeights, DEFAULT_RATING_WEIGHTS);
 
-  const mergedWeights = {
-    ...DEFAULT_RATING_WEIGHTS,
-    ...rawWeights,
-    baseGK: rawWeights.baseGK !== undefined ? Number(rawWeights.baseGK) : legacyBase,
-    baseDEF: rawWeights.baseDEF !== undefined ? Number(rawWeights.baseDEF) : legacyBase,
-    baseMID: rawWeights.baseMID !== undefined ? Number(rawWeights.baseMID) : legacyBase,
-    baseFWD: rawWeights.baseFWD !== undefined ? Number(rawWeights.baseFWD) : legacyBase,
-    winBonus: rawWeights.winBonus !== undefined ? Number(rawWeights.winBonus) : DEFAULT_RATING_WEIGHTS.winBonus,
-    saveGK: rawWeights.saveGK !== undefined ? Number(rawWeights.saveGK) : DEFAULT_RATING_WEIGHTS.saveGK,
-    ownGoal: rawWeights.ownGoal !== undefined ? Number(rawWeights.ownGoal) : DEFAULT_RATING_WEIGHTS.ownGoal,
-    yellowCard: rawWeights.yellowCard !== undefined ? Number(rawWeights.yellowCard) : DEFAULT_RATING_WEIGHTS.yellowCard,
-    redCard: rawWeights.redCard !== undefined ? Number(rawWeights.redCard) : DEFAULT_RATING_WEIGHTS.redCard
-  };
+  const rawComments = (rawState && rawState.articleComments && typeof rawState.articleComments === 'object')
+    ? rawState.articleComments
+    : {};
+  const normalizedComments = {};
+  Object.entries(rawComments).forEach(([k, list]) => {
+    if (!Array.isArray(list)) return;
+    normalizedComments[String(k)] = list
+      .filter((c) => c && String(c.text || '').trim())
+      .map((c, idx) => ({
+        id: String(c.id || `cmt_${idx + 1}`),
+        author: String(c.author || 'Pengunjung KPR').trim().slice(0, 40),
+        text: String(c.text || '').trim().slice(0, 500),
+        role: String(c.role || 'viewer'),
+        createdAt: c.createdAt || new Date().toISOString()
+      }));
+  });
 
   const st = {
     ...seed,
     ...(rawState || {}),
-    waGroupUrl: (rawState && rawState.waGroupUrl) || '',
+    waGroupUrl: '',
     rolePins: { ...DEFAULT_ROLE_PINS, ...((rawState && rawState.rolePins) || {}) },
     accessHashes:
       rawState && rawState.accessHashes && typeof rawState.accessHashes === 'object'
@@ -335,6 +366,7 @@ export function normalizeState(rawState) {
           }
         : { super_admin: '', admin: '' },
     ratingWeights: mergedWeights,
+    articleComments: normalizedComments,
     partners: Array.isArray(rawState && rawState.partners)
       ? rawState.partners
           .filter((pt) => pt && (pt.logo || pt.name))
@@ -401,6 +433,7 @@ export function normalizeState(rawState) {
     w.id = String(w.id);
     w.schedulePoster = w.schedulePoster || '';
     w.championsPoster = w.championsPoster || '';
+    w.ratingWeights = mergeRatingWeights(w.ratingWeights, mergedWeights);
     if (!w.attendance || typeof w.attendance !== 'object') {
       w.attendance = {};
       (w.teams || []).forEach((t) => {

@@ -12,7 +12,11 @@ import {
   triggerRenderAll
 } from '../state.js';
 import { canManageLeague } from '../auth.js';
-import { saveState } from '../backend.js';
+import {
+  saveState,
+  submitArticleCommentToBackend,
+  deleteArticleCommentFromBackend
+} from '../backend.js';
 import {
   computeStandings,
   computePlayersStats,
@@ -133,7 +137,7 @@ function computeWeekNewsDigest(week) {
   let totalGoals = 0;
   let hottestMatch = null;
   playedMatches.forEach((m, idx) => {
-    const { scores } = evaluateMatchRatingsAndMOTM(m);
+    const { scores } = evaluateMatchRatingsAndMOTM(m, week);
     const sum = scores.homeScore + scores.awayScore;
     totalGoals += sum;
     if (!hottestMatch || sum > hottestMatch.total || (sum === hottestMatch.total && Math.abs(scores.homeScore - scores.awayScore) > hottestMatch.diff)) {
@@ -800,6 +804,209 @@ export function selectNewsWeek(weekId) {
   if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+const VISITOR_NAME_STORAGE_KEY = 'kpr_visitor_comment_name_v1';
+const openNewsCommentBoxes = new Set();
+
+function getSavedVisitorName() {
+  try {
+    return localStorage.getItem(VISITOR_NAME_STORAGE_KEY) || '';
+  } catch (e) {
+    return '';
+  }
+}
+
+function saveVisitorName(name) {
+  try {
+    localStorage.setItem(VISITOR_NAME_STORAGE_KEY, String(name || '').trim().slice(0, 40));
+  } catch (e) {}
+}
+
+function getArticleComments(weekId, articleKey) {
+  const map = (store.appState && store.appState.articleComments) || {};
+  const key = `${String(weekId)}__${String(articleKey)}`;
+  return Array.isArray(map[key]) ? map[key] : [];
+}
+
+function formatCommentTimeIndo(isoStr) {
+  if (!isoStr) return '';
+  try {
+    const dt = new Date(isoStr);
+    if (isNaN(dt.getTime())) return '';
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const d = dt.getDate();
+    const m = months[dt.getMonth()];
+    const hh = String(dt.getHours()).padStart(2, '0');
+    const mm = String(dt.getMinutes()).padStart(2, '0');
+    return `${d} ${m} • ${hh}:${mm}`;
+  } catch (e) {
+    return '';
+  }
+}
+
+export function toggleNewsComments(weekId, articleKey) {
+  const key = `${String(weekId)}__${String(articleKey)}`;
+  if (openNewsCommentBoxes.has(key)) {
+    openNewsCommentBoxes.delete(key);
+  } else {
+    openNewsCommentBoxes.add(key);
+  }
+  renderNewsTab();
+}
+
+export async function handleSubmitArticleComment(e, weekId, articleKey) {
+  if (e && e.preventDefault) e.preventDefault();
+  const form = e && e.target;
+  if (!form) return;
+
+  const authorInput = form.querySelector('input[name="comment_author"]');
+  const textInput = form.querySelector('input[name="comment_text"], textarea[name="comment_text"]');
+  const submitBtn = form.querySelector('button[type="submit"]');
+
+  const author = (authorInput ? authorInput.value : '').trim() || 'Pengunjung KPR';
+  const text = (textInput ? textInput.value : '').trim();
+  if (!text) {
+    showToast('Tulis komentar terlebih dahulu.', 'error');
+    return;
+  }
+
+  saveVisitorName(author);
+  const key = `${String(weekId)}__${String(articleKey)}`;
+  openNewsCommentBoxes.add(key);
+
+  const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
+  }
+
+  try {
+    const res = await submitArticleCommentToBackend(weekId, articleKey, author, text);
+    if (res && res.ok) {
+      renderNewsTab();
+      if (res.needsBackendUpgrade) {
+        showToast('Komentar tampil di perangkat ini. Update & deploy ulang Kode.gs agar komentar Viewer tersimpan untuk semua pengunjung.', 'info');
+      } else {
+        showToast('Komentar berhasil dikirim & tampil untuk semua pengunjung!');
+      }
+    } else {
+      showToast((res && res.error) || 'Gagal mengirim komentar.', 'error');
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = origBtnHtml;
+    }
+  }
+}
+
+export async function handleDeleteArticleComment(weekId, articleKey, commentId) {
+  if (!canManageLeague()) return;
+  const res = await deleteArticleCommentFromBackend(weekId, articleKey, commentId);
+  if (res && res.ok) {
+    renderNewsTab();
+    showToast('Komentar dihapus.');
+  } else {
+    showToast((res && res.error) || 'Gagal menghapus komentar.', 'error');
+  }
+}
+
+function renderArticleCommentsSection(weekId, articleKey, variant = 'card') {
+  const key = `${String(weekId)}__${String(articleKey)}`;
+  const comments = getArticleComments(weekId, articleKey);
+  const isOpen = openNewsCommentBoxes.has(key);
+  const allowModerate = canManageLeague();
+  const savedName = getSavedVisitorName();
+
+  const wrapperCls = variant === 'hero'
+    ? 'pt-4 mt-2 border-t border-white/10'
+    : 'pt-3 mt-1 border-t border-white/[0.06]';
+
+  const latestPreview = !isOpen && comments.length > 0 ? comments[comments.length - 1] : null;
+
+  return `
+    <div class="${wrapperCls} space-y-2.5" data-comment-box="${escapeHtml(key)}">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="toggleNewsComments('${escapeHtml(weekId)}', '${escapeHtml(articleKey)}')" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-[11px] font-extrabold transition ${
+          isOpen
+            ? 'bg-pink-600/20 border-pink-500/45 text-pink-200'
+            : comments.length > 0
+              ? 'bg-white/[0.06] hover:bg-pink-500/15 border-white/15 hover:border-pink-400/40 text-zinc-100'
+              : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/10 text-zinc-300'
+        }">
+          <i class="fa-regular fa-comments text-pink-400"></i>
+          <span>Komentar (${comments.length})</span>
+          <i class="fa-solid ${isOpen ? 'fa-chevron-up' : 'fa-chevron-down'} text-[9px] opacity-70"></i>
+        </button>
+
+        ${latestPreview ? `
+          <button type="button" onclick="toggleNewsComments('${escapeHtml(weekId)}', '${escapeHtml(articleKey)}')" class="text-[11px] text-zinc-400 hover:text-zinc-200 truncate max-w-full sm:max-w-[65%] text-left transition">
+            <span class="font-bold text-zinc-200">${escapeHtml(latestPreview.author)}:</span>
+            <span>${escapeHtml(latestPreview.text)}</span>
+          </button>
+        ` : `<span class="text-[10.5px] text-zinc-500">${comments.length === 0 ? 'Jadilah yang pertama berkomentar' : 'Semua pengunjung dapat melihat komentar'}</span>`}
+      </div>
+
+      ${isOpen ? `
+        <div class="rounded-2xl bg-zinc-950/85 border border-white/10 p-3 sm:p-3.5 space-y-3">
+          ${comments.length === 0 ? `
+            <div class="text-center py-3 text-[11.5px] text-zinc-500">
+              Belum ada komentar di artikel ini. Tulis komentar pertamamu di bawah!
+            </div>
+          ` : `
+            <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+              ${comments.map((c) => {
+                const initials = (c.author || 'P').trim().slice(0, 2).toUpperCase();
+                const roleBadge = c.role === 'super_admin'
+                  ? `<span class="px-1.5 py-0.2 rounded bg-pink-500/20 border border-pink-400/35 text-pink-300 text-[9px] font-black">SUPER ADMIN</span>`
+                  : c.role === 'admin'
+                    ? `<span class="px-1.5 py-0.2 rounded bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[9px] font-black">ADMIN</span>`
+                    : '';
+                return `
+                  <div class="rounded-xl bg-white/[0.04] border border-white/[0.07] px-3 py-2 flex items-start gap-2.5">
+                    <div class="w-7 h-7 rounded-full bg-gradient-to-br from-pink-600/40 to-zinc-800 border border-white/15 flex items-center justify-center text-[10px] font-black text-white shrink-0 mt-0.5">
+                      ${escapeHtml(initials)}
+                    </div>
+                    <div class="min-w-0 flex-1 space-y-0.5">
+                      <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                          <span class="text-xs font-extrabold text-white truncate">${escapeHtml(c.author)}</span>
+                          ${roleBadge}
+                          <span class="text-[10px] text-zinc-500">${escapeHtml(formatCommentTimeIndo(c.createdAt))}</span>
+                        </div>
+                        ${allowModerate ? `
+                          <button type="button" onclick="handleDeleteArticleComment('${escapeHtml(weekId)}', '${escapeHtml(articleKey)}', '${escapeHtml(c.id)}')" class="text-zinc-500 hover:text-rose-400 text-[11px] p-0.5 transition" title="Hapus komentar" aria-label="Hapus komentar">
+                            <i class="fa-solid fa-trash-can"></i>
+                          </button>
+                        ` : ''}
+                      </div>
+                      <p class="text-xs text-zinc-200 leading-relaxed break-words">${escapeHtml(c.text)}</p>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+
+          <form onsubmit="handleSubmitArticleComment(event, '${escapeHtml(weekId)}', '${escapeHtml(articleKey)}')" class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-white/[0.07]">
+            <div class="sm:col-span-4">
+              <input type="text" name="comment_author" value="${escapeHtml(savedName)}" maxlength="40" placeholder="Nama kamu..." class="w-full h-[38px] bg-zinc-900 border border-white/15 rounded-xl px-3 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-pink-500" />
+            </div>
+            <div class="sm:col-span-6">
+              <input type="text" name="comment_text" required maxlength="500" placeholder="Tulis komentar untuk artikel ini..." class="w-full h-[38px] bg-zinc-900 border border-white/15 rounded-xl px-3 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-pink-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full h-[38px] px-3 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition" title="Kirim Komentar">
+                <i class="fa-solid fa-paper-plane text-[11px]"></i>
+                <span>Kirim</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
 export function renderNewsTab() {
   const container = document.getElementById('news-page-content');
   if (!container) return;
@@ -882,6 +1089,7 @@ export function renderNewsTab() {
               <span>Share Link</span>
             </button>
           </div>
+          ${renderArticleCommentsSection(displayWeek.id, articleKey, 'card')}
         </div>
       </article>
     `;
@@ -1093,6 +1301,7 @@ export function renderNewsTab() {
               </div>
             </div>
           </div>
+          ${renderArticleCommentsSection(displayWeek.id, 'prematch', 'hero')}
         </div>
       </section>
 
@@ -1136,6 +1345,7 @@ export function renderNewsTab() {
               `).join('')}
             </div>
           `}
+          ${renderArticleCommentsSection(displayWeek.id, 'schedule', 'card')}
         </div>
       </article>
 
@@ -1202,6 +1412,7 @@ export function renderNewsTab() {
               </div>
             </div>
           ` : ''}
+          ${renderArticleCommentsSection(displayWeek.id, 'lineups', 'card')}
         </div>
       </article>
 
@@ -1473,6 +1684,7 @@ export function renderNewsTab() {
           </div>
         </div>
         `}
+        ${renderArticleCommentsSection(displayWeek.id, 'champions', 'hero')}
       </div>
     </section>
 
@@ -1650,6 +1862,7 @@ export function renderNewsTab() {
             ` : ''}
           </div>
         </div>
+        ${renderArticleCommentsSection(displayWeek.id, 'jurukunci', 'card')}
       </div>
     </article>
 

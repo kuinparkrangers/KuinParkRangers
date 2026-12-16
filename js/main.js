@@ -7,6 +7,7 @@ import {
   createSeedData,
   normalizeState,
   getActiveWeek,
+  getWeekRatingWeights,
   registerRenderAll
 } from './state.js';
 import {
@@ -69,6 +70,9 @@ import {
   triggerWeekChampionsPosterUpload,
   handleWeekChampionsPosterUpload,
   removeWeekChampionsPoster,
+  toggleNewsComments,
+  handleSubmitArticleComment,
+  handleDeleteArticleComment,
   initNewsDeepLinkFromUrl
 } from './tabs/news.js';
 import {
@@ -95,8 +99,12 @@ import {
   handleCreateBatchMatches,
   deleteMatch,
   openRatingWeightsModal,
+  loadRatingWeightsForWeek,
   handleSaveRatingWeights,
-  resetDefaultRatingWeights
+  resetDefaultRatingWeights,
+  setQuickMatchEventSide,
+  setQuickMatchEventType,
+  submitQuickMatchEvent
 } from './tabs/match.js';
 import {
   renderInfografisTab,
@@ -112,15 +120,17 @@ import {
   previewStatisticPNG,
   downloadInfografisPNG,
   shareStatisticToWhatsAppGroup,
-  openWaGroupConfigModal,
-  handleSaveWaGroupUrl,
+  downloadPreviewModalPNG,
+  sharePreviewModalToWA,
   downloadPlayerCardPNG,
   downloadRecapPNG,
   shareRecapImageToWA,
   downloadFinancePNG,
   shareFinanceImageToWA,
   downloadSingleTeamSquadPNG,
+  shareSingleTeamSquadToWA,
   downloadAllTeamsSquadPNG,
+  shareAllTeamsSquadToWA,
   previewTeamsSquadPNG,
   setSquadPngRatio
 } from './canvasExport.js';
@@ -390,11 +400,13 @@ function handleCreateNewWeek(e) {
   }
 
   const defaultFee = (currentWeek && currentWeek.finance && currentWeek.finance.feePerPlayer) || 35000;
+  const inheritedWeights = { ...getWeekRatingWeights(currentWeek) };
   const newWeek = {
     id: newWeekId,
     name,
     date,
     venue,
+    ratingWeights: inheritedWeights,
     attendance: newAttendance,
     finance: {
       feePerPlayer: defaultFee,
@@ -613,8 +625,12 @@ Object.assign(window, {
   handleCreateBatchMatches,
   deleteMatch,
   openRatingWeightsModal,
+  loadRatingWeightsForWeek,
   handleSaveRatingWeights,
   resetDefaultRatingWeights,
+  setQuickMatchEventSide,
+  setQuickMatchEventType,
+  submitQuickMatchEvent,
   // Infografis & PNG Export
   toggleStatisticMenu,
   closeStatisticMenu,
@@ -627,15 +643,17 @@ Object.assign(window, {
   previewStatisticPNG,
   downloadInfografisPNG,
   shareStatisticToWhatsAppGroup,
-  openWaGroupConfigModal,
-  handleSaveWaGroupUrl,
+  downloadPreviewModalPNG,
+  sharePreviewModalToWA,
   downloadPlayerCardPNG,
   downloadRecapPNG,
   shareRecapImageToWA,
   downloadFinancePNG,
   shareFinanceImageToWA,
   downloadSingleTeamSquadPNG,
+  shareSingleTeamSquadToWA,
   downloadAllTeamsSquadPNG,
+  shareAllTeamsSquadToWA,
   previewTeamsSquadPNG,
   setSquadPngRatio,
   // Transfer, RSVP & Auto-Balance
@@ -693,6 +711,9 @@ Object.assign(window, {
   triggerWeekChampionsPosterUpload,
   handleWeekChampionsPosterUpload,
   removeWeekChampionsPoster,
+  toggleNewsComments,
+  handleSubmitArticleComment,
+  handleDeleteArticleComment,
   shareMatchWhatsApp,
   shareRecapWhatsApp,
   shareRsvpWhatsApp,

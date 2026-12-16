@@ -383,16 +383,21 @@ export function renderTransferTab() {
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" onclick="downloadSingleTeamSquadPNG('${team.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/45 text-emerald-200 text-[11px] font-extrabold flex items-center gap-1 transition" title="Unduh gambar formasi tim ini (PNG)">
-              <i class="fa-solid fa-download text-[10px]"></i>
-              <span>PNG</span>
+            <button type="button" onclick="previewTeamsSquadPNG('${team.id}')" class="w-8 h-8 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 flex items-center justify-center transition" title="Preview PNG Tim Ini" aria-label="Preview PNG Tim Ini">
+              <i class="fa-solid fa-eye text-xs"></i>
+            </button>
+            <button type="button" onclick="downloadSingleTeamSquadPNG('${team.id}')" class="w-8 h-8 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/45 text-emerald-200 flex items-center justify-center transition" title="Unduh PNG Tim Ini" aria-label="Unduh PNG Tim Ini">
+              <i class="fa-solid fa-download text-xs"></i>
+            </button>
+            <button type="button" onclick="shareSingleTeamSquadToWA('${team.id}')" class="w-8 h-8 rounded-lg bg-green-600/25 hover:bg-green-600/40 border border-green-400/45 text-green-200 flex items-center justify-center transition" title="Kirim Gambar & Keterangan Tim ke WhatsApp" aria-label="Kirim ke WhatsApp">
+              <i class="fa-brands fa-whatsapp text-sm"></i>
             </button>
             ${allowEdit ? `
-              <button type="button" onclick="openTeamModal('${team.id}')" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-200 text-xs transition" title="Edit Nama, Warna & Logo Tim">
+              <button type="button" onclick="openTeamModal('${team.id}')" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-zinc-200 text-xs flex items-center justify-center transition" title="Edit Nama, Warna & Logo Tim" aria-label="Edit Tim">
                 <i class="fa-solid fa-pen"></i>
               </button>
               ${week.teams.length > 2 ? `
-                <button type="button" onclick="deleteTeam('${team.id}')" class="p-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-800/80 text-rose-300 text-xs transition" title="Hapus Tim">
+                <button type="button" onclick="deleteTeam('${team.id}')" class="w-8 h-8 rounded-lg bg-rose-950/80 hover:bg-rose-800/80 text-rose-300 text-xs flex items-center justify-center transition" title="Hapus Tim" aria-label="Hapus Tim">
                   <i class="fa-solid fa-trash"></i>
                 </button>
               ` : ''}

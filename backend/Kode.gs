@@ -281,6 +281,38 @@ function apiUpdatePins(authToken, superAdminPin, adminPin) {
   return { ok: true, updatedSuperAdmin: Boolean(sa), updatedAdmin: Boolean(ad) };
 }
 
+function mergePublicComments_(existingState, targetState) {
+  if (!existingState || !existingState.articleComments || typeof existingState.articleComments !== 'object') {
+    return targetState;
+  }
+  if (!targetState.articleComments || typeof targetState.articleComments !== 'object') {
+    targetState.articleComments = {};
+  }
+  Object.keys(existingState.articleComments).forEach(function (k) {
+    var exList = Array.isArray(existingState.articleComments[k]) ? existingState.articleComments[k] : [];
+    var incList = Array.isArray(targetState.articleComments[k]) ? targetState.articleComments[k] : [];
+    var seen = {};
+    var combined = [];
+    incList.forEach(function (c) {
+      if (c && c.id && !seen[c.id]) {
+        seen[c.id] = true;
+        combined.push(c);
+      }
+    });
+    exList.forEach(function (c) {
+      if (c && c.id && !seen[c.id]) {
+        seen[c.id] = true;
+        combined.push(c);
+      }
+    });
+    combined.sort(function (a, b) {
+      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
+    targetState.articleComments[k] = combined.slice(-200);
+  });
+  return targetState;
+}
+
 function apiSaveState(incomingState, authToken) {
   var session = verifyToken_(authToken);
   if (!session) {
@@ -289,17 +321,90 @@ function apiSaveState(incomingState, authToken) {
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
+    var existing = readRawStateFromSheet_();
     var stateToSave;
     if (session.role === 'super_admin') {
       stateToSave = processStateImages_(incomingState);
+      stateToSave = mergePublicComments_(existing, stateToSave);
     } else if (session.role === 'admin') {
-      var existing = readRawStateFromSheet_();
       stateToSave = mergeAdminOnlyMatchChanges_(existing, incomingState);
+      stateToSave = mergePublicComments_(existing, stateToSave);
     } else {
       return { ok: false, error: 'Akses ditolak.' };
     }
     var saved = writeRawStateToSheet_(stateToSave);
     return { ok: true, state: saved };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiAddArticleComment(weekId, articleKey, author, text, authToken) {
+  var wId = String(weekId || '').trim().slice(0, 60);
+  var aKey = String(articleKey || '').trim().slice(0, 40);
+  var cleanAuthor = String(author || 'Pengunjung KPR').trim().replace(/\s+/g, ' ').slice(0, 40) || 'Pengunjung KPR';
+  var cleanText = String(text || '').trim().slice(0, 500);
+  if (!wId || !aKey || !cleanText) {
+    return { ok: false, error: 'Komentar tidak boleh kosong.' };
+  }
+
+  var session = verifyToken_(authToken);
+  var roleTag = session ? session.role : 'viewer';
+  var commentKey = wId + '__' + aKey;
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var state = readRawStateFromSheet_() || {};
+    if (!state.articleComments || typeof state.articleComments !== 'object') {
+      state.articleComments = {};
+    }
+    if (!Array.isArray(state.articleComments[commentKey])) {
+      state.articleComments[commentKey] = [];
+    }
+    var newComment = {
+      id: 'cmt_' + new Date().getTime() + '_' + Math.floor(Math.random() * 10000),
+      author: cleanAuthor,
+      text: cleanText,
+      role: roleTag,
+      createdAt: new Date().toISOString()
+    };
+    state.articleComments[commentKey].push(newComment);
+    if (state.articleComments[commentKey].length > 200) {
+      state.articleComments[commentKey] = state.articleComments[commentKey].slice(-200);
+    }
+    writeRawStateToSheet_(state);
+    return {
+      ok: true,
+      comment: newComment,
+      comments: state.articleComments[commentKey]
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function apiDeleteArticleComment(weekId, articleKey, commentId, authToken) {
+  var session = verifyToken_(authToken);
+  if (!session || (session.role !== 'super_admin' && session.role !== 'admin')) {
+    return { ok: false, error: 'Hanya Admin atau Super Admin yang dapat menghapus komentar.' };
+  }
+  var commentKey = String(weekId || '').trim() + '__' + String(articleKey || '').trim();
+  var targetId = String(commentId || '').trim();
+  if (!commentKey || !targetId) return { ok: false, error: 'Parameter komentar tidak lengkap.' };
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var state = readRawStateFromSheet_();
+    if (!state || !state.articleComments || !Array.isArray(state.articleComments[commentKey])) {
+      return { ok: true, comments: [] };
+    }
+    state.articleComments[commentKey] = state.articleComments[commentKey].filter(function (c) {
+      return String(c.id) !== targetId;
+    });
+    writeRawStateToSheet_(state);
+    return { ok: true, comments: state.articleComments[commentKey] };
   } finally {
     lock.releaseLock();
   }
@@ -350,6 +455,8 @@ function doPost(e) {
     if (action === 'verifyPin') return jsonResponse_(apiVerifyPin(body.role, body.pin));
     if (action === 'updatePins') return jsonResponse_(apiUpdatePins(body.authToken, body.superAdminPin, body.adminPin));
     if (action === 'saveState') return jsonResponse_(apiSaveState(body.state, body.authToken));
+    if (action === 'addArticleComment') return jsonResponse_(apiAddArticleComment(body.weekId, body.articleKey, body.author, body.text, body.authToken));
+    if (action === 'deleteArticleComment') return jsonResponse_(apiDeleteArticleComment(body.weekId, body.articleKey, body.commentId, body.authToken));
     if (action === 'imagesBase64Batch') return jsonResponse_(apiGetImagesBase64Batch(body.urls));
     return jsonResponse_({ ok: false, error: 'Action tidak dikenal: ' + action });
   } catch (err) {

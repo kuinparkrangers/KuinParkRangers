@@ -6,6 +6,7 @@ import { DEFAULT_RATING_WEIGHTS } from '../config.js';
 import {
   store,
   getActiveWeek,
+  getWeekRatingWeights,
   getPlayerById,
   getTeamById,
   triggerRenderAll
@@ -64,6 +65,264 @@ export function stepActiveMatch(delta) {
   store.appState.activeMatchId = week.matches[nextIdx].id;
   saveState();
   renderMatchTab();
+}
+
+let quickEventState = {
+  matchId: '',
+  side: 'home',
+  type: 'goals'
+};
+
+export function setQuickMatchEventSide(side) {
+  quickEventState.side = side === 'away' ? 'away' : 'home';
+  renderMatchTab();
+}
+
+export function setQuickMatchEventType(type) {
+  const allowed = ['goals', 'assists', 'yellowCards', 'redCards', 'ownGoals'];
+  quickEventState.type = allowed.includes(type) ? type : 'goals';
+  renderMatchTab();
+}
+
+export function submitQuickMatchEvent(e, matchId) {
+  if (e && e.preventDefault) e.preventDefault();
+  if (!canInputScore()) return;
+  const week = getActiveWeek();
+  if (!week) return;
+  const match = (week.matches || []).find((m) => m.id === matchId);
+  if (!match) return;
+
+  const side = quickEventState.side === 'away' ? 'away' : 'home';
+  const type = quickEventState.type || 'goals';
+  const playerSel = document.getElementById('quick-event-player-select');
+  const assistSel = document.getElementById('quick-event-assist-select');
+  const playerId = playerSel ? String(playerSel.value || '') : '';
+  const assistId = type === 'goals' && assistSel ? String(assistSel.value || '') : '';
+
+  if (!playerId) {
+    showToast('Pilih nama pemain terlebih dahulu.', 'error');
+    return;
+  }
+
+  const list = (match.lineups && match.lineups[side]) || [];
+  const entry = list.find((p) => String(p.playerId) === playerId);
+  if (!entry) {
+    showToast('Pemain tidak ditemukan di lineup tim ini.', 'error');
+    return;
+  }
+
+  entry[type] = (Number(entry[type]) || 0) + 1;
+  const playerName = getPlayerById(playerId).name;
+  let toastMsg = '';
+
+  if (type === 'goals') {
+    if (assistId && assistId !== playerId) {
+      const assistEntry = list.find((p) => String(p.playerId) === assistId);
+      if (assistEntry) {
+        assistEntry.assists = (Number(assistEntry.assists) || 0) + 1;
+        toastMsg = `⚽ Gol ${playerName} (Assist: ${getPlayerById(assistId).name}) tercatat!`;
+      }
+    }
+    if (!toastMsg) toastMsg = `⚽ Gol ${playerName} tercatat!`;
+  } else if (type === 'assists') {
+    toastMsg = `👟 Assist ${playerName} tercatat!`;
+  } else if (type === 'yellowCards') {
+    toastMsg = `🟨 Kartu Kuning ${playerName} tercatat!`;
+  } else if (type === 'redCards') {
+    toastMsg = `🟥 Kartu Merah ${playerName} tercatat!`;
+  } else if (type === 'ownGoals') {
+    toastMsg = `🔴 Own Goal ${playerName} tercatat!`;
+  }
+
+  saveState();
+  renderMatchTab();
+  showToast(toastMsg);
+}
+
+function renderQuickMatchEventsSummary(match, homeTeam, awayTeam, ratedHome, ratedAway, allowScoreEdit) {
+  const buildSideChips = (side, list) => {
+    const chips = [];
+    const pushChip = (entry, field, badgeCls, iconHtml, labelSuffix = '') => {
+      const val = Number(entry[field]) || 0;
+      if (val <= 0) return;
+      const pName = getPlayerById(entry.playerId).name;
+      chips.push(`
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold ${badgeCls}">
+          <span class="inline-flex items-center shrink-0">${iconHtml}</span>
+          <span class="truncate max-w-[130px]">${escapeHtml(pName)}</span>
+          ${val > 1 ? `<span class="font-black">x${val}</span>` : ''}
+          ${labelSuffix ? `<span class="text-[9.5px] opacity-80">${labelSuffix}</span>` : ''}
+          ${allowScoreEdit ? `
+            <button type="button" onclick="updatePlayerMatchStat('${match.id}', '${side}', '${entry.playerId}', '${field}', -1)" class="ml-0.5 w-4 h-4 rounded-full bg-black/35 hover:bg-black/65 text-white/90 inline-flex items-center justify-center text-[9px] transition" title="Kurangi 1" aria-label="Kurangi 1">
+              <i class="fa-solid fa-minus"></i>
+            </button>
+          ` : ''}
+        </span>
+      `);
+    };
+
+    (list || []).forEach((e) => {
+      pushChip(e, 'goals', 'bg-pink-500/15 border-pink-500/35 text-pink-100', getSoccerBallSVG(12));
+      pushChip(e, 'assists', 'bg-sky-500/15 border-sky-500/35 text-sky-100', getAdidasBootSVG(13));
+      pushChip(e, 'yellowCards', 'bg-amber-500/15 border-amber-500/35 text-amber-100', getCardSVG('yellow', 11), 'KK');
+      pushChip(e, 'redCards', 'bg-red-500/15 border-red-500/35 text-red-100', getCardSVG('red', 11), 'KM');
+      pushChip(e, 'ownGoals', 'bg-rose-500/15 border-rose-500/35 text-rose-100', getOwnGoalBallSVG(12), 'OG');
+    });
+    return chips;
+  };
+
+  const homeChips = buildSideChips('home', ratedHome);
+  const awayChips = buildSideChips('away', ratedAway);
+  if (homeChips.length === 0 && awayChips.length === 0) return '';
+
+  return `
+    <div class="rounded-2xl bg-black/35 border border-white/[0.08] p-3 sm:p-3.5 space-y-2.5">
+      <div class="text-[10px] font-black uppercase tracking-wider text-zinc-400 flex flex-wrap items-center justify-between gap-1.5">
+        <span><i class="fa-solid fa-bolt text-pink-400 mr-1.5"></i>Ringkasan Kejadian Match</span>
+        ${allowScoreEdit ? `<span class="text-[9.5px] font-semibold text-zinc-500 whitespace-nowrap">Klik (−) untuk kurangi</span>` : ''}
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="space-y-1.5">
+          <div class="text-[10.5px] font-extrabold text-zinc-300 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${homeTeam.color || '#ec4899'};"></span>
+            <span class="truncate">${escapeHtml(homeTeam.name)}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${homeChips.length > 0 ? homeChips.join('') : '<span class="text-[11px] text-zinc-600 italic">Belum ada catatan kejadian</span>'}
+          </div>
+        </div>
+        <div class="space-y-1.5 md:border-l md:border-white/[0.08] md:pl-3">
+          <div class="text-[10.5px] font-extrabold text-zinc-300 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${awayTeam.color || '#3f3f46'};"></span>
+            <span class="truncate">${escapeHtml(awayTeam.name)}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${awayChips.length > 0 ? awayChips.join('') : '<span class="text-[11px] text-zinc-600 italic">Belum ada catatan kejadian</span>'}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedAway) {
+  if (quickEventState.matchId !== match.id) {
+    quickEventState.matchId = match.id;
+  }
+  const activeSide = quickEventState.side === 'away' ? 'away' : 'home';
+  const activeType = quickEventState.type || 'goals';
+  const sidePlayers = activeSide === 'home' ? ratedHome : ratedAway;
+
+  const posRank = { FWD: 0, MID: 1, DEF: 2, GK: 3 };
+  const sortedSidePlayers = [...(sidePlayers || [])].sort(
+    (a, b) => (posRank[a.pos] ?? 9) - (posRank[b.pos] ?? 9) || getPlayerById(a.playerId).name.localeCompare(getPlayerById(b.playerId).name)
+  );
+
+  const eventTabs = [
+    { key: 'goals', label: 'Gol', icon: getSoccerBallSVG(13), activeCls: 'bg-pink-600 text-white border-pink-400 shadow-md shadow-pink-600/25' },
+    { key: 'assists', label: 'Assist', icon: getAdidasBootSVG(14), activeCls: 'bg-sky-600 text-white border-sky-400 shadow-md shadow-sky-600/25' },
+    { key: 'yellowCards', label: 'KK', icon: getCardSVG('yellow', 11), activeCls: 'bg-amber-500 text-black border-amber-300 shadow-md shadow-amber-500/25' },
+    { key: 'redCards', label: 'KM', icon: getCardSVG('red', 11), activeCls: 'bg-red-600 text-white border-red-400 shadow-md shadow-red-600/25' },
+    { key: 'ownGoals', label: 'OG', icon: getOwnGoalBallSVG(12), activeCls: 'bg-rose-600 text-white border-rose-400 shadow-md shadow-rose-600/25' }
+  ];
+
+  const actionLabels = {
+    goals: 'Catat Gol',
+    assists: 'Catat Assist',
+    yellowCards: 'Catat KK',
+    redCards: 'Catat KM',
+    ownGoals: 'Catat OG'
+  };
+
+  const playerOptions = sortedSidePlayers.map((entry) => {
+    const p = getPlayerById(entry.playerId);
+    return `<option value="${entry.playerId}">${escapeHtml(p.name)} (${entry.pos})</option>`;
+  }).join('');
+
+  return `
+    <form onsubmit="submitQuickMatchEvent(event, '${match.id}')" class="rounded-2xl bg-gradient-to-br from-pink-500/[0.08] via-zinc-950/90 to-zinc-950/90 border border-pink-500/30 p-3.5 sm:p-4 space-y-3 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs font-black text-white flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-pink-600/25 border border-pink-500/40 text-pink-300 flex items-center justify-center text-[11px]">
+            <i class="fa-solid fa-bolt"></i>
+          </span>
+          <span>Input Cepat Kejadian Match</span>
+        </div>
+        <span class="text-[10.5px] text-zinc-400 font-semibold">Tanpa perlu scroll cari nama pemain di bawah</span>
+      </div>
+
+      <!-- Baris 1: Pilih Tim & Jenis Kejadian -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
+        <div class="lg:col-span-5 grid grid-cols-2 gap-1.5 bg-zinc-900/90 p-1 rounded-xl border border-white/10">
+          <button type="button" onclick="setQuickMatchEventSide('home')" class="px-2.5 py-2 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition truncate ${
+            activeSide === 'home'
+              ? 'bg-white/15 text-white border border-white/25 shadow'
+              : 'text-zinc-400 hover:text-white border border-transparent'
+          }">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${homeTeam.color || '#ec4899'};"></span>
+            <span class="truncate">${escapeHtml(homeTeam.name)}</span>
+          </button>
+          <button type="button" onclick="setQuickMatchEventSide('away')" class="px-2.5 py-2 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition truncate ${
+            activeSide === 'away'
+              ? 'bg-white/15 text-white border border-white/25 shadow'
+              : 'text-zinc-400 hover:text-white border border-transparent'
+          }">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${awayTeam.color || '#3f3f46'};"></span>
+            <span class="truncate">${escapeHtml(awayTeam.name)}</span>
+          </button>
+        </div>
+
+        <div class="lg:col-span-7 grid grid-cols-5 gap-1.5">
+          ${eventTabs.map((ev) => `
+            <button type="button" onclick="setQuickMatchEventType('${ev.key}')" class="px-1.5 sm:px-2 py-2 rounded-xl border text-[10px] sm:text-[11px] font-extrabold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 leading-tight transition ${
+              activeType === ev.key
+                ? ev.activeCls
+                : 'bg-zinc-900/80 border-white/10 text-zinc-300 hover:bg-zinc-800 hover:text-white'
+            }">
+              <span class="shrink-0 inline-flex items-center">${ev.icon}</span>
+              <span class="truncate max-w-full">${ev.label}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Baris 2: Pilih Pemain (+ Opsional Assist saat pilih Gol) & Tombol Catat -->
+      ${sortedSidePlayers.length === 0 ? `
+        <div class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2">
+          Belum ada pemain di lineup <strong>${escapeHtml(activeSide === 'home' ? homeTeam.name : awayTeam.name)}</strong>. Masukkan pemain ke tim terlebih dahulu.
+        </div>
+      ` : `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+          <div class="${activeType === 'goals' ? 'sm:col-span-5' : 'sm:col-span-9'}">
+            <label for="quick-event-player-select" class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
+              ${activeType === 'goals' ? 'Pencetak Gol' : activeType === 'assists' ? 'Pemberi Assist' : activeType === 'ownGoals' ? 'Pemain Own Goal' : 'Pemain Penerima Kartu'}
+            </label>
+            <select id="quick-event-player-select" class="w-full h-10 bg-zinc-900 border border-white/15 rounded-xl px-3 text-xs font-bold text-white focus:outline-none focus:border-pink-500 cursor-pointer">
+              <option value="">-- Pilih Pemain ${escapeHtml(activeSide === 'home' ? homeTeam.name : awayTeam.name)} --</option>
+              ${playerOptions}
+            </select>
+          </div>
+          ${activeType === 'goals' ? `
+            <div class="sm:col-span-4">
+              <label for="quick-event-assist-select" class="block text-[10px] font-bold uppercase tracking-wider text-sky-400 mb-1">
+                Assist Oleh (Opsional)
+              </label>
+              <select id="quick-event-assist-select" class="w-full h-10 bg-zinc-900 border border-sky-500/30 rounded-xl px-3 text-xs font-bold text-white focus:outline-none focus:border-sky-400 cursor-pointer">
+                <option value="">-- Tanpa Assist --</option>
+                ${playerOptions}
+              </select>
+            </div>
+          ` : ''}
+          <div class="sm:col-span-3">
+            <button type="submit" class="w-full h-10 px-4 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md shadow-pink-600/25 transition">
+              <i class="fa-solid fa-plus"></i>
+              <span>${actionLabels[activeType] || 'Catat'}</span>
+            </button>
+          </div>
+        </div>
+      `}
+    </form>
+  `;
 }
 
 export function renderMatchTab() {
@@ -203,7 +462,7 @@ export function renderMatchTab() {
     pillsContainer.innerHTML = filteredMatches.map(({ m, originalIdx }) => {
       const ht = getTeamById(week, m.homeTeamId);
       const at = getTeamById(week, m.awayTeamId);
-      const { scores } = evaluateMatchRatingsAndMOTM(m);
+      const { scores } = evaluateMatchRatingsAndMOTM(m, week);
       const isSelected = m.id === store.appState.activeMatchId;
       return `
         <button onclick="selectMatch('${m.id}')" class="text-left px-3 py-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
@@ -240,9 +499,10 @@ export function renderMatchTab() {
   const match = week.matches[activeMatchIdx >= 0 ? activeMatchIdx : 0];
   const homeTeam = getTeamById(week, match.homeTeamId);
   const awayTeam = getTeamById(week, match.awayTeamId);
-  const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match);
+  const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match, week);
   const motmPlayer = motm ? getPlayerById(motm.playerId) : null;
   const motmTeam = motm ? (motm.side === 'home' ? homeTeam : awayTeam) : null;
+  const allowScoreEdit = canInputScore();
 
   boardContainer.innerHTML = `
     <div class="bg-kpr-card rounded-2xl border border-kpr-border overflow-hidden shadow-xl">
@@ -282,16 +542,15 @@ export function renderMatchTab() {
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
-            <button onclick="shareMatchWhatsApp('${match.id}')" class="px-3 py-1.5 rounded-xl bg-green-600/20 hover:bg-green-600/30 border border-green-500/40 text-green-300 text-xs font-extrabold flex items-center gap-1.5 transition" title="Salin rekap skor untuk grup WhatsApp">
+            <button onclick="shareMatchWhatsApp('${match.id}', true)" class="w-9 h-9 rounded-xl bg-green-600/20 hover:bg-green-600/30 border border-green-500/40 text-green-300 text-base flex items-center justify-center transition" title="Teruskan Rekap Skor Match ke WhatsApp" aria-label="Kirim ke WhatsApp">
               <i class="fa-brands fa-whatsapp"></i>
-              <span>Salin WA</span>
             </button>
-            <button onclick="viewMatchInfografis('${match.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition">
+            <button onclick="viewMatchInfografis('${match.id}')" class="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition">
               <i class="fa-solid fa-chart-pie"></i>
               <span>Statistic</span>
             </button>
             ${canManageLeague() ? `
-            <button onclick="deleteMatch('${match.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/50 text-xs" title="Hapus Match">
+            <button onclick="deleteMatch('${match.id}')" class="w-9 h-9 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/50 text-xs flex items-center justify-center transition" title="Hapus Match" aria-label="Hapus Match">
               <i class="fa-solid fa-trash-can"></i>
             </button>` : ''}
           </div>
@@ -328,27 +587,31 @@ export function renderMatchTab() {
         <!-- MOTM Banner -->
         ${motm && motmPlayer ? `
           <div onclick="openPlayerProfileModal('${motmPlayer.id}')" class="cursor-pointer max-w-2xl mx-auto rounded-2xl bg-gradient-to-r from-amber-500/15 via-yellow-500/20 to-amber-500/15 border border-amber-400/40 px-4 py-3 flex items-center justify-between gap-3 motm-glow hover:border-amber-300 transition">
-            <div class="flex items-center gap-3">
-              <div class="relative">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <div class="relative shrink-0">
                 <img src="${motmPlayer.photo || buildAvatarDataUri(motmPlayer.name, motmTeam.color)}" alt="${escapeHtml(motmPlayer.name)}" class="w-11 h-11 rounded-full object-cover border-2 border-amber-400" />
                 <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-400 text-black flex items-center justify-center text-[10px] font-black shadow">
                   <i class="fa-solid fa-crown"></i>
                 </span>
               </div>
-              <div>
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[10px] font-black uppercase tracking-wider text-amber-300">Man of The Match (MOTM)</span>
-                  <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-black/40 text-zinc-200">${escapeHtml(motmTeam.name)}</span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-black uppercase tracking-wider text-amber-300">MOTM</span>
+                  <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-black/40 text-zinc-200 whitespace-nowrap">${escapeHtml(motmTeam.name)}</span>
                 </div>
-                <div class="text-sm font-extrabold text-white">${escapeHtml(motmPlayer.name)} <span class="text-xs font-normal text-zinc-300">(${motm.pos})</span></div>
+                <div class="text-sm font-extrabold text-white truncate">${escapeHtml(motmPlayer.name)} <span class="text-xs font-normal text-zinc-300">(${motm.pos})</span></div>
               </div>
             </div>
-            <div class="text-right">
-              <div class="text-lg sm:text-xl font-black text-amber-300">${formatRatingComma(motm.rating)}</div>
-              <div class="text-[10px] text-amber-200/80 font-semibold">${motm.goals}G • ${motm.assists}A${motm.csEligible ? ' • CS' : ''}</div>
+            <div class="text-right shrink-0">
+              <div class="text-lg sm:text-xl font-black text-amber-300 leading-none">${formatRatingComma(motm.rating)}</div>
+              <div class="text-[10px] text-amber-200/80 font-semibold whitespace-nowrap mt-1">${motm.goals}G • ${motm.assists}A${motm.csEligible ? ' • CS' : ''}</div>
             </div>
           </div>
         ` : ''}
+
+        <!-- Input Cepat Kejadian Match (Tanpa Scroll) & Ringkasan Kejadian -->
+        ${allowScoreEdit ? renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedAway) : ''}
+        ${renderQuickMatchEventsSummary(match, homeTeam, awayTeam, ratedHome, ratedAway, allowScoreEdit)}
       </div>
 
       <!-- Visual Soccer Pitch Board -->
@@ -360,6 +623,7 @@ export function renderMatchTab() {
       </div>
     </div>
   `;
+  document.dispatchEvent(new CustomEvent('kpr:sync-selects'));
 }
 
 function renderStatControl(matchId, side, playerId, field, value, iconHtml, label, accentClass, allowScoreEdit, activeBorderClass = 'border-white/20', compact = false) {
@@ -929,9 +1193,17 @@ export function deleteMatch(matchId) {
   });
 }
 
-export function openRatingWeightsModal() {
-  if (!canManageLeague()) return;
-  const w = store.appState.ratingWeights || DEFAULT_RATING_WEIGHTS;
+function getWeightsTargetWeek() {
+  const sel = document.getElementById('weight-week-select');
+  const pickedId = sel ? String(sel.value || '') : '';
+  const weeks = (store.appState && store.appState.weeks) || [];
+  return weeks.find((w) => String(w.id) === pickedId) || getActiveWeek();
+}
+
+export function loadRatingWeightsForWeek(weekId) {
+  const weeks = (store.appState && store.appState.weeks) || [];
+  const targetWeek = weeks.find((w) => String(w.id) === String(weekId)) || getActiveWeek();
+  const w = getWeekRatingWeights(targetWeek);
   const fallbackBase = w.base !== undefined ? w.base : 6.0;
   document.getElementById('weight-base-gk').value = w.baseGK !== undefined ? w.baseGK : fallbackBase;
   document.getElementById('weight-base-def').value = w.baseDEF !== undefined ? w.baseDEF : fallbackBase;
@@ -946,13 +1218,28 @@ export function openRatingWeightsModal() {
   document.getElementById('weight-own-goal').value = w.ownGoal !== undefined ? w.ownGoal : DEFAULT_RATING_WEIGHTS.ownGoal;
   document.getElementById('weight-yellow-card').value = w.yellowCard !== undefined ? w.yellowCard : DEFAULT_RATING_WEIGHTS.yellowCard;
   document.getElementById('weight-red-card').value = w.redCard !== undefined ? w.redCard : DEFAULT_RATING_WEIGHTS.redCard;
+}
+
+export function openRatingWeightsModal() {
+  if (!canManageLeague()) return;
+  const weeks = (store.appState && store.appState.weeks) || [];
+  const activeWeek = getActiveWeek();
+  const sel = document.getElementById('weight-week-select');
+  if (sel) {
+    sel.innerHTML = weeks
+      .map((wk) => `<option value="${wk.id}" ${activeWeek && String(wk.id) === String(activeWeek.id) ? 'selected' : ''}>${escapeHtml(wk.name)}</option>`)
+      .join('');
+  }
+  loadRatingWeightsForWeek(activeWeek ? activeWeek.id : '');
+  document.dispatchEvent(new CustomEvent('kpr:sync-selects'));
   openModal('modal-rating-weights');
 }
 
 export function handleSaveRatingWeights(e) {
   e.preventDefault();
   if (!canManageLeague()) return;
-  store.appState.ratingWeights = {
+  const targetWeek = getWeightsTargetWeek();
+  const newWeights = {
     baseGK: parseFloat(document.getElementById('weight-base-gk').value) || 6.0,
     baseDEF: parseFloat(document.getElementById('weight-base-def').value) || 6.0,
     baseMID: parseFloat(document.getElementById('weight-base-mid').value) || 6.0,
@@ -968,17 +1255,35 @@ export function handleSaveRatingWeights(e) {
     yellowCard: parseFloat(document.getElementById('weight-yellow-card').value) || 0,
     redCard: parseFloat(document.getElementById('weight-red-card').value) || 0
   };
+  if (targetWeek) {
+    targetWeek.ratingWeights = newWeights;
+  } else {
+    store.appState.ratingWeights = newWeights;
+  }
   saveState();
   closeModal('modal-rating-weights');
   triggerRenderAll();
-  showToast('Bobot perhitungan rating & statistik tambahan diperbarui!');
+  showToast(
+    targetWeek
+      ? `Bobot rating khusus "${targetWeek.name}" berhasil disimpan!`
+      : 'Bobot perhitungan rating diperbarui!'
+  );
 }
 
 export function resetDefaultRatingWeights() {
   if (!canManageLeague()) return;
-  store.appState.ratingWeights = { ...DEFAULT_RATING_WEIGHTS };
+  const targetWeek = getWeightsTargetWeek();
+  if (targetWeek) {
+    targetWeek.ratingWeights = { ...DEFAULT_RATING_WEIGHTS };
+  } else {
+    store.appState.ratingWeights = { ...DEFAULT_RATING_WEIGHTS };
+  }
   saveState();
-  openRatingWeightsModal();
+  loadRatingWeightsForWeek(targetWeek ? targetWeek.id : '');
   triggerRenderAll();
-  showToast('Bobot rating dikembalikan ke default.');
+  showToast(
+    targetWeek
+      ? `Bobot rating "${targetWeek.name}" dikembalikan ke default.`
+      : 'Bobot rating dikembalikan ke default.'
+  );
 }
