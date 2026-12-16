@@ -17,23 +17,23 @@ function shortWeekTick(name, maxLen = 12) {
   return s.length > maxLen ? s.slice(0, maxLen - 1) + '…' : s;
 }
 
-function buildGoalAssistTrendSVG(trend) {
+function buildGoalAssistCleanSheetTrendSVG(trend) {
   if (!trend || trend.length === 0) {
-    return `<div class="text-center py-6 text-xs text-zinc-500">Belum ada riwayat pertandingan selesai untuk menampilkan tren Goal &amp; Assist.</div>`;
+    return `<div class="text-center py-6 text-xs text-zinc-500">Belum ada riwayat pertandingan selesai untuk menampilkan tren Goal, Assist &amp; Clean Sheet.</div>`;
   }
 
   const width = 440;
-  const height = 158;
+  const height = 166;
   const padLeft = 34;
   const padRight = 24;
-  const padTop = 24;
+  const padTop = 26;
   const padBottom = 26;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
   const maxRaw = Math.max(
     1,
-    ...trend.map((t) => Math.max(Number(t.goals) || 0, Number(t.assists) || 0))
+    ...trend.map((t) => Math.max(Number(t.goals) || 0, Number(t.assists) || 0, Number(t.cleanSheets) || 0))
   );
   const maxVal = maxRaw <= 2 ? 2 : maxRaw <= 4 ? 4 : Math.ceil(maxRaw / 2) * 2;
   const tickValues = maxVal <= 2 ? [0, 1, 2] : [0, Math.round(maxVal / 2), maxVal];
@@ -43,9 +43,11 @@ function buildGoalAssistTrendSVG(trend) {
     const x = trend.length === 1 ? padLeft + plotW / 2 : padLeft + (idx / (trend.length - 1)) * plotW;
     const g = Number(item.goals) || 0;
     const a = Number(item.assists) || 0;
+    const cs = Number(item.cleanSheets) || 0;
     const gy = baseY - (g / maxVal) * plotH;
     const ay = baseY - (a / maxVal) * plotH;
-    return { x, g, a, gy, ay, ...item };
+    const csy = baseY - (cs / maxVal) * plotH;
+    return { x, g, a, cs, gy, ay, csy, ...item };
   });
 
   const goalPolyline = pts.map((p) => `${p.x.toFixed(1)},${p.gy.toFixed(1)}`).join(' ');
@@ -54,16 +56,52 @@ function buildGoalAssistTrendSVG(trend) {
   const assistPolyline = pts.map((p) => `${p.x.toFixed(1)},${p.ay.toFixed(1)}`).join(' ');
   const assistArea = `${pts[0].x.toFixed(1)},${baseY.toFixed(1)} ${assistPolyline} ${pts[pts.length - 1].x.toFixed(1)},${baseY.toFixed(1)}`;
 
+  const csPolyline = pts.map((p) => `${p.x.toFixed(1)},${p.csy.toFixed(1)}`).join(' ');
+  const csArea = `${pts[0].x.toFixed(1)},${baseY.toFixed(1)} ${csPolyline} ${pts[pts.length - 1].x.toFixed(1)},${baseY.toFixed(1)}`;
+
+  const buildClusteredLabels = (p) => {
+    const items = [
+      { y: p.gy, text: `${p.g}G`, color: '#6ee7b7' },
+      { y: p.ay, text: `${p.a}A`, color: '#7dd3fc' },
+      { y: p.csy, text: `${p.cs}CS`, color: '#fcd34d' }
+    ].sort((u, v) => u.y - v.y);
+
+    const clusters = [];
+    items.forEach((it) => {
+      const last = clusters[clusters.length - 1];
+      if (last && Math.abs(it.y - last.anchorY) < 16) {
+        last.entries.push(it);
+      } else {
+        clusters.push({ anchorY: it.y, entries: [it] });
+      }
+    });
+
+    return clusters.map((cl) => {
+      const labelY = Math.max(12, cl.anchorY - 9);
+      const spans = cl.entries
+        .map((e, idx) =>
+          (idx > 0 ? `<tspan fill="#71717a">/</tspan>` : '') +
+          `<tspan fill="${e.color}">${e.text}</tspan>`
+        )
+        .join('');
+      return `<text x="${p.x.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800">${spans}</text>`;
+    }).join('');
+  };
+
   return `
-    <svg viewBox="0 0 ${width} ${height}" class="w-full h-40 overflow-visible">
+    <svg viewBox="0 0 ${width} ${height}" class="w-full h-44 overflow-visible">
       <defs>
         <linearGradient id="goalTrendGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#34d399" stop-opacity="0.32" />
+          <stop offset="0%" stop-color="#34d399" stop-opacity="0.28" />
           <stop offset="100%" stop-color="#34d399" stop-opacity="0.02" />
         </linearGradient>
         <linearGradient id="assistTrendGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28" />
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.24" />
           <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02" />
+        </linearGradient>
+        <linearGradient id="csTrendGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.24" />
+          <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.02" />
         </linearGradient>
       </defs>
 
@@ -76,35 +114,24 @@ function buildGoalAssistTrendSVG(trend) {
       }).join('')}
 
       ${pts.length > 1 ? `
+        <polygon points="${csArea}" fill="url(#csTrendGrad)" />
         <polygon points="${assistArea}" fill="url(#assistTrendGrad)" />
         <polygon points="${goalArea}" fill="url(#goalTrendGrad)" />
+        <polyline points="${csPolyline}" fill="none" stroke="#fbbf24" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
         <polyline points="${assistPolyline}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
         <polyline points="${goalPolyline}" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
       ` : ''}
 
-      ${pts.map((p) => {
-        const sameVal = Math.abs(p.gy - p.ay) < 16;
-        const gLabelY = p.gy <= p.ay ? Math.max(12, p.gy - 9) : Math.max(12, p.gy - 9);
-        const aLabelY = p.ay < p.gy ? Math.max(12, p.ay - 9) : Math.max(12, p.ay - 9);
-        return `
-          <g>
-            <title>${escapeHtml(p.fullWeekName || p.weekName)}: ${p.g} Goal, ${p.a} Assist (${p.matches} Match)</title>
-            <circle cx="${p.x.toFixed(1)}" cy="${p.ay.toFixed(1)}" r="4.2" fill="#38bdf8" stroke="#09090b" stroke-width="2" />
-            <circle cx="${p.x.toFixed(1)}" cy="${p.gy.toFixed(1)}" r="4.5" fill="#34d399" stroke="#09090b" stroke-width="2" />
-            ${sameVal ? `
-              <text x="${p.x.toFixed(1)}" y="${Math.max(12, Math.min(p.gy, p.ay) - 10).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="800">
-                <tspan fill="#6ee7b7">${p.g}G</tspan>
-                <tspan fill="#71717a"> / </tspan>
-                <tspan fill="#7dd3fc">${p.a}A</tspan>
-              </text>
-            ` : `
-              <text x="${p.x.toFixed(1)}" y="${gLabelY.toFixed(1)}" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-weight="800">${p.g}G</text>
-              <text x="${p.x.toFixed(1)}" y="${aLabelY.toFixed(1)}" text-anchor="middle" fill="#7dd3fc" font-size="9.5" font-weight="800">${p.a}A</text>
-            `}
-            <text x="${p.x.toFixed(1)}" y="${height - 5}" text-anchor="middle" fill="#a1a1aa" font-size="9" font-weight="700">${escapeHtml(shortWeekTick(p.weekName, trend.length > 5 ? 9 : 13))}</text>
-          </g>
-        `;
-      }).join('')}
+      ${pts.map((p) => `
+        <g>
+          <title>${escapeHtml(p.fullWeekName || p.weekName)}: ${p.g} Goal, ${p.a} Assist, ${p.cs} Clean Sheet (${p.matches} Match)</title>
+          <circle cx="${p.x.toFixed(1)}" cy="${p.csy.toFixed(1)}" r="4" fill="#fbbf24" stroke="#09090b" stroke-width="2" />
+          <circle cx="${p.x.toFixed(1)}" cy="${p.ay.toFixed(1)}" r="4.2" fill="#38bdf8" stroke="#09090b" stroke-width="2" />
+          <circle cx="${p.x.toFixed(1)}" cy="${p.gy.toFixed(1)}" r="4.5" fill="#34d399" stroke="#09090b" stroke-width="2" />
+          ${buildClusteredLabels(p)}
+          <text x="${p.x.toFixed(1)}" y="${height - 5}" text-anchor="middle" fill="#a1a1aa" font-size="9" font-weight="700">${escapeHtml(shortWeekTick(p.weekName, trend.length > 5 ? 9 : 13))}</text>
+        </g>
+      `).join('')}
     </svg>
   `;
 }
@@ -243,14 +270,14 @@ export function openPlayerProfileModal(playerId) {
       ${buildTrendSVG(stats.weeklyTrend)}
     </div>
 
-    <!-- Weekly Goal & Assist Trend Line Chart -->
+    <!-- Weekly Goal, Assist & Clean Sheet Trend Line Chart -->
     <div class="bg-kpr-elevated/70 rounded-2xl border border-kpr-border p-4">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
         <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
           <i class="fa-solid fa-chart-line text-emerald-400"></i>
-          <span>Tren Goal &amp; Assist Per Pekan</span>
+          <span>Tren Goal, Assist &amp; Clean Sheet Per Pekan</span>
         </h5>
-        <div class="flex items-center gap-3 text-[10px] font-bold">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-bold">
           <span class="flex items-center gap-1.5 text-emerald-300">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
             Goal (${stats.goals})
@@ -259,9 +286,13 @@ export function openPlayerProfileModal(playerId) {
             <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
             Assist (${stats.assists})
           </span>
+          <span class="flex items-center gap-1.5 text-amber-300">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+            Clean Sheet (${stats.cleanSheets})
+          </span>
         </div>
       </div>
-      ${buildGoalAssistTrendSVG(stats.weeklyTrend)}
+      ${buildGoalAssistCleanSheetTrendSVG(stats.weeklyTrend)}
     </div>
 
     <!-- Recent Matches -->

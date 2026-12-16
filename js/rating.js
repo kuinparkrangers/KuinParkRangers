@@ -258,11 +258,12 @@ export function computePlayersStats(targetWeeks) {
           isMotm
         });
 
-        if (!weekPlayerSum[pid]) weekPlayerSum[pid] = { sum: 0, count: 0, goals: 0, assists: 0 };
+        if (!weekPlayerSum[pid]) weekPlayerSum[pid] = { sum: 0, count: 0, goals: 0, assists: 0, cleanSheets: 0 };
         weekPlayerSum[pid].sum += entry.rating;
         weekPlayerSum[pid].count += 1;
         weekPlayerSum[pid].goals += Number(entry.goals) || 0;
         weekPlayerSum[pid].assists += Number(entry.assists) || 0;
+        if (entry.csEligible) weekPlayerSum[pid].cleanSheets += 1;
       });
     });
 
@@ -276,6 +277,7 @@ export function computePlayersStats(targetWeeks) {
           avgRating: Math.round((agg.sum / agg.count) * 10) / 10,
           goals: agg.goals,
           assists: agg.assists,
+          cleanSheets: agg.cleanSheets,
           matches: agg.count
         });
       }
