@@ -199,6 +199,11 @@ export function openPlayerProfileModal(playerId) {
 
   const recent = [...stats.recentMatches].reverse().slice(0, 8);
 
+  const playedPositions = ['GK', 'DEF', 'MID', 'FWD'].filter((pos) => stats.posCounts && stats.posCounts[pos] > 0);
+  const csBreakdownParts = ['GK', 'DEF', 'MID']
+    .filter((pos) => stats.csByPos && stats.csByPos[pos] > 0)
+    .map((pos) => `${pos}: ${stats.csByPos[pos]} CS`);
+
   bodyEl.innerHTML = `
     <!-- FIFA / Sofascore Styled Header Card -->
     <div class="fifa-card-bg rounded-2xl border border-pink-500/35 p-4 sm:p-5 relative overflow-hidden">
@@ -212,7 +217,9 @@ export function openPlayerProfileModal(playerId) {
 
         <div class="flex-1 text-center sm:text-left min-w-0">
           <div class="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 mb-1">
-            <span class="px-2 py-0.5 rounded-md bg-pink-500/20 border border-pink-500/40 text-[10px] font-black text-pink-300 uppercase">${escapeHtml(stats.primaryPos)}</span>
+            ${(playedPositions.length > 0 ? playedPositions : [stats.primaryPos]).map((pos, idx) => `
+              <span class="px-2 py-0.5 rounded-md ${idx === 0 ? 'bg-pink-500/20 border border-pink-500/40 text-pink-300' : 'bg-white/[0.06] border border-white/15 text-zinc-200'} text-[10px] font-black uppercase">${escapeHtml(pos)}</span>
+            `).join('')}
             ${p.number ? `<span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-white/10 text-[10px] font-black text-zinc-200">#${escapeHtml(p.number)}</span>` : ''}
             ${stats.motmCount > 0 ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-[10px] font-black text-amber-300"><i class="fa-solid fa-crown mr-1"></i>${stats.motmCount}x MOTM</span>` : ''}
           </div>
@@ -256,6 +263,27 @@ export function openPlayerProfileModal(playerId) {
           <div class="text-[9px] font-bold uppercase text-zinc-400">Poin</div>
         </div>
       </div>
+
+      ${(stats.gkMatches > 0 || csBreakdownParts.length > 0) ? `
+        <div class="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          ${stats.gkMatches > 0 ? `
+            <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-400/30">
+              <span class="font-black text-cyan-300"><i class="fa-solid fa-hand mr-1"></i>Kiper (${stats.gkMatches} Laga GK):</span>
+              <span class="font-extrabold text-rose-300">Kebobolan ${stats.gkConceded}</span>
+              <span class="text-zinc-500">•</span>
+              <span class="font-bold text-amber-300">${stats.gkAvgConceded.toFixed(2).replace('.', ',')}/Match</span>
+              <span class="text-zinc-500">•</span>
+              <span class="font-extrabold text-emerald-300">${stats.gkCleanSheets} CS GK</span>
+            </div>
+          ` : ''}
+          ${csBreakdownParts.length > 0 ? `
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-teal-500/10 border border-teal-400/25 text-teal-200 font-bold">
+              <i class="fa-solid fa-shield text-teal-400"></i>
+              <span>Rincian CS: ${escapeHtml(csBreakdownParts.join(' • '))}</span>
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
     </div>
 
     <!-- Rating Trend Chart -->
@@ -295,6 +323,43 @@ export function openPlayerProfileModal(playerId) {
       ${buildGoalAssistCleanSheetTrendSVG(stats.weeklyTrend)}
     </div>
 
+    <!-- Rincian Formasi, Clean Sheet & Kebobolan Kiper Per Pekan -->
+    ${stats.weeklyTrend.length > 0 ? `
+      <div class="bg-kpr-elevated/60 rounded-2xl border border-kpr-border p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-layer-group text-cyan-400"></i>
+            <span>Rekap Formasi, CS &amp; Kebobolan Per Pekan</span>
+          </h5>
+          <span class="text-[10px] text-zinc-500">Sesuai posisi bermain tiap pekan</span>
+        </div>
+        <div class="space-y-1.5">
+          ${[...stats.weeklyTrend].reverse().map((wt) => {
+            const weekRoles = ['GK', 'DEF', 'MID', 'FWD'].filter((pos) => wt.posCounts && wt.posCounts[pos] > 0);
+            const posLabel = weekRoles.length > 0 ? weekRoles.join('/') : (wt.weekPos || 'MID');
+            return `
+              <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-900/90 border border-white/[0.06] text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2 py-0.5 rounded-md ${posLabel.includes('GK') ? 'bg-cyan-500/20 border border-cyan-400/35 text-cyan-300' : 'bg-white/[0.06] border border-white/10 text-zinc-200'} text-[10px] font-black shrink-0">${escapeHtml(posLabel)}</span>
+                  <div class="min-w-0">
+                    <div class="font-bold text-white truncate">${escapeHtml(wt.fullWeekName || wt.weekName)}</div>
+                    <div class="text-[10px] text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span>${wt.matches} Match</span>
+                      <span class="text-emerald-300 font-bold">${wt.goals}G</span>
+                      <span class="text-sky-300 font-bold">${wt.assists}A</span>
+                      <span class="text-teal-300 font-bold">${wt.cleanSheets} CS</span>
+                      ${wt.gkMatches > 0 ? `<span class="text-rose-300 font-extrabold">• Kebobolan GK: ${wt.gkConceded} (${wt.gkMatches}L)</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-black text-white shrink-0 tabular-nums" style="background-color:${getRatingBadgeHex(wt.avgRating)};">${formatRatingComma(wt.avgRating)}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : ''}
+
     <!-- Recent Matches -->
     <div class="bg-kpr-elevated/50 rounded-2xl border border-kpr-border p-4 space-y-2">
       <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
@@ -311,7 +376,7 @@ export function openPlayerProfileModal(playerId) {
                 <div class="font-bold text-white truncate">
                   ${escapeHtml(rm.teamName)} <span class="text-pink-400 font-black mx-1">${escapeHtml(rm.scoreLabel)}</span> ${escapeHtml(rm.oppName)}
                 </div>
-                <div class="text-[10px] text-zinc-400">${escapeHtml(rm.weekName)} • ${escapeHtml(rm.matchLabel)} • ${rm.pos}${rm.goals ? ` • ${rm.goals}G` : ''}${rm.assists ? ` • ${rm.assists}A` : ''}</div>
+                <div class="text-[10px] text-zinc-400">${escapeHtml(rm.weekName)} • ${escapeHtml(rm.matchLabel)} • ${escapeHtml(rm.pos)}${rm.goals ? ` • ${rm.goals}G` : ''}${rm.assists ? ` • ${rm.assists}A` : ''}${rm.cleanSheet ? ` • CS` : ''}${rm.pos === 'GK' && rm.conceded !== null ? ` • Kebobolan ${rm.conceded}` : ''}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${rm.isMotm ? `<span class="text-amber-400 text-xs" title="MOTM"><i class="fa-solid fa-crown"></i></span>` : ''}

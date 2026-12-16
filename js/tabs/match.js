@@ -15,7 +15,9 @@ import { canManageLeague, canInputScore } from '../auth.js';
 import { saveState } from '../backend.js';
 import {
   getMatchEffectiveScores,
-  evaluateMatchRatingsAndMOTM
+  evaluateMatchRatingsAndMOTM,
+  computePlayersStats,
+  computeGoalkeeperStats
 } from '../rating.js';
 import {
   getSoccerBallSVG,
@@ -55,6 +57,107 @@ export function handleUpdateCurrentWeekMeta(e) {
 export function setMatchStatusFilter(status) {
   store.matchStatusFilter = status;
   renderMatchTab();
+}
+
+export function setMatchStatsTeamFilter(filterVal) {
+  store.matchStatsTeamFilter = filterVal || 'ALL_WEEK';
+  renderMatchTab();
+}
+
+export function setMatchStatsSortBy(sortVal) {
+  store.matchStatsSortBy = sortVal || 'points';
+  renderMatchTab();
+}
+
+export function getMatchWeekFilteredStats(week, activeMatch = null) {
+  if (!week) {
+    return {
+      filterValue: 'ALL_WEEK',
+      filterLabel: 'Semua Pemain Pekan Ini',
+      sortBy: 'points',
+      players: [],
+      goalkeepers: []
+    };
+  }
+
+  const filterValue = store.matchStatsTeamFilter || 'ALL_WEEK';
+  const sortBy = store.matchStatsSortBy || 'points';
+  const opts = activeMatch ? { includeMatchId: activeMatch.id } : {};
+
+  // Bangun peta playerId -> info tim di pekan ini
+  const playerTeamMap = new Map();
+  (week.teams || []).forEach((t) => {
+    (t.playerIds || []).forEach((pid) => {
+      playerTeamMap.set(String(pid), t);
+    });
+  });
+  (week.matches || []).forEach((m) => {
+    const ht = getTeamById(week, m.homeTeamId);
+    const at = getTeamById(week, m.awayTeamId);
+    ((m.lineups && m.lineups.home) || []).forEach((e) => {
+      if (!playerTeamMap.has(String(e.playerId))) playerTeamMap.set(String(e.playerId), ht);
+    });
+    ((m.lineups && m.lineups.away) || []).forEach((e) => {
+      if (!playerTeamMap.has(String(e.playerId))) playerTeamMap.set(String(e.playerId), at);
+    });
+  });
+
+  const allowedTeamIds = new Set();
+  let filterLabel = 'Semua Pemain Pekan Ini';
+  if (filterValue === 'MATCH_TEAMS' && activeMatch) {
+    allowedTeamIds.add(String(activeMatch.homeTeamId));
+    allowedTeamIds.add(String(activeMatch.awayTeamId));
+    const ht = getTeamById(week, activeMatch.homeTeamId);
+    const at = getTeamById(week, activeMatch.awayTeamId);
+    filterLabel = `${ht.name} & ${at.name}`;
+  } else if (filterValue !== 'ALL_WEEK' && filterValue !== 'MATCH_TEAMS') {
+    const pickedTeam = (week.teams || []).find((t) => String(t.id) === String(filterValue));
+    if (pickedTeam) {
+      allowedTeamIds.add(String(pickedTeam.id));
+      filterLabel = pickedTeam.name;
+    }
+  }
+
+  const matchesTeamFilter = (rec) => {
+    if (allowedTeamIds.size === 0) return true;
+    const mappedTeam = playerTeamMap.get(String(rec.player.id));
+    const teamId = (mappedTeam && String(mappedTeam.id)) || String(rec.latestTeamId || '');
+    return allowedTeamIds.has(teamId);
+  };
+
+  const attachWeekTeam = (rec) => {
+    const t = playerTeamMap.get(String(rec.player.id));
+    return {
+      ...rec,
+      weekTeamName: t ? t.name : (rec.latestTeamName || ''),
+      weekTeamColor: t ? (t.color || '#ec4899') : (rec.latestTeamColor || '#ec4899')
+    };
+  };
+
+  const players = computePlayersStats([week], opts)
+    .filter((rec) => rec.matches > 0 && matchesTeamFilter(rec))
+    .map(attachWeekTeam);
+
+  players.sort((a, b) => {
+    if (sortBy === 'avgRating') return b.avgRating - a.avgRating || b.points - a.points;
+    if (sortBy === 'goals') return b.goals - a.goals || b.assists - a.assists;
+    if (sortBy === 'assists') return b.assists - a.assists || b.goals - a.goals;
+    if (sortBy === 'cleanSheets') return b.cleanSheets - a.cleanSheets || b.avgRating - a.avgRating;
+    if (sortBy === 'motm') return b.motmCount - a.motmCount || b.points - a.points;
+    return b.points - a.points || b.avgRating - a.avgRating || b.goals - a.goals;
+  });
+
+  const goalkeepers = computeGoalkeeperStats([week], opts)
+    .filter((rec) => matchesTeamFilter(rec))
+    .map(attachWeekTeam);
+
+  return {
+    filterValue: allowedTeamIds.size === 0 && filterValue !== 'ALL_WEEK' ? 'ALL_WEEK' : filterValue,
+    filterLabel,
+    sortBy,
+    players,
+    goalkeepers
+  };
 }
 
 export function stepActiveMatch(delta) {
@@ -564,7 +667,9 @@ export function renderMatchTab() {
               <div class="text-[10px] sm:text-[11px] text-zinc-400 mt-0.5 flex flex-col sm:flex-row sm:items-center sm:justify-end sm:gap-1 leading-tight">
                 <span class="whitespace-nowrap">${ratedHome.length} Pemain</span>
                 <span class="hidden sm:inline">•</span>
-                ${scores.homeCS ? '<span class="text-emerald-400 font-bold whitespace-nowrap">Clean Sheet</span>' : `<span class="whitespace-nowrap">Kebobolan ${scores.awayScore}</span>`}
+                ${canManageLeague()
+                  ? `<button type="button" onclick="toggleCleanSheetOverride('${match.id}', 'home')" class="whitespace-nowrap font-bold ${scores.homeCS ? 'text-emerald-400 hover:text-emerald-300' : 'text-zinc-400 hover:text-white'} underline decoration-dotted underline-offset-2 transition" title="Klik untuk ubah status Clean Sheet ${escapeHtml(homeTeam.name)}">${scores.homeCS ? 'Clean Sheet' : `Kebobolan ${scores.awayScore}`}</button>`
+                  : (scores.homeCS ? '<span class="text-emerald-400 font-bold whitespace-nowrap">Clean Sheet</span>' : `<span class="whitespace-nowrap">Kebobolan ${scores.awayScore}</span>`)}
               </div>
             </div>
             ${renderTeamCrestHTML(homeTeam, 'w-10 h-10 sm:w-11 sm:h-11 rounded-2xl shadow-lg shrink-0', 'text-xs sm:text-sm')}
@@ -586,7 +691,9 @@ export function renderMatchTab() {
               <div class="text-[10px] sm:text-[11px] text-zinc-400 mt-0.5 flex flex-col sm:flex-row sm:items-center sm:justify-start sm:gap-1 leading-tight">
                 <span class="whitespace-nowrap">${ratedAway.length} Pemain</span>
                 <span class="hidden sm:inline">•</span>
-                ${scores.awayCS ? '<span class="text-emerald-400 font-bold whitespace-nowrap">Clean Sheet</span>' : `<span class="whitespace-nowrap">Kebobolan ${scores.homeScore}</span>`}
+                ${canManageLeague()
+                  ? `<button type="button" onclick="toggleCleanSheetOverride('${match.id}', 'away')" class="whitespace-nowrap font-bold ${scores.awayCS ? 'text-emerald-400 hover:text-emerald-300' : 'text-zinc-400 hover:text-white'} underline decoration-dotted underline-offset-2 transition" title="Klik untuk ubah status Clean Sheet ${escapeHtml(awayTeam.name)}">${scores.awayCS ? 'Clean Sheet' : `Kebobolan ${scores.homeScore}`}</button>`
+                  : (scores.awayCS ? '<span class="text-emerald-400 font-bold whitespace-nowrap">Clean Sheet</span>' : `<span class="whitespace-nowrap">Kebobolan ${scores.homeScore}</span>`)}
               </div>
             </div>
           </div>
@@ -622,186 +729,193 @@ export function renderMatchTab() {
         ${renderQuickMatchEventsSummary(match, homeTeam, awayTeam, ratedHome, ratedAway, allowScoreEdit)}
       </div>
 
-      <!-- Visual Soccer Pitch Board -->
-      <div class="p-3 sm:p-6 soccer-pitch-bg">
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          ${renderSideFormationColumn(week, match, 'home', homeTeam, ratedHome, scores.homeCS, motm)}
-          ${renderSideFormationColumn(week, match, 'away', awayTeam, ratedAway, scores.awayCS, motm)}
-        </div>
+      <!-- Pengganti Board Formasi: Tabel Statistik Pemain Pekan Ini + Tabel Kebobolan Kiper -->
+      <div class="p-3 sm:p-5 space-y-5 bg-zinc-950/40">
+        ${renderMatchWeekStatsSections(week, match, homeTeam, awayTeam)}
       </div>
     </div>
   `;
   document.dispatchEvent(new CustomEvent('kpr:sync-selects'));
 }
 
-function renderStatControl(matchId, side, playerId, field, value, iconHtml, label, accentClass, allowScoreEdit, activeBorderClass = 'border-white/20', compact = false) {
-  const num = Number(value) || 0;
-  const isActive = num > 0;
+function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
+  const statsBundle = getMatchWeekFilteredStats(week, match);
+  const { filterValue, filterLabel, sortBy, players, goalkeepers } = statsBundle;
+
+  const teamOptionsHtml = [
+    `<option value="ALL_WEEK" ${filterValue === 'ALL_WEEK' ? 'selected' : ''}>Semua Pemain Pekan Ini</option>`,
+    `<option value="MATCH_TEAMS" ${filterValue === 'MATCH_TEAMS' ? 'selected' : ''}>Tim Match Ini (${escapeHtml(homeTeam.name)} &amp; ${escapeHtml(awayTeam.name)})</option>`,
+    ...(week.teams || []).map(
+      (t) => `<option value="${escapeHtml(t.id)}" ${String(filterValue) === String(t.id) ? 'selected' : ''}>Hanya ${escapeHtml(t.name)}</option>`
+    )
+  ].join('');
+
   return `
-    <div class="min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between bg-zinc-900/95 border ${isActive ? activeBorderClass : 'border-white/[0.06]'} rounded-xl ${compact ? 'px-1.5 sm:px-2.5 py-1.5 gap-1' : 'px-2.5 py-1.5 gap-1.5'} transition">
-      <span class="${isActive ? 'text-white' : 'text-zinc-300'} font-bold flex items-center justify-center sm:justify-start gap-1 text-[10.5px] sm:text-[11px] leading-none whitespace-nowrap">
-        <span class="shrink-0 inline-flex items-center justify-center">${iconHtml}</span>
-        <span>${label}</span>
-      </span>
-      <div class="flex items-center justify-center ${compact ? 'gap-1 sm:gap-1.5' : 'gap-1.5'} shrink-0">
-        ${allowScoreEdit ? `<button type="button" onclick="updatePlayerMatchStat('${matchId}', '${side}', '${playerId}', '${field}', -1)" class="stat-stepper-btn bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs" aria-label="Kurangi ${label}">-</button>` : ''}
-        <span class="font-black ${isActive ? 'text-white' : 'text-zinc-300'} ${compact ? 'min-w-[14px] sm:min-w-[18px]' : 'min-w-[18px]'} text-center text-xs tabular-nums">${num}</span>
-        ${allowScoreEdit ? `<button type="button" onclick="updatePlayerMatchStat('${matchId}', '${side}', '${playerId}', '${field}', 1)" class="stat-stepper-btn ${accentClass} text-white text-xs" aria-label="Tambah ${label}">+</button>` : ''}
+    <!-- Bagian 1: Tabel Statistik Akumulasi Pemain Pekan Ini -->
+    <div class="bg-kpr-card rounded-2xl border border-kpr-border overflow-hidden shadow-lg">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-kpr-border flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-chart-line text-pink-500"></i>
+            <span class="truncate">Statistik Pemain — ${escapeHtml(week.name)}</span>
+          </h3>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Filter: <strong class="text-zinc-200">${escapeHtml(filterLabel)}</strong> • Menang = 3 Poin • Imbang = 1 Poin${!match.played ? ' • Termasuk Match Aktif' : ''}</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="match-stats-team-filter" onchange="setMatchStatsTeamFilter(this.value)" class="flex-1 sm:flex-initial min-w-0 bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
+            ${teamOptionsHtml}
+          </select>
+          <select id="match-stats-sort-by" onchange="setMatchStatsSortBy(this.value)" class="flex-1 sm:flex-initial min-w-0 bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
+            <option value="points" ${sortBy === 'points' ? 'selected' : ''}>Urut: Total Poin</option>
+            <option value="avgRating" ${sortBy === 'avgRating' ? 'selected' : ''}>Urut: Rata-Rata Rating</option>
+            <option value="goals" ${sortBy === 'goals' ? 'selected' : ''}>Urut: Top Skor (Gol)</option>
+            <option value="assists" ${sortBy === 'assists' ? 'selected' : ''}>Urut: Top Assist</option>
+            <option value="cleanSheets" ${sortBy === 'cleanSheets' ? 'selected' : ''}>Urut: Clean Sheet</option>
+            <option value="motm" ${sortBy === 'motm' ? 'selected' : ''}>Urut: MOTM</option>
+          </select>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-preview-match-players-png" type="button" onclick="previewMatchPlayersTablePNG()" class="w-9 h-9 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 text-xs flex items-center justify-center transition disabled:opacity-60" title="Preview PNG Statistik Pemain" aria-label="Preview PNG Statistik Pemain">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+            <button id="btn-download-match-players-png" type="button" onclick="downloadMatchPlayersTablePNG()" class="w-9 h-9 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-xs flex items-center justify-center transition disabled:opacity-60" title="Unduh Statistik Pemain (PNG)" aria-label="Unduh Statistik Pemain PNG">
+              <i class="fa-solid fa-download"></i>
+            </button>
+            <button id="btn-share-match-players-wa" type="button" onclick="shareMatchPlayersTableToWA()" class="w-9 h-9 rounded-xl bg-green-500/15 hover:bg-green-500/25 border border-green-400/35 text-green-300 text-sm flex items-center justify-center transition disabled:opacity-60" title="Kirim Gambar Statistik Pemain ke WhatsApp" aria-label="Kirim ke WhatsApp">
+              <i class="fa-brands fa-whatsapp"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-kpr-elevated text-zinc-400 uppercase text-[10px] tracking-wider border-b border-kpr-border">
+              <th class="py-3 px-3 text-center w-10">#</th>
+              <th class="py-3 px-3">Pemain</th>
+              <th class="py-3 px-2.5 text-center">Main</th>
+              <th class="py-3 px-2 text-center text-emerald-400">M</th>
+              <th class="py-3 px-2 text-center">S</th>
+              <th class="py-3 px-2 text-center text-rose-400">K</th>
+              <th class="py-3 px-2 text-center">Gol</th>
+              <th class="py-3 px-2 text-center">Ast</th>
+              <th class="py-3 px-2 text-center text-teal-300">CS</th>
+              <th class="py-3 px-2 text-center">KK/KM</th>
+              <th class="py-3 px-2 text-center text-amber-400">MOTM</th>
+              <th class="py-3 px-2 text-center text-sky-400">Avg</th>
+              <th class="py-3 px-4 text-center text-pink-400">Total Poin</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-kpr-border/60">
+            ${players.length === 0 ? `
+              <tr><td colspan="13" class="py-6 text-center text-zinc-500">Belum ada catatan statistik pemain untuk filter ini.</td></tr>
+            ` : players.map((rec, idx) => `
+              <tr onclick="openPlayerProfileModal('${rec.player.id}')" class="hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil &amp; Statistik Karier">
+                <td class="py-2.5 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
+                <td class="py-2.5 px-3 whitespace-nowrap">
+                  <div class="flex items-center gap-2.5">
+                    <img src="${rec.player.photo || buildAvatarDataUri(rec.player.name, rec.weekTeamColor)}" alt="${escapeHtml(rec.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-white/10" />
+                    <div>
+                      <div class="font-extrabold text-white hover:text-pink-400 whitespace-nowrap">${escapeHtml(rec.player.name)}</div>
+                      <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="font-bold text-zinc-300">${escapeHtml(rec.primaryPos)}</span>
+                        ${rec.weekTeamName ? `<span>•</span><span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${rec.weekTeamColor};"></span>${escapeHtml(rec.weekTeamName)}</span>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-2.5 px-2.5 text-center font-bold text-zinc-300 tabular-nums">${rec.matches}</td>
+                <td class="py-2.5 px-2 text-center font-extrabold text-emerald-400 tabular-nums">${rec.wins}</td>
+                <td class="py-2.5 px-2 text-center font-bold text-zinc-400 tabular-nums">${rec.draws}</td>
+                <td class="py-2.5 px-2 text-center font-bold text-rose-400 tabular-nums">${rec.losses}</td>
+                <td class="py-2.5 px-2 text-center font-extrabold text-emerald-300 tabular-nums">${rec.goals}</td>
+                <td class="py-2.5 px-2 text-center font-extrabold text-sky-400 tabular-nums">${rec.assists}</td>
+                <td class="py-2.5 px-2 text-center font-bold text-teal-300 tabular-nums">${rec.cleanSheets}</td>
+                <td class="py-2.5 px-2 text-center text-[11px] whitespace-nowrap">
+                  <span class="text-yellow-400 font-bold">${rec.yellowCards}</span>/<span class="text-rose-400 font-bold">${rec.redCards}</span>
+                  ${rec.ownGoals > 0 ? `<span class="text-rose-300 font-bold ml-0.5">(OG:${rec.ownGoals})</span>` : ''}
+                </td>
+                <td class="py-2.5 px-2 text-center font-black text-amber-400 tabular-nums">${rec.motmCount}</td>
+                <td class="py-2.5 px-2 text-center">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-black text-white tabular-nums" style="background-color:${getRatingBadgeHex(rec.avgRating)};">${formatRatingComma(rec.avgRating)}</span>
+                </td>
+                <td class="py-2.5 px-4 text-center font-black text-pink-400 text-sm tabular-nums">${rec.points}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
       </div>
     </div>
-  `;
-}
 
-function renderSideFormationColumn(week, match, side, team, ratedPlayers, isCleanSheet, motm) {
-  const grouped = {
-    FWD: ratedPlayers.filter((p) => p.pos === 'FWD'),
-    MID: ratedPlayers.filter((p) => p.pos === 'MID'),
-    DEF: ratedPlayers.filter((p) => p.pos === 'DEF'),
-    GK: ratedPlayers.filter((p) => p.pos === 'GK')
-  };
-
-  const lines = side === 'home'
-    ? [
-        { key: 'FWD', label: 'Penyerang (FWD)', list: grouped.FWD },
-        { key: 'MID', label: 'Tengah (MID)', list: grouped.MID },
-        { key: 'DEF', label: 'Defender (DEF)', list: grouped.DEF },
-        { key: 'GK', label: 'Keeper (GK)', list: grouped.GK }
-      ]
-    : [
-        { key: 'GK', label: 'Keeper (GK)', list: grouped.GK },
-        { key: 'DEF', label: 'Defender (DEF)', list: grouped.DEF },
-        { key: 'MID', label: 'Tengah (MID)', list: grouped.MID },
-        { key: 'FWD', label: 'Penyerang (FWD)', list: grouped.FWD }
-      ];
-
-  const inLineupIds = new Set(ratedPlayers.map((x) => String(x.playerId)));
-  const att = week.attendance || {};
-  const teamMemberIds = new Set((team.playerIds || []).map((id) => String(id)));
-  const availablePlayers = store.appState.players.filter((p) => {
-    const sPid = String(p.id);
-    if (inLineupIds.has(sPid)) return false;
-    return att[sPid] === 'HADIR' || teamMemberIds.has(sPid);
-  });
-  const allowScoreEdit = canInputScore();
-  const allowFormationEdit = canManageLeague();
-
-  return `
-    <div class="rounded-2xl bg-zinc-950/75 border border-white/10 backdrop-blur-sm p-3.5 sm:p-4 space-y-3.5">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
-        <div class="flex items-center gap-2">
-          ${renderTeamCrestHTML(team, 'w-7 h-7 rounded-lg', 'text-[10px]')}
-          <h4 class="text-sm font-black text-white">${escapeHtml(team.name)}</h4>
+    <!-- Bagian 2: Tabel Kebobolan & Clean Sheet Kiper Pekan Ini -->
+    <div class="bg-kpr-card rounded-2xl border border-kpr-border overflow-hidden shadow-lg">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-kpr-border flex flex-wrap items-center justify-between gap-2.5">
+        <div class="min-w-0">
+          <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-hand text-cyan-400"></i>
+            <span>Tabel Kebobolan Kiper — ${escapeHtml(week.name)}</span>
+          </h3>
+          <p class="text-[11px] text-zinc-400 mt-0.5">Khusus catatan kebobolan &amp; clean sheet saat bermain sebagai posisi <strong>GK</strong> (${escapeHtml(filterLabel)})</p>
         </div>
-        ${allowFormationEdit ? `
-        <button onclick="toggleCleanSheetOverride('${match.id}', '${side}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition flex items-center gap-1.5 ${
-          isCleanSheet
-            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-            : 'bg-zinc-900 text-zinc-400 border-zinc-700 hover:text-white'
-        }" title="Klik untuk ubah status Clean Sheet tim ini">
-          <i class="fa-solid fa-shield"></i>
-          <span>CS: ${isCleanSheet ? 'AKTIF' : 'TIDAK'}</span>
-        </button>` : `
-        <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold border flex items-center gap-1.5 ${
-          isCleanSheet
-            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-            : 'bg-zinc-900 text-zinc-400 border-zinc-700'
-        }">
-          <i class="fa-solid fa-shield"></i>
-          <span>CS: ${isCleanSheet ? 'AKTIF' : 'TIDAK'}</span>
-        </span>`}
-      </div>
-
-      <div class="space-y-3">
-        ${lines.map((line) => `
-          <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-2.5">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">${line.label}</span>
-              <span class="text-[10px] text-zinc-500">${line.list.length} pemain</span>
-            </div>
-            ${line.list.length === 0 ? `
-              <div class="text-center py-2 text-[11px] text-zinc-600 italic">Tidak ada pemain di lini ini</div>
-            ` : `
-              <div class="grid grid-cols-1 gap-2.5">
-                ${line.list.map((entry) => {
-                  const player = getPlayerById(entry.playerId);
-                  const isMotm = motm && motm.playerId === entry.playerId && motm.side === side;
-                  const badgeBg = getRatingBadgeHex(entry.rating);
-                  const hasExtraBadges = (entry.ownGoals || 0) > 0 || (entry.yellowCards || 0) > 0 || (entry.redCards || 0) > 0;
-                  return `
-                    <div class="rounded-xl p-2.5 border transition ${
-                      isMotm
-                        ? 'bg-amber-500/15 border-amber-400/60 shadow-md shadow-amber-500/10'
-                        : 'bg-kpr-card/90 border-kpr-border hover:border-zinc-700'
-                    }">
-                      <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="openPlayerProfileModal('${player.id}')" title="Lihat Profil & Statistik Karier">
-                          <div class="relative shrink-0">
-                            <img src="${player.photo || buildAvatarDataUri(player.name, team.color)}" alt="${escapeHtml(player.name)}" class="w-9 h-9 rounded-full object-cover border border-white/20" />
-                            ${isMotm ? `<span class="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-amber-400 text-black text-[8px] flex items-center justify-center font-black"><i class="fa-solid fa-crown"></i></span>` : ''}
-                          </div>
-                          <div class="min-w-0">
-                            <div class="text-xs font-extrabold text-white truncate hover:text-pink-400 transition">${escapeHtml(player.name)}</div>
-                            <div class="flex items-center gap-1 mt-0.5 flex-wrap">
-                              ${allowFormationEdit ? `
-                              <select onclick="event.stopPropagation()" onchange="updatePlayerMatchPos('${match.id}', '${side}', '${entry.playerId}', this.value)" class="bg-zinc-900 border border-zinc-700 text-[10px] font-bold text-zinc-300 rounded px-1 py-0.5 focus:outline-none">
-                                <option value="GK" ${entry.pos === 'GK' ? 'selected' : ''}>GK</option>
-                                <option value="DEF" ${entry.pos === 'DEF' ? 'selected' : ''}>DEF</option>
-                                <option value="MID" ${entry.pos === 'MID' ? 'selected' : ''}>MID</option>
-                                <option value="FWD" ${entry.pos === 'FWD' ? 'selected' : ''}>FWD</option>
-                              </select>` : `
-                              <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-[10px] font-bold text-zinc-300">${entry.pos}</span>`}
-                              ${entry.csEligible ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-black">+CS</span>` : ''}
-                              ${(entry.yellowCards || 0) > 0 ? `<span class="inline-flex items-center">${getCardSVG('yellow', 11)}</span>` : ''}
-                              ${(entry.redCards || 0) > 0 ? `<span class="inline-flex items-center">${getCardSVG('red', 11)}</span>` : ''}
-                              ${(entry.ownGoals || 0) > 0 ? `<span class="px-1 rounded bg-rose-500/20 text-rose-300 text-[9px] font-black">OG:${entry.ownGoals}</span>` : ''}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div class="flex items-center gap-1.5 shrink-0">
-                          <div class="px-2 py-1 rounded-full text-xs font-black text-white shadow" style="background-color: ${badgeBg};">
-                            ${formatRatingComma(entry.rating)}
-                          </div>
-                          ${allowFormationEdit ? `
-                          <button onclick="removePlayerFromMatchLineup('${match.id}', '${side}', '${entry.playerId}')" class="text-zinc-500 hover:text-rose-400 text-xs p-1" title="Keluarkan dari match">
-                            <i class="fa-solid fa-xmark"></i>
-                          </button>` : ''}
-                        </div>
-                      </div>
-
-                      <!-- Primary Stats: Goal & Assist -->
-                      <div class="mt-2.5 pt-2.5 border-t border-white/5 grid grid-cols-2 gap-2">
-                        ${renderStatControl(match.id, side, entry.playerId, 'goals', entry.goals, getSoccerBallSVG(14), 'Goal', 'bg-pink-600 hover:bg-pink-500', allowScoreEdit, 'border-pink-500/45 bg-pink-500/10')}
-                        ${renderStatControl(match.id, side, entry.playerId, 'assists', entry.assists, getAdidasBootSVG(15), 'Assist', 'bg-sky-600 hover:bg-sky-500', allowScoreEdit, 'border-sky-500/45 bg-sky-500/10')}
-                      </div>
-
-                      <!-- Extra Stats: OG / KK / KM -->
-                      ${(allowScoreEdit || hasExtraBadges) ? `
-                      <div class="stat-compact-grid mt-2 grid grid-cols-3 gap-1.5 sm:gap-2">
-                        ${renderStatControl(match.id, side, entry.playerId, 'ownGoals', entry.ownGoals, getOwnGoalBallSVG(12), 'OG', 'bg-rose-600 hover:bg-rose-500', allowScoreEdit, 'border-rose-500/45 bg-rose-500/10', true)}
-                        ${renderStatControl(match.id, side, entry.playerId, 'yellowCards', entry.yellowCards, getCardSVG('yellow', 11), 'KK', 'bg-amber-600 hover:bg-amber-500', allowScoreEdit, 'border-amber-500/45 bg-amber-500/10', true)}
-                        ${renderStatControl(match.id, side, entry.playerId, 'redCards', entry.redCards, getCardSVG('red', 11), 'KM', 'bg-red-600 hover:bg-red-500', allowScoreEdit, 'border-red-500/45 bg-red-500/10', true)}
-                      </div>` : ''}
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            `}
-          </div>
-        `).join('')}
-      </div>
-
-      ${allowFormationEdit && availablePlayers.length > 0 ? `
-        <div class="pt-2 border-t border-white/10 flex items-center gap-2">
-          <select id="add-lineup-sel-${side}" class="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none">
-            <option value="">+ Tambah pemain ke formasi tim...</option>
-            ${availablePlayers.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} ${p.number ? '(#' + p.number + ')' : ''}</option>`).join('')}
-          </select>
-          <button onclick="addPlayerToMatchLineup('${match.id}', '${side}')" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-pink-600 text-white text-xs font-bold transition">
-            Tambah
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-preview-match-gk-png" type="button" onclick="previewMatchGoalkeepersTablePNG()" class="w-9 h-9 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 text-xs flex items-center justify-center transition disabled:opacity-60" title="Preview PNG Tabel Kebobolan Kiper" aria-label="Preview PNG Kebobolan Kiper">
+            <i class="fa-solid fa-eye"></i>
+          </button>
+          <button id="btn-download-match-gk-png" type="button" onclick="downloadMatchGoalkeepersTablePNG()" class="w-9 h-9 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-300 text-xs flex items-center justify-center transition disabled:opacity-60" title="Unduh Tabel Kebobolan Kiper (PNG)" aria-label="Unduh Kebobolan Kiper PNG">
+            <i class="fa-solid fa-download"></i>
+          </button>
+          <button id="btn-share-match-gk-wa" type="button" onclick="shareMatchGoalkeepersTableToWA()" class="w-9 h-9 rounded-xl bg-green-500/15 hover:bg-green-500/25 border border-green-400/35 text-green-300 text-sm flex items-center justify-center transition disabled:opacity-60" title="Kirim Gambar Tabel Kebobolan Kiper ke WhatsApp" aria-label="Kirim ke WhatsApp">
+            <i class="fa-brands fa-whatsapp"></i>
           </button>
         </div>
-      ` : ''}
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-kpr-elevated text-zinc-400 uppercase text-[10px] tracking-wider border-b border-kpr-border">
+              <th class="py-3 px-3 text-center w-10">#</th>
+              <th class="py-3 px-3">Kiper (GK)</th>
+              <th class="py-3 px-2.5 text-center">Main GK</th>
+              <th class="py-3 px-2.5 text-center">M-S-K</th>
+              <th class="py-3 px-3 text-center text-rose-400">Kebobolan</th>
+              <th class="py-3 px-3 text-center text-amber-300">Keb/Match</th>
+              <th class="py-3 px-3 text-center text-emerald-400">Clean Sheet</th>
+              <th class="py-3 px-4 text-center text-cyan-300">Avg Rating GK</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-kpr-border/60">
+            ${goalkeepers.length === 0 ? `
+              <tr><td colspan="8" class="py-6 text-center text-zinc-500">Belum ada pemain yang tercatat bermain sebagai Kiper (GK) untuk filter ini.</td></tr>
+            ` : goalkeepers.map((gk, idx) => `
+              <tr onclick="openPlayerProfileModal('${gk.player.id}')" class="hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil ${escapeHtml(gk.player.name)}">
+                <td class="py-2.5 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
+                <td class="py-2.5 px-3 whitespace-nowrap">
+                  <div class="flex items-center gap-2.5">
+                    <img src="${gk.player.photo || buildAvatarDataUri(gk.player.name, gk.weekTeamColor)}" alt="${escapeHtml(gk.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
+                    <div>
+                      <div class="font-extrabold text-white hover:text-cyan-300 whitespace-nowrap">${escapeHtml(gk.player.name)}</div>
+                      <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 whitespace-nowrap">
+                        <span class="px-1.5 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-black text-[9px]">GK</span>
+                        ${gk.weekTeamName ? `<span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${gk.weekTeamColor};"></span>${escapeHtml(gk.weekTeamName)}</span>` : ''}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-2.5 px-2.5 text-center font-bold text-zinc-200 tabular-nums">${gk.gkMatches}</td>
+                <td class="py-2.5 px-2.5 text-center text-zinc-300 font-semibold whitespace-nowrap tabular-nums">${gk.gkWins}-${gk.gkDraws}-${gk.gkLosses}</td>
+                <td class="py-2.5 px-3 text-center font-black text-rose-400 text-sm tabular-nums">${gk.gkConceded}</td>
+                <td class="py-2.5 px-3 text-center font-bold text-amber-300 tabular-nums">${gk.gkAvgConceded.toFixed(2).replace('.', ',')}</td>
+                <td class="py-2.5 px-3 text-center font-black text-emerald-400 text-sm tabular-nums">${gk.gkCleanSheets}</td>
+                <td class="py-2.5 px-4 text-center">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black text-white tabular-nums" style="background-color:${getRatingBadgeHex(gk.gkAvgRating)};">${formatRatingComma(gk.gkAvgRating)}</span>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
     </div>
   `;
 }

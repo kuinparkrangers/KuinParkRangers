@@ -23,9 +23,11 @@ import {
   evaluateMatchRatingsAndMOTM,
   computeStandings,
   computePlayersStats,
+  computeGoalkeeperStats,
   computeWeekLeaders,
   computePlayerCareerStats
 } from './rating.js';
+import { getMatchWeekFilteredStats } from './tabs/match.js';
 import {
   calcWeekFinanceSummary,
   calcTotalClubBalance
@@ -2032,7 +2034,8 @@ export async function downloadPlayerCardPNG() {
 
   ctx.fillStyle = '#34d399';
   ctx.font = '800 22px Inter, Arial, sans-serif';
-  ctx.fillText(`Win Rate ${stats.winRate}%  •  Best Rating ${stats.bestRating ? formatRatingComma(stats.bestRating) : '-'}  •  ${stats.motmCount}x MOTM`, W / 2, 536);
+  const gkSummaryText = stats.gkMatches > 0 ? `  •  GK Kebobolan ${stats.gkConceded} (${stats.gkMatches}L)` : '';
+  ctx.fillText(`Win Rate ${stats.winRate}%  •  Best ${stats.bestRating ? formatRatingComma(stats.bestRating) : '-'}  •  ${stats.motmCount}x MOTM${gkSummaryText}`, W / 2, 536, W - 96);
 
   // Stat grid (2x3)
   const cells = [
@@ -3904,4 +3907,733 @@ export async function shareNewsScheduleToWA(weekId = '') {
       btn.innerHTML = orig;
     }
   }
+}
+
+// =========================================================
+// EXPORT PNG PER BAGIAN (TAB MATCH & TAB REKAP)
+// Klasemen Tim, Statistik Pemain, & Tabel Kebobolan Kiper
+// =========================================================
+async function renderStandingsTablePosterCanvas(standings, title, subtitle, filenameSlug) {
+  const sponsors = getActiveSponsors();
+  const clubLogo = (store.appState && store.appState.clubLogo) || './assets/kpr-logo.png?v=2.16';
+  const preloaded = await preloadImagesForCanvas([
+    clubLogo,
+    ...standings.map((s) => s.logo).filter(Boolean),
+    ...getSponsorLogoUrls()
+  ]);
+
+  const W = 1080;
+  const pad = 44;
+  const innerW = W - pad * 2;
+  const headerH = 124;
+  const rowH = 56;
+  const tableH = 52 + Math.max(1, standings.length) * rowH + 14;
+  const spMetrics = hasFooterBrandItems(sponsors) ? getSponsorBarMetrics(sponsors, innerW) : { height: 0 };
+  const spExtra = spMetrics.height > 0 ? spMetrics.height + 28 : 0;
+  const H = pad + headerH + 20 + tableH + spExtra + 52 + pad;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const { roundRect, loadImgSafe } = makeCanvasHelpers(ctx, preloaded);
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#19101d');
+  bg.addColorStop(0.5, '#101016');
+  bg.addColorStop(1, '#09090b');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const crestImg = await loadImgSafe(clubLogo, null);
+  if (crestImg && crestImg.width > 0) {
+    ctx.save();
+    roundRect(pad, pad + 16, 76, 76, 18);
+    ctx.clip();
+    ctx.drawImage(crestImg, pad, pad + 16, 76, 76);
+    ctx.restore();
+  }
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f472b6';
+  ctx.font = '900 14px Inter, Arial, sans-serif';
+  ctx.fillText('KUIN PARK RANGERS • KLASEMEN TIM', pad + 94, pad + 38);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 32px Inter, Arial, sans-serif';
+  ctx.fillText(title, pad + 94, pad + 76, innerW - 110);
+  ctx.fillStyle = '#a1a1aa';
+  ctx.font = '600 16px Inter, Arial, sans-serif';
+  ctx.fillText(subtitle, pad + 94, pad + 102, innerW - 110);
+
+  const boxY = pad + headerH + 20;
+  roundRect(pad, boxY, innerW, tableH, 20);
+  ctx.fillStyle = 'rgba(20,20,26,0.95)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const cols = [
+    { label: '#', x: pad + 30, align: 'center' },
+    { label: 'NAMA TIM', x: pad + 72, align: 'left' },
+    { label: 'MAIN', x: pad + 510, align: 'center' },
+    { label: 'M', x: pad + 580, align: 'center' },
+    { label: 'S', x: pad + 640, align: 'center' },
+    { label: 'K', x: pad + 700, align: 'center' },
+    { label: 'GM', x: pad + 765, align: 'center' },
+    { label: 'GK', x: pad + 825, align: 'center' },
+    { label: 'SG', x: pad + 885, align: 'center' },
+    { label: 'POIN', x: pad + 950, align: 'center' }
+  ];
+
+  ctx.fillStyle = 'rgba(255,255,255,0.045)';
+  ctx.fillRect(pad + 1, boxY + 1, innerW - 2, 46);
+  ctx.font = '900 13px Inter, Arial, sans-serif';
+  cols.forEach((c) => {
+    ctx.textAlign = c.align;
+    ctx.fillStyle = c.label === 'POIN' ? '#f472b6' : '#a1a1aa';
+    ctx.fillText(c.label, c.x, boxY + 30);
+  });
+
+  if (standings.length === 0) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#71717a';
+    ctx.font = '600 16px Inter, Arial, sans-serif';
+    ctx.fillText('Belum ada data klasemen.', W / 2, boxY + 86);
+  } else {
+    for (let i = 0; i < standings.length; i++) {
+      const s = standings[i];
+      const ry = boxY + 52 + i * rowH;
+      if (i % 2 === 1) {
+        ctx.fillStyle = 'rgba(255,255,255,0.02)';
+        ctx.fillRect(pad + 2, ry, innerW - 4, rowH);
+      }
+      ctx.textAlign = 'center';
+      ctx.fillStyle = i === 0 ? '#fbbf24' : '#a1a1aa';
+      ctx.font = '900 17px Inter, Arial, sans-serif';
+      ctx.fillText(String(i + 1), cols[0].x, ry + 34);
+
+      const tImg = s.logo ? await loadImgSafe(s.logo, null) : null;
+      const cx = pad + 68;
+      const cy = ry + 12;
+      if (tImg && tImg.width > 0) {
+        ctx.save();
+        roundRect(cx, cy, 32, 32, 8);
+        ctx.clip();
+        ctx.drawImage(tImg, cx, cy, 32, 32);
+        ctx.restore();
+      } else {
+        roundRect(cx, cy, 32, 32, 8);
+        ctx.fillStyle = s.color || '#ec4899';
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 12px Inter, Arial, sans-serif';
+        ctx.fillText(getTeamInitials(s.name), cx + 16, cy + 21);
+      }
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 18px Inter, Arial, sans-serif';
+      ctx.fillText(s.name, cx + 44, ry + 34, 360);
+
+      const sg = s.gf - s.ga;
+      const vals = [
+        [String(s.p), '#d4d4d8'],
+        [String(s.w), '#34d399'],
+        [String(s.d), '#a1a1aa'],
+        [String(s.l), '#fb7185'],
+        [String(s.gf), '#d4d4d8'],
+        [String(s.ga), '#d4d4d8'],
+        [`${sg > 0 ? '+' : ''}${sg}`, sg >= 0 ? '#34d399' : '#fb7185'],
+        [String(s.pts), '#f472b6']
+      ];
+      vals.forEach(([txt, color], vi) => {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = color;
+        ctx.font = vi === 7 ? '900 20px Inter, Arial, sans-serif' : '700 16px Inter, Arial, sans-serif';
+        ctx.fillText(txt, cols[vi + 2].x, ry + 34);
+      });
+    }
+  }
+
+  if (hasFooterBrandItems(sponsors)) {
+    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+      x: pad,
+      y: boxY + tableH + 18,
+      width: innerW
+    });
+  }
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#71717a';
+  ctx.font = '600 13px Inter, Arial, sans-serif';
+  ctx.fillText('KUIN PARK RANGERS FC • Klasemen Resmi • Match Center V2', W / 2, H - 22);
+
+  const captionLines = [
+    `🏆 *KLASEMEN TIM — KUIN PARK RANGERS*`,
+    `📌 ${subtitle}`,
+    ``,
+    ...standings.map((s, idx) => {
+      const sg = s.gf - s.ga;
+      return `${idx + 1}. *${s.name}* — *${s.pts} pts* (${s.w}M/${s.d}S/${s.l}K • SG ${sg >= 0 ? '+' : ''}${sg})`;
+    })
+  ];
+
+  return {
+    canvas,
+    filename: `KPR_Klasemen_${filenameSlug}_${Date.now()}.png`,
+    caption: captionLines.join('\n')
+  };
+}
+
+async function renderPlayersTablePosterCanvas(players, title, subtitle, filenameSlug) {
+  const sponsors = getActiveSponsors();
+  const clubLogo = (store.appState && store.appState.clubLogo) || './assets/kpr-logo.png?v=2.16';
+  const list = (players || []).slice(0, 32);
+  const preloaded = await preloadImagesForCanvas([
+    clubLogo,
+    ...list.map((r) => r.player && r.player.photo).filter(Boolean),
+    ...getSponsorLogoUrls()
+  ]);
+
+  const W = 1220;
+  const pad = 40;
+  const innerW = W - pad * 2;
+  const headerH = 118;
+  const rowH = 50;
+  const tableH = 48 + Math.max(1, list.length) * rowH + 12;
+  const spMetrics = hasFooterBrandItems(sponsors) ? getSponsorBarMetrics(sponsors, innerW) : { height: 0 };
+  const spExtra = spMetrics.height > 0 ? spMetrics.height + 28 : 0;
+  const H = pad + headerH + 18 + tableH + spExtra + 46 + pad;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const { roundRect, loadImgSafe } = makeCanvasHelpers(ctx, preloaded);
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#18101c');
+  bg.addColorStop(0.5, '#101016');
+  bg.addColorStop(1, '#09090b');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const crestImg = await loadImgSafe(clubLogo, null);
+  if (crestImg && crestImg.width > 0) {
+    ctx.save();
+    roundRect(pad, pad + 14, 74, 74, 18);
+    ctx.clip();
+    ctx.drawImage(crestImg, pad, pad + 14, 74, 74);
+    ctx.restore();
+  }
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f472b6';
+  ctx.font = '900 14px Inter, Arial, sans-serif';
+  ctx.fillText('KUIN PARK RANGERS • STATISTIK PEMAIN', pad + 92, pad + 36);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 30px Inter, Arial, sans-serif';
+  ctx.fillText(title, pad + 92, pad + 72, innerW - 110);
+  ctx.fillStyle = '#a1a1aa';
+  ctx.font = '600 15px Inter, Arial, sans-serif';
+  ctx.fillText(subtitle, pad + 92, pad + 98, innerW - 110);
+
+  const boxY = pad + headerH + 18;
+  roundRect(pad, boxY, innerW, tableH, 20);
+  ctx.fillStyle = 'rgba(20,20,26,0.95)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const cols = [
+    { label: '#', x: pad + 26, align: 'center' },
+    { label: 'PEMAIN', x: pad + 62, align: 'left' },
+    { label: 'MAIN', x: pad + 445, align: 'center' },
+    { label: 'M', x: pad + 505, align: 'center' },
+    { label: 'S', x: pad + 555, align: 'center' },
+    { label: 'K', x: pad + 605, align: 'center' },
+    { label: 'GOL', x: pad + 665, align: 'center' },
+    { label: 'AST', x: pad + 725, align: 'center' },
+    { label: 'CS', x: pad + 785, align: 'center' },
+    { label: 'KK/KM', x: pad + 855, align: 'center' },
+    { label: 'MOTM', x: pad + 930, align: 'center' },
+    { label: 'AVG', x: pad + 1015, align: 'center' },
+    { label: 'POIN', x: pad + 1100, align: 'center' }
+  ];
+
+  ctx.fillStyle = 'rgba(255,255,255,0.045)';
+  ctx.fillRect(pad + 1, boxY + 1, innerW - 2, 44);
+  ctx.font = '900 12px Inter, Arial, sans-serif';
+  cols.forEach((c) => {
+    ctx.textAlign = c.align;
+    ctx.fillStyle = c.label === 'POIN' ? '#f472b6' : c.label === 'AVG' ? '#38bdf8' : c.label === 'MOTM' ? '#fbbf24' : '#a1a1aa';
+    ctx.fillText(c.label, c.x, boxY + 28);
+  });
+
+  if (list.length === 0) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#71717a';
+    ctx.font = '600 16px Inter, Arial, sans-serif';
+    ctx.fillText('Belum ada data statistik pemain.', W / 2, boxY + 84);
+  } else {
+    for (let i = 0; i < list.length; i++) {
+      const r = list[i];
+      const ry = boxY + 48 + i * rowH;
+      if (i % 2 === 1) {
+        ctx.fillStyle = 'rgba(255,255,255,0.02)';
+        ctx.fillRect(pad + 2, ry, innerW - 4, rowH);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = i < 3 ? '#fbbf24' : '#a1a1aa';
+      ctx.font = '900 15px Inter, Arial, sans-serif';
+      ctx.fillText(String(i + 1), cols[0].x, ry + 31);
+
+      const fb = buildAvatarDataUri(r.player.name, r.weekTeamColor || '#ec4899');
+      const av = await loadImgSafe(r.player.photo || fb, fb);
+      if (av) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pad + 76, ry + rowH / 2, 16, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(av, pad + 60, ry + rowH / 2 - 16, 32, 32);
+        ctx.restore();
+      }
+
+      const roles = ['GK', 'DEF', 'MID', 'FWD'].filter((pos) => r.posCounts && r.posCounts[pos] > 0);
+      const subTag = `${roles.length > 1 ? roles.join('/') : r.primaryPos}${r.weekTeamName ? ` • ${r.weekTeamName}` : ''}`;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 15px Inter, Arial, sans-serif';
+      ctx.fillText(r.player.name, pad + 102, ry + 23, 310);
+      ctx.fillStyle = '#a1a1aa';
+      ctx.font = '600 11px Inter, Arial, sans-serif';
+      ctx.fillText(subTag, pad + 102, ry + 39, 310);
+
+      const numCols = [
+        [String(r.matches), '#d4d4d8'],
+        [String(r.wins), '#34d399'],
+        [String(r.draws), '#a1a1aa'],
+        [String(r.losses), '#fb7185'],
+        [String(r.goals), '#6ee7b7'],
+        [String(r.assists), '#38bdf8'],
+        [String(r.cleanSheets), '#2dd4bf'],
+        [`${r.yellowCards}/${r.redCards}`, '#facc15'],
+        [String(r.motmCount), '#fbbf24']
+      ];
+      numCols.forEach(([txt, color], ni) => {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = color;
+        ctx.font = '700 15px Inter, Arial, sans-serif';
+        ctx.fillText(txt, cols[ni + 2].x, ry + 31);
+      });
+
+      roundRect(cols[11].x - 26, ry + 12, 52, 26, 13);
+      ctx.fillStyle = getRatingBadgeHex(r.avgRating);
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 13px Inter, Arial, sans-serif';
+      ctx.fillText(formatRatingComma(r.avgRating), cols[11].x, ry + 30);
+
+      ctx.fillStyle = '#f472b6';
+      ctx.font = '900 18px Inter, Arial, sans-serif';
+      ctx.fillText(String(r.points), cols[12].x, ry + 31);
+    }
+  }
+
+  if (hasFooterBrandItems(sponsors)) {
+    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+      x: pad,
+      y: boxY + tableH + 18,
+      width: innerW
+    });
+  }
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#71717a';
+  ctx.font = '600 13px Inter, Arial, sans-serif';
+  ctx.fillText('KUIN PARK RANGERS FC • Statistik Pemain • Match Center V2', W / 2, H - 20);
+
+  const captionLines = [
+    `📊 *${title.toUpperCase()} — KUIN PARK RANGERS*`,
+    `📌 ${subtitle}`,
+    ``,
+    ...list.slice(0, 10).map(
+      (r, i) => `${i + 1}. *${r.player.name}* — ${r.points} pts (${r.goals}G/${r.assists}A/${r.cleanSheets}CS • Avg ${formatRatingComma(r.avgRating)})`
+    )
+  ];
+
+  return {
+    canvas,
+    filename: `KPR_Statistik_Pemain_${filenameSlug}_${Date.now()}.png`,
+    caption: captionLines.join('\n')
+  };
+}
+
+async function renderGoalkeepersTablePosterCanvas(goalkeepers, title, subtitle, filenameSlug, showWeeksMeta = false) {
+  const sponsors = getActiveSponsors();
+  const clubLogo = (store.appState && store.appState.clubLogo) || './assets/kpr-logo.png?v=2.16';
+  const list = (goalkeepers || []).slice(0, 24);
+  const preloaded = await preloadImagesForCanvas([
+    clubLogo,
+    ...list.map((r) => r.player && r.player.photo).filter(Boolean),
+    ...getSponsorLogoUrls()
+  ]);
+
+  const W = 1080;
+  const pad = 42;
+  const innerW = W - pad * 2;
+  const headerH = 120;
+  const rowH = 56;
+  const tableH = 48 + Math.max(1, list.length) * rowH + 14;
+  const spMetrics = hasFooterBrandItems(sponsors) ? getSponsorBarMetrics(sponsors, innerW) : { height: 0 };
+  const spExtra = spMetrics.height > 0 ? spMetrics.height + 28 : 0;
+  const H = pad + headerH + 18 + tableH + spExtra + 48 + pad;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const { roundRect, loadImgSafe } = makeCanvasHelpers(ctx, preloaded);
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0f1b24');
+  bg.addColorStop(0.5, '#101016');
+  bg.addColorStop(1, '#09090b');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const crestImg = await loadImgSafe(clubLogo, null);
+  if (crestImg && crestImg.width > 0) {
+    ctx.save();
+    roundRect(pad, pad + 14, 74, 74, 18);
+    ctx.clip();
+    ctx.drawImage(crestImg, pad, pad + 14, 74, 74);
+    ctx.restore();
+  }
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#22d3ee';
+  ctx.font = '900 14px Inter, Arial, sans-serif';
+  ctx.fillText('KUIN PARK RANGERS • STATISTIK KIPER (GK)', pad + 92, pad + 36);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 30px Inter, Arial, sans-serif';
+  ctx.fillText(title, pad + 92, pad + 72, innerW - 110);
+  ctx.fillStyle = '#a1a1aa';
+  ctx.font = '600 15px Inter, Arial, sans-serif';
+  ctx.fillText(subtitle, pad + 92, pad + 98, innerW - 110);
+
+  const boxY = pad + headerH + 18;
+  roundRect(pad, boxY, innerW, tableH, 20);
+  ctx.fillStyle = 'rgba(20,20,26,0.95)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(34,211,238,0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const cols = [
+    { label: '#', x: pad + 28, align: 'center' },
+    { label: 'KIPER (GK)', x: pad + 66, align: 'left' },
+    { label: 'MAIN GK', x: pad + 475, align: 'center' },
+    { label: 'M-S-K', x: pad + 565, align: 'center' },
+    { label: 'KEBOBOLAN', x: pad + 670, align: 'center' },
+    { label: 'KEB/MATCH', x: pad + 775, align: 'center' },
+    { label: 'CLEAN SHEET', x: pad + 875, align: 'center' },
+    { label: 'AVG GK', x: pad + 960, align: 'center' }
+  ];
+
+  ctx.fillStyle = 'rgba(34,211,238,0.08)';
+  ctx.fillRect(pad + 1, boxY + 1, innerW - 2, 44);
+  ctx.font = '900 12px Inter, Arial, sans-serif';
+  cols.forEach((c) => {
+    ctx.textAlign = c.align;
+    ctx.fillStyle = c.label === 'KEBOBOLAN' ? '#fb7185' : c.label === 'CLEAN SHEET' ? '#34d399' : c.label === 'AVG GK' ? '#22d3ee' : '#a1a1aa';
+    ctx.fillText(c.label, c.x, boxY + 28);
+  });
+
+  if (list.length === 0) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#71717a';
+    ctx.font = '600 16px Inter, Arial, sans-serif';
+    ctx.fillText('Belum ada data kiper (GK) untuk ditampilkan.', W / 2, boxY + 86);
+  } else {
+    for (let i = 0; i < list.length; i++) {
+      const gk = list[i];
+      const ry = boxY + 48 + i * rowH;
+      if (i % 2 === 1) {
+        ctx.fillStyle = 'rgba(255,255,255,0.02)';
+        ctx.fillRect(pad + 2, ry, innerW - 4, rowH);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = i === 0 ? '#22d3ee' : '#a1a1aa';
+      ctx.font = '900 16px Inter, Arial, sans-serif';
+      ctx.fillText(String(i + 1), cols[0].x, ry + 34);
+
+      const fb = buildAvatarDataUri(gk.player.name, gk.weekTeamColor || '#06b6d4');
+      const av = await loadImgSafe(gk.player.photo || fb, fb);
+      if (av) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(pad + 80, ry + rowH / 2, 18, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(av, pad + 62, ry + rowH / 2 - 18, 36, 36);
+        ctx.restore();
+      }
+
+      const subMeta = showWeeksMeta && gk.gkWeeks && gk.gkWeeks.length > 0
+        ? `GK: ${gk.gkWeeks.join(', ')}`
+        : (gk.weekTeamName ? `GK • ${gk.weekTeamName}` : 'Posisi GK');
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 16px Inter, Arial, sans-serif';
+      ctx.fillText(gk.player.name, pad + 110, ry + 25, 315);
+      ctx.fillStyle = '#67e8f9';
+      ctx.font = '600 11.5px Inter, Arial, sans-serif';
+      ctx.fillText(subMeta, pad + 110, ry + 42, 315);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e4e4e7';
+      ctx.font = '700 16px Inter, Arial, sans-serif';
+      ctx.fillText(String(gk.gkMatches), cols[2].x, ry + 34);
+      ctx.fillStyle = '#a1a1aa';
+      ctx.fillText(`${gk.gkWins}-${gk.gkDraws}-${gk.gkLosses}`, cols[3].x, ry + 34);
+      ctx.fillStyle = '#fb7185';
+      ctx.font = '900 19px Inter, Arial, sans-serif';
+      ctx.fillText(String(gk.gkConceded), cols[4].x, ry + 34);
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = '800 15px Inter, Arial, sans-serif';
+      ctx.fillText(gk.gkAvgConceded.toFixed(2).replace('.', ','), cols[5].x, ry + 34);
+      ctx.fillStyle = '#34d399';
+      ctx.font = '900 19px Inter, Arial, sans-serif';
+      ctx.fillText(String(gk.gkCleanSheets), cols[6].x, ry + 34);
+
+      roundRect(cols[7].x - 26, ry + 15, 52, 26, 13);
+      ctx.fillStyle = getRatingBadgeHex(gk.gkAvgRating);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 13px Inter, Arial, sans-serif';
+      ctx.fillText(formatRatingComma(gk.gkAvgRating), cols[7].x, ry + 33);
+    }
+  }
+
+  if (hasFooterBrandItems(sponsors)) {
+    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+      x: pad,
+      y: boxY + tableH + 18,
+      width: innerW
+    });
+  }
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#71717a';
+  ctx.font = '600 13px Inter, Arial, sans-serif';
+  ctx.fillText('KUIN PARK RANGERS FC • Rekap Kebobolan & Clean Sheet Kiper • Match Center V2', W / 2, H - 20);
+
+  const captionLines = [
+    `🧤 *${title.toUpperCase()} — KUIN PARK RANGERS*`,
+    `📌 ${subtitle}`,
+    ``,
+    ...list.map(
+      (gk, i) => `${i + 1}. *${gk.player.name}* — Kebobolan *${gk.gkConceded}* (${gk.gkMatches}L, ${gk.gkAvgConceded.toFixed(2).replace('.', ',')}/L) • *${gk.gkCleanSheets} CS* • Avg ${formatRatingComma(gk.gkAvgRating)}`
+    )
+  ];
+
+  return {
+    canvas,
+    filename: `KPR_Kiper_Kebobolan_${filenameSlug}_${Date.now()}.png`,
+    caption: captionLines.join('\n')
+  };
+}
+
+function showCanvasInPreviewModal(res) {
+  if (!res || !res.canvas) return;
+  lastPreviewPoster = {
+    canvas: res.canvas,
+    filename: res.filename,
+    caption: res.caption
+  };
+  const imgEl = document.getElementById('png-preview-modal-img');
+  const metaEl = document.getElementById('png-preview-modal-meta');
+  if (imgEl) imgEl.src = res.canvas.toDataURL('image/png', 1.0);
+  if (metaEl) {
+    const w = res.canvas.width;
+    const h = res.canvas.height;
+    const orient = h >= w ? 'POTRAIT' : 'LANDSCAPE';
+    metaEl.textContent = `${orient} • ${w} × ${h} px`;
+  }
+  openModal('modal-png-preview');
+}
+
+async function runIconButtonExport(btnId, fn) {
+  const btn = btnId ? document.getElementById(btnId) : null;
+  const orig = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-xs"></i>`;
+  }
+  try {
+    await fn();
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+}
+
+async function buildMatchSectionCanvas(kind) {
+  const week = getActiveWeek();
+  if (!week) return null;
+  const activeMatch = (week.matches || []).find((m) => m.id === store.appState.activeMatchId) || (week.matches || [])[0] || null;
+  const bundle = getMatchWeekFilteredStats(week, activeMatch);
+  const slug = `${week.id}_${bundle.filterValue}`;
+  if (kind === 'goalkeepers') {
+    return renderGoalkeepersTablePosterCanvas(
+      bundle.goalkeepers,
+      `Tabel Kebobolan Kiper`,
+      `${week.name} • Filter: ${bundle.filterLabel}`,
+      slug,
+      false
+    );
+  }
+  return renderPlayersTablePosterCanvas(
+    bundle.players,
+    `Statistik Pemain — ${week.name}`,
+    `Filter: ${bundle.filterLabel} • Menang = 3 Poin, Imbang = 1 Poin`,
+    slug
+  );
+}
+
+export async function previewMatchPlayersTablePNG() {
+  await runIconButtonExport('btn-preview-match-players-png', async () => {
+    const res = await buildMatchSectionCanvas('players');
+    showCanvasInPreviewModal(res);
+  });
+}
+
+export async function downloadMatchPlayersTablePNG() {
+  await runIconButtonExport('btn-download-match-players-png', async () => {
+    const res = await buildMatchSectionCanvas('players');
+    if (!res || !res.canvas) return;
+    triggerDownloadCanvas(res.canvas, res.filename);
+    showToast('Gambar Statistik Pemain (PNG) berhasil diunduh!');
+  });
+}
+
+export async function shareMatchPlayersTableToWA() {
+  await runIconButtonExport('btn-share-match-players-wa', async () => {
+    const res = await buildMatchSectionCanvas('players');
+    if (!res || !res.canvas) return;
+    await shareCanvasPosterToWhatsApp(res.canvas, res.filename, res.caption);
+  });
+}
+
+export async function previewMatchGoalkeepersTablePNG() {
+  await runIconButtonExport('btn-preview-match-gk-png', async () => {
+    const res = await buildMatchSectionCanvas('goalkeepers');
+    showCanvasInPreviewModal(res);
+  });
+}
+
+export async function downloadMatchGoalkeepersTablePNG() {
+  await runIconButtonExport('btn-download-match-gk-png', async () => {
+    const res = await buildMatchSectionCanvas('goalkeepers');
+    if (!res || !res.canvas) return;
+    triggerDownloadCanvas(res.canvas, res.filename);
+    showToast('Gambar Tabel Kebobolan Kiper (PNG) berhasil diunduh!');
+  });
+}
+
+export async function shareMatchGoalkeepersTableToWA() {
+  await runIconButtonExport('btn-share-match-gk-wa', async () => {
+    const res = await buildMatchSectionCanvas('goalkeepers');
+    if (!res || !res.canvas) return;
+    await shareCanvasPosterToWhatsApp(res.canvas, res.filename, res.caption);
+  });
+}
+
+async function buildRecapSectionCanvas(section) {
+  if (section === 'full') return renderRecapPosterCanvas();
+  const sel = document.getElementById('recap-week-filter');
+  const sortSel = document.getElementById('recap-sort-by');
+  const scope = sel ? sel.value : 'ALL';
+  const sortBy = sortSel ? sortSel.value : 'points';
+  const targetWeeks = scope === 'ALL'
+    ? (store.appState.weeks || [])
+    : (store.appState.weeks || []).filter((w) => w.id === scope);
+  const scopeTitle = scope === 'ALL'
+    ? 'Akumulasi Semua Pekan'
+    : (targetWeeks[0] ? targetWeeks[0].name : 'Liga Pekanan');
+  const slug = scope === 'ALL' ? 'SemuaPekan' : scope;
+
+  if (section === 'standings') {
+    let standings = computeStandings(targetWeeks);
+    if (scope === 'ALL') standings = standings.filter((s) => s.p > 0);
+    return renderStandingsTablePosterCanvas(standings, `Klasemen Tim`, scopeTitle, slug);
+  }
+  if (section === 'goalkeepers') {
+    const goalkeepers = computeGoalkeeperStats(targetWeeks);
+    return renderGoalkeepersTablePosterCanvas(
+      goalkeepers,
+      `Tabel Kebobolan & Clean Sheet Kiper`,
+      `${scopeTitle} • Khusus posisi GK sesuai formasi tiap pekan`,
+      slug,
+      scope === 'ALL'
+    );
+  }
+  let players = computePlayersStats(targetWeeks);
+  if (scope === 'ALL') players = players.filter((p) => p.matches > 0);
+  players.sort((a, b) => {
+    if (sortBy === 'avgRating') return b.avgRating - a.avgRating || b.points - a.points;
+    if (sortBy === 'goals') return b.goals - a.goals || b.assists - a.assists;
+    if (sortBy === 'assists') return b.assists - a.assists || b.goals - a.goals;
+    if (sortBy === 'cleanSheets') return b.cleanSheets - a.cleanSheets || b.avgRating - a.avgRating;
+    if (sortBy === 'motm') return b.motmCount - a.motmCount || b.points - a.points;
+    return b.points - a.points || b.avgRating - a.avgRating || b.goals - a.goals;
+  });
+  return renderPlayersTablePosterCanvas(
+    players,
+    `Statistik Akumulasi Pemain`,
+    `${scopeTitle} • Menang = 3 Poin, Imbang = 1 Poin`,
+    slug
+  );
+}
+
+const RECAP_SECTION_BTN_MAP = {
+  full: { preview: 'btn-preview-recap-png', download: 'btn-download-recap-png', wa: 'btn-share-recap-wa' },
+  standings: { preview: 'btn-preview-recap-standings-png', download: 'btn-download-recap-standings-png', wa: 'btn-share-recap-standings-wa' },
+  players: { preview: 'btn-preview-recap-players-png', download: 'btn-download-recap-players-png', wa: 'btn-share-recap-players-wa' },
+  goalkeepers: { preview: 'btn-preview-recap-gk-png', download: 'btn-download-recap-gk-png', wa: 'btn-share-recap-gk-wa' }
+};
+
+export async function previewRecapSectionPNG(section = 'full') {
+  const ids = RECAP_SECTION_BTN_MAP[section] || RECAP_SECTION_BTN_MAP.full;
+  await runIconButtonExport(ids.preview, async () => {
+    const res = await buildRecapSectionCanvas(section);
+    showCanvasInPreviewModal(res);
+  });
+}
+
+export async function downloadRecapSectionPNG(section = 'players') {
+  const ids = RECAP_SECTION_BTN_MAP[section] || RECAP_SECTION_BTN_MAP.players;
+  await runIconButtonExport(ids.download, async () => {
+    const res = await buildRecapSectionCanvas(section);
+    if (!res || !res.canvas) return;
+    triggerDownloadCanvas(res.canvas, res.filename);
+    showToast('Gambar PNG berhasil diunduh!');
+  });
+}
+
+export async function shareRecapSectionToWA(section = 'players') {
+  const ids = RECAP_SECTION_BTN_MAP[section] || RECAP_SECTION_BTN_MAP.players;
+  await runIconButtonExport(ids.wa, async () => {
+    const res = await buildRecapSectionCanvas(section);
+    if (!res || !res.canvas) return;
+    await shareCanvasPosterToWhatsApp(res.canvas, res.filename, res.caption);
+  });
 }

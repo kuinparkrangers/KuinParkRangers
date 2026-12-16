@@ -154,33 +154,46 @@ export function computeStandings(targetWeeks) {
   );
 }
 
-export function computePlayersStats(targetWeeks) {
+export function computePlayersStats(targetWeeks, options = {}) {
+  const includeMatchId = options && options.includeMatchId ? String(options.includeMatchId) : '';
   const playerStatsMap = {};
+  const createEmptyRec = (p) => ({
+    player: p,
+    teamHistory: [],
+    weeklyTrend: [],
+    matches: 0,
+    wins: 0,
+    draws: 0,
+    losses: 0,
+    goals: 0,
+    assists: 0,
+    ownGoals: 0,
+    yellowCards: 0,
+    redCards: 0,
+    cleanSheets: 0,
+    csByPos: { GK: 0, DEF: 0, MID: 0, FWD: 0 },
+    gkMatches: 0,
+    gkWins: 0,
+    gkDraws: 0,
+    gkLosses: 0,
+    gkConceded: 0,
+    gkCleanSheets: 0,
+    gkRatingSum: 0,
+    gkWeeks: [],
+    motmCount: 0,
+    totalRatingPoints: 0,
+    bestRating: 0,
+    posCounts: { GK: 0, DEF: 0, MID: 0, FWD: 0 },
+    recentMatches: []
+  });
+
   (store.appState.players || []).forEach((p) => {
-    playerStatsMap[p.id] = {
-      player: p,
-      teamHistory: [],
-      weeklyTrend: [],
-      matches: 0,
-      wins: 0,
-      draws: 0,
-      losses: 0,
-      goals: 0,
-      assists: 0,
-      ownGoals: 0,
-      yellowCards: 0,
-      redCards: 0,
-      cleanSheets: 0,
-      motmCount: 0,
-      totalRatingPoints: 0,
-      bestRating: 0,
-      posCounts: { GK: 0, DEF: 0, MID: 0, FWD: 0 },
-      recentMatches: []
-    };
+    playerStatsMap[String(p.id)] = createEmptyRec(p);
   });
 
   (targetWeeks || []).forEach((w) => {
     const weekPlayerSum = {};
+    const cleanWeekName = (w.name || '').split('—')[0].trim() || w.name || 'Pekan';
 
     (w.teams || []).forEach((t) => {
       (t.playerIds || []).forEach((pid) => {
@@ -194,7 +207,7 @@ export function computePlayersStats(targetWeeks) {
       });
     });
 
-    (w.matches || []).filter((m) => m.played).forEach((m, mIdx) => {
+    (w.matches || []).filter((m) => m.played || (includeMatchId && String(m.id) === includeMatchId)).forEach((m, mIdx) => {
       const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(m, w);
       const ht = getTeamById(w, m.homeTeamId);
       const at = getTeamById(w, m.awayTeamId);
@@ -203,32 +216,15 @@ export function computePlayersStats(targetWeeks) {
       allEntries.forEach((entry) => {
         const pid = String(entry.playerId);
         if (!playerStatsMap[pid]) {
-          playerStatsMap[pid] = {
-            player: getPlayerById(pid),
-            teamHistory: [],
-            weeklyTrend: [],
-            matches: 0,
-            wins: 0,
-            draws: 0,
-            losses: 0,
-            goals: 0,
-            assists: 0,
-            ownGoals: 0,
-            yellowCards: 0,
-            redCards: 0,
-            cleanSheets: 0,
-            motmCount: 0,
-            totalRatingPoints: 0,
-            bestRating: 0,
-            posCounts: { GK: 0, DEF: 0, MID: 0, FWD: 0 },
-            recentMatches: []
-          };
+          playerStatsMap[pid] = createEmptyRec(getPlayerById(pid));
         }
         const rec = playerStatsMap[pid];
         const isHome = entry.side === 'home';
+        const myTeam = isHome ? ht : at;
         const myScore = isHome ? scores.homeScore : scores.awayScore;
         const oppScore = isHome ? scores.awayScore : scores.homeScore;
         const isMotm = Boolean(motm && motm.playerId === pid && motm.side === entry.side);
+        const pos = entry.pos || 'MID';
 
         rec.matches += 1;
         if (myScore > oppScore) rec.wins += 1;
@@ -239,45 +235,93 @@ export function computePlayersStats(targetWeeks) {
         rec.ownGoals += Number(entry.ownGoals) || 0;
         rec.yellowCards += Number(entry.yellowCards) || 0;
         rec.redCards += Number(entry.redCards) || 0;
-        if (entry.csEligible) rec.cleanSheets += 1;
+        if (entry.csEligible) {
+          rec.cleanSheets += 1;
+          if (rec.csByPos[pos] !== undefined) rec.csByPos[pos] += 1;
+        }
+        if (pos === 'GK') {
+          rec.gkMatches += 1;
+          if (myScore > oppScore) rec.gkWins += 1;
+          else if (myScore === oppScore) rec.gkDraws += 1;
+          else rec.gkLosses += 1;
+          rec.gkConceded += oppScore;
+          if (entry.csEligible) rec.gkCleanSheets += 1;
+          rec.gkRatingSum += entry.rating;
+          if (!rec.gkWeeks.includes(cleanWeekName)) {
+            rec.gkWeeks.push(cleanWeekName);
+          }
+        }
         rec.totalRatingPoints += entry.rating;
         if (entry.rating > rec.bestRating) rec.bestRating = entry.rating;
         if (isMotm) rec.motmCount += 1;
-        if (rec.posCounts[entry.pos] !== undefined) rec.posCounts[entry.pos] += 1;
+        if (rec.posCounts[pos] !== undefined) rec.posCounts[pos] += 1;
 
         rec.recentMatches.push({
           weekName: w.name,
           matchLabel: `M#${mIdx + 1}`,
-          teamName: isHome ? ht.name : at.name,
+          teamName: myTeam.name,
           oppName: isHome ? at.name : ht.name,
           scoreLabel: isHome ? `${scores.homeScore}-${scores.awayScore}` : `${scores.awayScore}-${scores.homeScore}`,
-          pos: entry.pos,
+          pos,
           goals: Number(entry.goals) || 0,
           assists: Number(entry.assists) || 0,
+          cleanSheet: Boolean(entry.csEligible),
+          conceded: pos === 'GK' ? oppScore : null,
           rating: entry.rating,
           isMotm
         });
 
-        if (!weekPlayerSum[pid]) weekPlayerSum[pid] = { sum: 0, count: 0, goals: 0, assists: 0, cleanSheets: 0 };
-        weekPlayerSum[pid].sum += entry.rating;
-        weekPlayerSum[pid].count += 1;
-        weekPlayerSum[pid].goals += Number(entry.goals) || 0;
-        weekPlayerSum[pid].assists += Number(entry.assists) || 0;
-        if (entry.csEligible) weekPlayerSum[pid].cleanSheets += 1;
+        if (!weekPlayerSum[pid]) {
+          weekPlayerSum[pid] = {
+            sum: 0,
+            count: 0,
+            goals: 0,
+            assists: 0,
+            cleanSheets: 0,
+            gkMatches: 0,
+            gkConceded: 0,
+            gkCleanSheets: 0,
+            posCounts: { GK: 0, DEF: 0, MID: 0, FWD: 0 },
+            teamId: String(myTeam.id || ''),
+            teamName: myTeam.name || '',
+            teamColor: myTeam.color || '#ec4899'
+          };
+        }
+        const wp = weekPlayerSum[pid];
+        wp.sum += entry.rating;
+        wp.count += 1;
+        wp.goals += Number(entry.goals) || 0;
+        wp.assists += Number(entry.assists) || 0;
+        if (entry.csEligible) wp.cleanSheets += 1;
+        if (pos === 'GK') {
+          wp.gkMatches += 1;
+          wp.gkConceded += oppScore;
+          if (entry.csEligible) wp.gkCleanSheets += 1;
+        }
+        if (wp.posCounts[pos] !== undefined) wp.posCounts[pos] += 1;
       });
     });
 
     Object.entries(weekPlayerSum).forEach(([pid, agg]) => {
       if (playerStatsMap[pid] && agg.count > 0) {
-        const cleanWeekName = w.name.split('—')[0].trim();
+        const topWeekPos = Object.entries(agg.posCounts).sort((a, b) => b[1] - a[1])[0];
+        const weekPos = topWeekPos && topWeekPos[1] > 0 ? topWeekPos[0] : (playerStatsMap[pid].player.preferredPos || 'MID');
         playerStatsMap[pid].weeklyTrend.push({
           weekId: w.id,
           weekName: cleanWeekName,
           fullWeekName: w.name,
+          weekPos,
+          posCounts: { ...agg.posCounts },
+          teamId: agg.teamId,
+          teamName: agg.teamName,
+          teamColor: agg.teamColor,
           avgRating: Math.round((agg.sum / agg.count) * 10) / 10,
           goals: agg.goals,
           assists: agg.assists,
           cleanSheets: agg.cleanSheets,
+          gkMatches: agg.gkMatches,
+          gkConceded: agg.gkConceded,
+          gkCleanSheets: agg.gkCleanSheets,
           matches: agg.count
         });
       }
@@ -286,15 +330,34 @@ export function computePlayersStats(targetWeeks) {
 
   return Object.values(playerStatsMap).map((rec) => {
     const primaryPos = Object.entries(rec.posCounts).sort((a, b) => b[1] - a[1])[0];
+    const lastWeekInfo = rec.weeklyTrend.length > 0 ? rec.weeklyTrend[rec.weeklyTrend.length - 1] : null;
     return {
       ...rec,
       points: rec.wins * 3 + rec.draws,
       primaryPos: primaryPos && primaryPos[1] > 0 ? primaryPos[0] : (rec.player.preferredPos || 'MID'),
+      latestTeamId: lastWeekInfo ? lastWeekInfo.teamId : '',
+      latestTeamName: lastWeekInfo ? lastWeekInfo.teamName : '',
+      latestTeamColor: lastWeekInfo ? lastWeekInfo.teamColor : '#ec4899',
       avgRating: rec.matches > 0 ? Math.round((rec.totalRatingPoints / rec.matches) * 10) / 10 : 0,
+      gkAvgRating: rec.gkMatches > 0 ? Math.round((rec.gkRatingSum / rec.gkMatches) * 10) / 10 : 0,
+      gkAvgConceded: rec.gkMatches > 0 ? Math.round((rec.gkConceded / rec.gkMatches) * 100) / 100 : 0,
       winRate: rec.matches > 0 ? Math.round((rec.wins / rec.matches) * 100) : 0,
       totalRatingPoints: Math.round(rec.totalRatingPoints * 10) / 10
     };
   });
+}
+
+export function computeGoalkeeperStats(targetWeeks, options = {}) {
+  const all = computePlayersStats(targetWeeks, options);
+  return all
+    .filter((rec) => rec.gkMatches > 0)
+    .sort(
+      (a, b) =>
+        a.gkAvgConceded - b.gkAvgConceded ||
+        b.gkCleanSheets - a.gkCleanSheets ||
+        b.gkAvgRating - a.gkAvgRating ||
+        a.gkConceded - b.gkConceded
+    );
 }
 
 export function computePlayerCareerStats(playerId) {

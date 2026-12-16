@@ -26,6 +26,8 @@ export const store = {
   squadPngRatio: 'auto', // 'auto' | 'ig_post' | 'ig_square' | 'ig_story'
   pesTeamBadgeModes: {}, // { [teamId]: 'pos' | 'rating' } (toggle lewat tombol L1 / R1)
   matchStatusFilter: 'ALL',
+  matchStatsTeamFilter: 'ALL_WEEK', // 'ALL_WEEK' | 'MATCH_TEAMS' | <teamId>
+  matchStatsSortBy: 'points', // 'points' | 'avgRating' | 'goals' | 'assists' | 'cleanSheets' | 'motm'
   tempPlayerPhoto: '',
   tempTeamLogo: '',
   tempSponsorLogo: '',

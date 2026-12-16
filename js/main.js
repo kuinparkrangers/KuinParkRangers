@@ -80,6 +80,8 @@ import {
   renderMatchTab,
   handleUpdateCurrentWeekMeta,
   setMatchStatusFilter,
+  setMatchStatsTeamFilter,
+  setMatchStatsSortBy,
   stepActiveMatch,
   selectMatch,
   viewMatchInfografis,
@@ -136,8 +138,17 @@ import {
   setSquadPngRatio,
   downloadNewsSchedulePNG,
   previewNewsSchedulePNG,
-  shareNewsScheduleToWA
-} from './canvasExport.js?v=2.43';
+  shareNewsScheduleToWA,
+  previewMatchPlayersTablePNG,
+  downloadMatchPlayersTablePNG,
+  shareMatchPlayersTableToWA,
+  previewMatchGoalkeepersTablePNG,
+  downloadMatchGoalkeepersTablePNG,
+  shareMatchGoalkeepersTableToWA,
+  previewRecapSectionPNG,
+  downloadRecapSectionPNG,
+  shareRecapSectionToWA
+} from './canvasExport.js?v=2.46';
 import {
   renderTransferTab,
   toggleTeamRosterBadgeMode,
@@ -626,6 +637,8 @@ Object.assign(window, {
   // Match Tab
   handleUpdateCurrentWeekMeta,
   setMatchStatusFilter,
+  setMatchStatsTeamFilter,
+  setMatchStatsSortBy,
   stepActiveMatch,
   selectMatch,
   viewMatchInfografis,
@@ -680,6 +693,15 @@ Object.assign(window, {
   downloadNewsSchedulePNG,
   previewNewsSchedulePNG,
   shareNewsScheduleToWA,
+  previewMatchPlayersTablePNG,
+  downloadMatchPlayersTablePNG,
+  shareMatchPlayersTableToWA,
+  previewMatchGoalkeepersTablePNG,
+  downloadMatchGoalkeepersTablePNG,
+  shareMatchGoalkeepersTableToWA,
+  previewRecapSectionPNG,
+  downloadRecapSectionPNG,
+  shareRecapSectionToWA,
   // Transfer, RSVP & Auto-Balance
   toggleTeamRosterBadgeMode,
   filterRsvpPlayers,

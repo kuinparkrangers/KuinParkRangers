@@ -3,7 +3,7 @@
 // =========================================================
 
 import { store } from '../state.js';
-import { computeStandings, computePlayersStats } from '../rating.js';
+import { computeStandings, computePlayersStats, computeGoalkeeperStats } from '../rating.js';
 import {
   buildAvatarDataUri,
   renderTeamCrestHTML,
@@ -22,9 +22,12 @@ export function renderRecapTab() {
   const sortBy = document.getElementById('recap-sort-by').value;
   const targetWeeks = scope === 'ALL' ? store.appState.weeks : store.appState.weeks.filter((w) => w.id === scope);
 
-  document.getElementById('recap-standings-scope').textContent = scope === 'ALL'
+  const scopeLabel = scope === 'ALL'
     ? 'Semua Pekan'
     : (targetWeeks[0] ? targetWeeks[0].name : '');
+  document.getElementById('recap-standings-scope').textContent = scopeLabel;
+  const gkScopeEl = document.getElementById('recap-gk-scope');
+  if (gkScopeEl) gkScopeEl.textContent = scopeLabel;
 
   let standingsList = computeStandings(targetWeeks);
   if (scope === 'ALL') {
@@ -62,6 +65,7 @@ export function renderRecapTab() {
     if (sortBy === 'avgRating') return b.avgRating - a.avgRating || b.points - a.points;
     if (sortBy === 'goals') return b.goals - a.goals || b.assists - a.assists;
     if (sortBy === 'assists') return b.assists - a.assists || b.goals - a.goals;
+    if (sortBy === 'cleanSheets') return b.cleanSheets - a.cleanSheets || b.avgRating - a.avgRating;
     if (sortBy === 'motm') return b.motmCount - a.motmCount || b.points - a.points;
     return b.points - a.points || b.avgRating - a.avgRating || b.goals - a.goals;
   });
@@ -94,7 +98,10 @@ export function renderRecapTab() {
 
   document.getElementById('recap-players-tbody').innerHTML = statsList.length === 0
     ? `<tr><td colspan="13" class="py-6 text-center text-zinc-500">Belum ada pemain dengan catatan pertandingan selesai.</td></tr>`
-    : statsList.map((rec, idx) => `
+    : statsList.map((rec, idx) => {
+      const playedRoles = ['GK', 'DEF', 'MID', 'FWD'].filter((pos) => rec.posCounts && rec.posCounts[pos] > 0);
+      const roleSummary = playedRoles.length > 1 ? playedRoles.join('/') : rec.primaryPos;
+      return `
       <tr onclick="openPlayerProfileModal('${rec.player.id}')" class="hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil Pemain">
         <td class="py-3 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
         <td class="py-3 px-3 whitespace-nowrap">
@@ -102,7 +109,7 @@ export function renderRecapTab() {
             <img src="${rec.player.photo || buildAvatarDataUri(rec.player.name)}" alt="${escapeHtml(rec.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
             <div>
               <div class="font-extrabold text-white hover:text-pink-400 whitespace-nowrap">${escapeHtml(rec.player.name)}</div>
-              <div class="text-[10px] text-zinc-400 whitespace-nowrap">${rec.player.number ? '#' + escapeHtml(rec.player.number) + ' • ' : ''}${rec.primaryPos}</div>
+              <div class="text-[10px] text-zinc-400 whitespace-nowrap">${rec.player.number ? '#' + escapeHtml(rec.player.number) + ' • ' : ''}${escapeHtml(roleSummary)}</div>
             </div>
           </div>
         </td>
@@ -112,7 +119,7 @@ export function renderRecapTab() {
         <td class="py-3 px-2 text-center font-bold text-rose-400">${rec.losses}</td>
         <td class="py-3 px-2 text-center font-extrabold text-emerald-300">${rec.goals}</td>
         <td class="py-3 px-2 text-center font-extrabold text-sky-400">${rec.assists}</td>
-        <td class="py-3 px-2 text-center font-bold text-zinc-300">${rec.cleanSheets}</td>
+        <td class="py-3 px-2 text-center font-bold text-teal-300">${rec.cleanSheets}</td>
         <td class="py-3 px-2 text-center text-[11px]">
           <span class="text-yellow-400 font-bold">${rec.yellowCards}</span>/<span class="text-rose-400 font-bold">${rec.redCards}</span>
           ${rec.ownGoals > 0 ? `<span class="text-rose-300 font-bold ml-0.5">(OG:${rec.ownGoals})</span>` : ''}
@@ -123,5 +130,39 @@ export function renderRecapTab() {
         </td>
         <td class="py-3 px-4 text-center font-black text-pink-400 text-sm">${rec.points}</td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
+
+  // Tabel Kebobolan & Clean Sheet Kiper (akurat per pekan saat bermain di posisi GK)
+  const gkTbody = document.getElementById('recap-gk-tbody');
+  if (gkTbody) {
+    const gkList = computeGoalkeeperStats(targetWeeks);
+    gkTbody.innerHTML = gkList.length === 0
+      ? `<tr><td colspan="8" class="py-6 text-center text-zinc-500">Belum ada pemain yang tercatat bermain sebagai Kiper (GK) pada cakupan ini.</td></tr>`
+      : gkList.map((gk, idx) => `
+        <tr onclick="openPlayerProfileModal('${gk.player.id}')" class="hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil ${escapeHtml(gk.player.name)}">
+          <td class="py-3 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
+          <td class="py-3 px-3 whitespace-nowrap">
+            <div class="flex items-center gap-2.5">
+              <img src="${gk.player.photo || buildAvatarDataUri(gk.player.name)}" alt="${escapeHtml(gk.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
+              <div>
+                <div class="font-extrabold text-white hover:text-cyan-300 whitespace-nowrap">${escapeHtml(gk.player.name)}</div>
+                <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 whitespace-nowrap">
+                  <span class="px-1.5 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-black text-[9px]">GK</span>
+                  ${gk.gkWeeks && gk.gkWeeks.length > 0 ? `<span>${escapeHtml(gk.gkWeeks.join(', '))}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-2.5 text-center font-bold text-zinc-200 tabular-nums">${gk.gkMatches}</td>
+          <td class="py-3 px-2.5 text-center text-zinc-300 font-semibold whitespace-nowrap tabular-nums">${gk.gkWins}-${gk.gkDraws}-${gk.gkLosses}</td>
+          <td class="py-3 px-3 text-center font-black text-rose-400 text-sm tabular-nums">${gk.gkConceded}</td>
+          <td class="py-3 px-3 text-center font-bold text-amber-300 tabular-nums">${gk.gkAvgConceded.toFixed(2).replace('.', ',')}</td>
+          <td class="py-3 px-3 text-center font-black text-emerald-400 text-sm tabular-nums">${gk.gkCleanSheets}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black text-white tabular-nums" style="background-color:${getRatingBadgeHex(gk.gkAvgRating)};">${formatRatingComma(gk.gkAvgRating)}</span>
+          </td>
+        </tr>
+      `).join('');
+  }
 }
