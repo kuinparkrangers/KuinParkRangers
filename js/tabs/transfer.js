@@ -368,7 +368,7 @@ export function renderTransferTab() {
     return `
       <div class="pes-board-frame rounded-2xl overflow-hidden flex flex-col shadow-2xl">
         <!-- Header Tim (Logo + Nama + Tombol PNG / Edit) -->
-        <div class="pes-board-header px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+        <div class="pes-board-header px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             ${allowEdit ? `
             <div onclick="triggerQuickTeamLogo('${team.id}')" title="Klik untuk ganti foto logo tim" class="relative group cursor-pointer shrink-0">
@@ -377,12 +377,12 @@ export function renderTransferTab() {
                 <i class="fa-solid fa-camera text-white text-[10px]"></i>
               </div>
             </div>` : renderTeamCrestHTML(team, 'w-9 h-9 rounded-lg shadow border border-white/25 shrink-0', 'text-xs')}
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <h3 class="text-base sm:text-lg font-black text-white tracking-tight truncate drop-shadow">${escapeHtml(team.name)}</h3>
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center justify-end gap-1.5 shrink-0 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-white/10">
             <button type="button" onclick="previewTeamsSquadPNG('${team.id}')" class="w-8 h-8 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 flex items-center justify-center transition" title="Preview PNG Tim Ini" aria-label="Preview PNG Tim Ini">
               <i class="fa-solid fa-eye text-xs"></i>
             </button>

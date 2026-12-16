@@ -190,13 +190,13 @@ export function renderFinanceTab() {
       otherIncListEl.innerHTML = `<div class="text-xs text-zinc-500 text-center py-3">Belum ada dana masuk lain pekan ini (donasi, sponsor, tamu, dll).</div>`;
     } else {
       otherIncListEl.innerHTML = summary.otherIncomes.map((item) => `
-        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-kpr-elevated/80 border border-white/[0.07] text-xs">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-            <span class="font-bold text-zinc-100 truncate">${escapeHtml(item.label)}</span>
+        <div class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-kpr-elevated/80 border border-white/[0.07] text-xs">
+          <div class="flex items-start sm:items-center gap-2 min-w-0 flex-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-1 sm:mt-0"></span>
+            <span class="font-bold text-zinc-100 leading-snug break-words">${escapeHtml(item.label)}</span>
           </div>
-          <div class="flex items-center gap-2.5 shrink-0">
-            <span class="font-black text-emerald-300 tabular-nums">+${formatRupiah(item.amount)}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-black text-emerald-300 tabular-nums whitespace-nowrap">+${formatRupiah(item.amount)}</span>
             ${allowEdit ? `
             <button type="button" onclick="deleteOtherIncome('${item.id}')" class="text-zinc-500 hover:text-rose-400 text-xs transition" title="Hapus dana masuk">
               <i class="fa-solid fa-trash-can"></i>
@@ -218,13 +218,13 @@ export function renderFinanceTab() {
       otherListEl.innerHTML = `<div class="text-xs text-zinc-500 text-center py-3">Belum ada rincian biaya lain untuk pekan ini (air mineral, es batu, parkir, dll).</div>`;
     } else {
       otherListEl.innerHTML = summary.otherExpenses.map((item) => `
-        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-kpr-elevated/80 border border-white/[0.07] text-xs">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-2 h-2 rounded-full bg-rose-400 shrink-0"></span>
-            <span class="font-bold text-zinc-100 truncate">${escapeHtml(item.label)}</span>
+        <div class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-kpr-elevated/80 border border-white/[0.07] text-xs">
+          <div class="flex items-start sm:items-center gap-2 min-w-0 flex-1">
+            <span class="w-2 h-2 rounded-full bg-rose-400 shrink-0 mt-1 sm:mt-0"></span>
+            <span class="font-bold text-zinc-100 leading-snug break-words">${escapeHtml(item.label)}</span>
           </div>
-          <div class="flex items-center gap-2.5 shrink-0">
-            <span class="font-black text-rose-300 tabular-nums">${formatRupiah(item.amount)}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-black text-rose-300 tabular-nums whitespace-nowrap">${formatRupiah(item.amount)}</span>
             ${allowEdit ? `
             <button type="button" onclick="deleteOtherExpense('${item.id}')" class="text-zinc-500 hover:text-rose-400 text-xs transition" title="Hapus rincian biaya">
               <i class="fa-solid fa-trash-can"></i>

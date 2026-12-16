@@ -274,12 +274,12 @@ function renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedA
 
         <div class="lg:col-span-7 grid grid-cols-5 gap-1.5">
           ${eventTabs.map((ev) => `
-            <button type="button" onclick="setQuickMatchEventType('${ev.key}')" class="px-1.5 sm:px-2 py-2 rounded-xl border text-[10px] sm:text-[11px] font-extrabold flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 leading-tight transition ${
+            <button type="button" onclick="setQuickMatchEventType('${ev.key}')" class="px-1 sm:px-2 py-2 rounded-xl border text-[10px] sm:text-[11px] font-extrabold flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 leading-none transition ${
               activeType === ev.key
                 ? ev.activeCls
                 : 'bg-zinc-900/80 border-white/10 text-zinc-300 hover:bg-zinc-800 hover:text-white'
             }">
-              <span class="shrink-0 inline-flex items-center">${ev.icon}</span>
+              <span class="h-4 shrink-0 inline-flex items-center justify-center">${ev.icon}</span>
               <span class="truncate max-w-full">${ev.label}</span>
             </button>
           `).join('')}
@@ -372,31 +372,31 @@ export function renderMatchTab() {
       posterBarEl.classList.remove('hidden');
       const hasPoster = Boolean(week.schedulePoster);
       posterBarEl.innerHTML = `
-        <div class="rounded-xl bg-kpr-elevated/80 border border-pink-500/25 p-3 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0 flex-1">
+        <div class="rounded-xl bg-kpr-elevated/80 border border-pink-500/25 p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start sm:items-center gap-3 min-w-0 flex-1">
             ${hasPoster
               ? `<img src="${week.schedulePoster}" alt="Poster Jadwal" class="w-12 h-12 rounded-lg object-cover border border-white/15 shrink-0 bg-zinc-950" />`
-              : `<div class="w-12 h-12 rounded-lg bg-zinc-900 border border-dashed border-pink-500/40 flex items-center justify-center text-pink-400 shrink-0"><i class="fa-regular fa-image text-lg"></i></div>`
+              : `<div class="w-11 h-11 sm:w-12 sm:h-12 rounded-lg bg-zinc-900 border border-dashed border-pink-500/40 flex items-center justify-center text-pink-400 shrink-0"><i class="fa-regular fa-image text-base sm:text-lg"></i></div>`
             }
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <div class="text-xs font-extrabold text-white flex items-center gap-1.5 flex-wrap">
                 <span>Poster Jadwal Match (Tampil di News)</span>
-                ${hasPoster ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[9.5px] font-black">TERPASANG</span>` : ''}
+                ${hasPoster ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[9.5px] font-black whitespace-nowrap">TERPASANG</span>` : ''}
               </div>
-              <p class="text-[11px] text-zinc-400 mt-0.5">Upload poster jadwal pertandingan pekan ini — otomatis tampil berdampingan dengan artikel Pre-Match di halaman <strong>News</strong>.</p>
+              <p class="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">Upload poster jadwal pertandingan pekan ini — otomatis tampil berdampingan dengan artikel Pre-Match di halaman <strong>News</strong>.</p>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            <button type="button" onclick="triggerWeekSchedulePosterUpload()" class="px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-extrabold flex items-center gap-1.5 transition">
+          <div class="flex flex-wrap items-center gap-1.5 sm:shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/[0.06]">
+            <button type="button" onclick="triggerWeekSchedulePosterUpload()" class="flex-1 sm:flex-initial justify-center px-3 py-2 sm:py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-extrabold flex items-center gap-1.5 transition whitespace-nowrap">
               <i class="fa-solid fa-cloud-arrow-up"></i>
               <span>${hasPoster ? 'Ganti Poster' : 'Upload Poster'}</span>
             </button>
             ${hasPoster ? `
-              <button type="button" onclick="removeWeekSchedulePoster()" class="px-2.5 py-1.5 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-700/50 text-rose-300 text-[11px] font-bold transition" title="Hapus poster jadwal">
+              <button type="button" onclick="removeWeekSchedulePoster()" class="w-9 h-9 sm:w-auto sm:h-auto sm:px-2.5 sm:py-1.5 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 border border-rose-700/50 text-rose-300 text-[11px] font-bold flex items-center justify-center transition" title="Hapus poster jadwal">
                 <i class="fa-solid fa-trash"></i>
               </button>
             ` : ''}
-            <button type="button" onclick="switchTab('news')" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-bold transition">
+            <button type="button" onclick="switchTab('news')" class="px-3 py-2 sm:py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-bold transition whitespace-nowrap">
               Lihat di News →
             </button>
           </div>
@@ -557,29 +557,37 @@ export function renderMatchTab() {
         </div>
 
         <!-- Main Scoreline -->
-        <div class="grid grid-cols-3 items-center gap-2 sm:gap-6 max-w-3xl mx-auto py-2">
-          <div class="flex flex-col sm:flex-row items-center justify-end gap-2.5 text-center sm:text-right">
-            <div>
-              <div class="text-sm sm:text-lg font-black text-white">${escapeHtml(homeTeam.name)}</div>
-              <div class="text-[11px] text-zinc-400">${ratedHome.length} Pemain • ${scores.homeCS ? '<span class="text-emerald-400 font-bold">Clean Sheet</span>' : `Kebobolan ${scores.awayScore}`}</div>
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-5 max-w-3xl mx-auto py-2">
+          <div class="flex flex-col sm:flex-row items-center justify-end gap-1.5 sm:gap-2.5 text-center sm:text-right min-w-0">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-lg font-black text-white leading-tight truncate">${escapeHtml(homeTeam.name)}</div>
+              <div class="text-[10px] sm:text-[11px] text-zinc-400 mt-0.5 flex flex-col sm:flex-row sm:items-center sm:justify-end sm:gap-1 leading-tight">
+                <span class="whitespace-nowrap">${ratedHome.length} Pemain</span>
+                <span class="hidden sm:inline">•</span>
+                ${scores.homeCS ? '<span class="text-emerald-400 font-bold whitespace-nowrap">Clean Sheet</span>' : `<span class="whitespace-nowrap">Kebobolan ${scores.awayScore}</span>`}
+              </div>
             </div>
-            ${renderTeamCrestHTML(homeTeam, 'w-11 h-11 rounded-2xl shadow-lg', 'text-sm')}
+            ${renderTeamCrestHTML(homeTeam, 'w-10 h-10 sm:w-11 sm:h-11 rounded-2xl shadow-lg shrink-0', 'text-xs sm:text-sm')}
           </div>
 
-          <div class="flex flex-col items-center justify-center">
-            <div class="px-4 sm:px-6 py-2.5 rounded-2xl bg-black/70 border border-white/10 flex items-center gap-3 sm:gap-4 shadow-inner">
+          <div class="flex flex-col items-center justify-center shrink-0">
+            <div class="px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-2xl bg-black/70 border border-white/10 flex items-center gap-2.5 sm:gap-4 shadow-inner whitespace-nowrap tabular-nums">
               <span class="text-2xl sm:text-4xl font-black text-white">${scores.homeScore}</span>
               <span class="text-sm sm:text-lg font-bold text-zinc-500">:</span>
               <span class="text-2xl sm:text-4xl font-black text-white">${scores.awayScore}</span>
             </div>
-            <span class="text-[10px] text-zinc-500 mt-1.5 font-semibold text-center">Otomatis dari Goal & OG</span>
+            <span class="text-[9.5px] sm:text-[10px] text-zinc-500 mt-1.5 font-semibold text-center whitespace-nowrap">Otomatis dari Gol &amp; OG</span>
           </div>
 
-          <div class="flex flex-col-reverse sm:flex-row items-center justify-start gap-2.5 text-center sm:text-left">
-            ${renderTeamCrestHTML(awayTeam, 'w-11 h-11 rounded-2xl shadow-lg', 'text-sm')}
-            <div>
-              <div class="text-sm sm:text-lg font-black text-white">${escapeHtml(awayTeam.name)}</div>
-              <div class="text-[11px] text-zinc-400">${ratedAway.length} Pemain • ${scores.awayCS ? '<span class="text-emerald-400 font-bold">Clean Sheet</span>' : `Kebobolan ${scores.homeScore}`}</div>
+          <div class="flex flex-col-reverse sm:flex-row items-center justify-start gap-1.5 sm:gap-2.5 text-center sm:text-left min-w-0">
+            ${renderTeamCrestHTML(awayTeam, 'w-10 h-10 sm:w-11 sm:h-11 rounded-2xl shadow-lg shrink-0', 'text-xs sm:text-sm')}
+            <div class="min-w-0">
+              <div class="text-xs sm:text-lg font-black text-white leading-tight truncate">${escapeHtml(awayTeam.name)}</div>
+              <div class="text-[10px] sm:text-[11px] text-zinc-400 mt-0.5 flex flex-col sm:flex-row sm:items-center sm:justify-start sm:gap-1 leading-tight">
+                <span class="whitespace-nowrap">${ratedAway.length} Pemain</span>
+                <span class="hidden sm:inline">•</span>
+                ${scores.awayCS ? '<span class="text-emerald-400 font-bold whitespace-nowrap">Clean Sheet</span>' : `<span class="whitespace-nowrap">Kebobolan ${scores.homeScore}</span>`}
+              </div>
             </div>
           </div>
         </div>

@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.41" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.42" />
 
   <script>
     tailwind.config = {
@@ -91,9 +91,9 @@
   <!-- ========================================================= -->
   <div id="staging-env-banner" class="hidden bg-violet-950/90 border-b border-violet-500/40 text-violet-100 text-[11px] font-bold px-4 py-1.5">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <span class="px-2 py-0.5 rounded-full bg-violet-500 text-white text-[9px] font-black uppercase tracking-wider">STAGING LOKAL</span>
-        <span>Mode uji coba aman — perubahan disimpan di browser lokal &amp; <strong>tidak</strong> mengubah Google Sheets Production.</span>
+      <div class="flex items-start sm:items-center gap-2">
+        <span class="px-2 py-0.5 rounded-full bg-violet-500 text-white text-[9px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 mt-0.5 sm:mt-0">STAGING LOKAL</span>
+        <span class="leading-snug">Mode uji coba aman — perubahan disimpan di browser lokal &amp; <strong>tidak</strong> mengubah Google Sheets Production.</span>
       </div>
       <button onclick="openBackendConfigModal()" class="underline text-violet-300 hover:text-white font-extrabold">
         Atur / Switch Production
@@ -107,8 +107,8 @@
   <header class="sticky top-0 z-40 bg-kpr-black/95 backdrop-blur-md border-b border-kpr-border">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
       <!-- Club Brand & Uploadable Crest -->
-      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-        <div id="club-logo-wrapper" onclick="triggerClubLogoUpload()" title="Logo KUIN PARK RANGERS" class="relative group w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-gradient-to-br from-pink-500 via-pink-600 to-zinc-900 p-0.5 cursor-pointer shadow-lg shadow-pink-500/20 shrink-0">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div id="club-logo-wrapper" onclick="triggerClubLogoUpload()" title="Logo KUIN PARK RANGERS" class="relative group w-8 h-8 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-gradient-to-br from-pink-500 via-pink-600 to-zinc-900 p-0.5 cursor-pointer shadow-lg shadow-pink-500/20 shrink-0">
           <div class="w-full h-full rounded-[10px] sm:rounded-[14px] bg-kpr-card flex items-center justify-center overflow-hidden">
             <img id="club-logo-img" src="" alt="KPR Crest" class="w-full h-full object-cover hidden" />
             <div id="club-logo-fallback" class="w-full h-full flex items-center justify-center overflow-hidden">
@@ -123,36 +123,36 @@
 
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 sm:gap-2">
-            <h1 class="text-sm sm:text-xl font-black tracking-tight text-white truncate">
+            <h1 class="text-[13px] sm:text-xl font-black tracking-tight text-white truncate leading-none">
               KUIN PARK <span class="text-pink-500">RANGERS</span>
             </h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-500/15 text-pink-400 border border-pink-500/30">
               HUB V2
             </span>
           </div>
-          <p class="hidden sm:block text-xs text-zinc-400">News • Match Center • Statistic • Auto-Balance • Absensi &amp; Kas</p>
+          <p class="hidden sm:block text-xs text-zinc-400 mt-0.5">News • Match Center • Statistic • Auto-Balance • Absensi &amp; Kas</p>
         </div>
       </div>
 
       <!-- Role Switcher, PWA Install, Data & Backend Sync Actions -->
-      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-        <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl bg-pink-600/20 hover:bg-pink-600/30 border border-pink-500/40 text-xs font-extrabold text-pink-300 flex items-center gap-1.5 transition" title="Install aplikasi ke HP / Desktop">
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0">
+        <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden w-8 h-8 sm:w-auto sm:h-auto sm:px-2.5 sm:py-2 rounded-xl bg-pink-600/20 hover:bg-pink-600/30 border border-pink-500/40 text-xs font-extrabold text-pink-300 flex items-center justify-center gap-1.5 transition" title="Install aplikasi ke HP / Desktop">
           <i class="fa-solid fa-mobile-screen-button"></i>
           <span class="hidden sm:inline">Install App</span>
         </button>
 
-        <button id="role-switcher-btn" onclick="openRoleModal()" class="px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-[11px] sm:text-xs font-extrabold text-sky-300 flex items-center gap-1.5 transition" title="Ganti Mode Akses (Super Admin / Admin / Viewer)">
+        <button id="role-switcher-btn" onclick="openRoleModal()" class="h-8 sm:h-auto px-2 sm:px-3 sm:py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-[11px] sm:text-xs font-extrabold text-sky-300 flex items-center gap-1 sm:gap-1.5 transition whitespace-nowrap" title="Ganti Mode Akses (Super Admin / Admin / Viewer)">
           <i id="role-badge-icon" class="fa-solid fa-eye"></i>
           <span id="role-badge-label">Viewer</span>
           <i class="fa-solid fa-chevron-down text-[9px] sm:text-[10px] opacity-75"></i>
         </button>
 
-        <button id="backend-status-btn" onclick="openBackendConfigModal()" class="hidden px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center gap-1.5 transition" title="Status Staging & Sinkronisasi Google Sheets">
+        <button id="backend-status-btn" onclick="openBackendConfigModal()" class="hidden w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-zinc-200 flex items-center justify-center gap-1.5 transition" title="Status Staging & Sinkronisasi Google Sheets">
           <span id="backend-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
           <span id="backend-status-label" class="hidden sm:inline">Memori</span>
         </button>
 
-        <button onclick="pullFromBackendServer(true)" class="px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-sky-300 flex items-center gap-1.5 transition" title="Muat Ulang Data Terbaru">
+        <button onclick="pullFromBackendServer(true)" class="w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-semibold text-sky-300 flex items-center justify-center gap-1.5 transition" title="Muat Ulang Data Terbaru">
           <i class="fa-solid fa-arrows-rotate"></i>
           <span class="hidden sm:inline">Refresh</span>
         </button>
@@ -852,9 +852,9 @@
           </div>
 
           <form id="other-income-form" onsubmit="handleAddOtherIncome(event)" class="admin-or-super-only hidden grid grid-cols-12 gap-2">
-            <input type="text" id="other-income-label" required placeholder="Keterangan (Donasi, Sponsor, Tamu...)" class="col-span-6 bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
-            <input type="number" id="other-income-amount" required min="500" step="500" placeholder="Rp" class="col-span-4 bg-kpr-elevated border border-kpr-border rounded-xl px-2.5 py-2 text-xs font-bold text-white focus:outline-none focus:border-emerald-500" />
-            <button type="submit" class="col-span-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black flex items-center justify-center" title="Tambah Rincian Dana Masuk">
+            <input type="text" id="other-income-label" required placeholder="Keterangan (Donasi, Sponsor, Tamu...)" class="col-span-12 sm:col-span-6 h-[38px] bg-kpr-elevated border border-kpr-border rounded-xl px-3 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            <input type="number" id="other-income-amount" required min="500" step="500" placeholder="Nominal (Rp)" class="col-span-9 sm:col-span-4 h-[38px] bg-kpr-elevated border border-kpr-border rounded-xl px-3 text-xs font-bold text-white focus:outline-none focus:border-emerald-500" />
+            <button type="submit" class="col-span-3 sm:col-span-2 h-[38px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black flex items-center justify-center transition" title="Tambah Rincian Dana Masuk">
               <i class="fa-solid fa-plus"></i>
             </button>
           </form>
@@ -873,9 +873,9 @@
           </div>
 
           <form id="other-expense-form" onsubmit="handleAddOtherExpense(event)" class="admin-or-super-only hidden grid grid-cols-12 gap-2">
-            <input type="text" id="other-expense-label" required placeholder="Keterangan (Air mineral, Es, Parkir...)" class="col-span-6 bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pink-500" />
-            <input type="number" id="other-expense-amount" required min="500" step="500" placeholder="Rp" class="col-span-4 bg-kpr-elevated border border-kpr-border rounded-xl px-2.5 py-2 text-xs font-bold text-white focus:outline-none focus:border-pink-500" />
-            <button type="submit" class="col-span-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black flex items-center justify-center" title="Tambah Rincian Biaya Lain">
+            <input type="text" id="other-expense-label" required placeholder="Keterangan (Air mineral, Es, Parkir...)" class="col-span-12 sm:col-span-6 h-[38px] bg-kpr-elevated border border-kpr-border rounded-xl px-3 text-xs text-white focus:outline-none focus:border-pink-500" />
+            <input type="number" id="other-expense-amount" required min="500" step="500" placeholder="Nominal (Rp)" class="col-span-9 sm:col-span-4 h-[38px] bg-kpr-elevated border border-kpr-border rounded-xl px-3 text-xs font-bold text-white focus:outline-none focus:border-pink-500" />
+            <button type="submit" class="col-span-3 sm:col-span-2 h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black flex items-center justify-center transition" title="Tambah Rincian Biaya Lain">
               <i class="fa-solid fa-plus"></i>
             </button>
           </form>
@@ -1667,6 +1667,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.41"></script>
+  <script type="module" src="./js/main.js?v=2.42"></script>
 </body>
 </html>

@@ -1431,17 +1431,19 @@ export function renderNewsTab() {
           ` : `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               ${pre.scheduledMatches.map((m) => `
-                <div class="rounded-xl bg-kpr-elevated/80 border border-kpr-border px-3 py-2.5 flex items-center justify-between gap-2">
-                  <span class="px-2 py-0.5 rounded-lg bg-zinc-900 border border-white/10 text-[10px] font-black text-sky-300 shrink-0 tabular-nums">M#${m.num}</span>
-                  <div class="flex items-center justify-center gap-2 min-w-0 flex-1">
-                    <div class="flex items-center justify-end gap-1.5 min-w-0 flex-1">
-                      <span class="text-xs font-extrabold text-white truncate">${escapeHtml(m.home.name)}</span>
+                <div class="rounded-xl bg-kpr-elevated/80 border border-kpr-border px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div class="flex items-center justify-between sm:justify-start">
+                    <span class="px-2 py-0.5 rounded-lg bg-zinc-900 border border-white/10 text-[10px] font-black text-sky-300 shrink-0 tabular-nums">Match #${m.num}</span>
+                  </div>
+                  <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 min-w-0 flex-1">
+                    <div class="flex items-center justify-end gap-1.5 min-w-0">
+                      <span class="text-xs font-extrabold text-white leading-tight text-right break-words">${escapeHtml(m.home.name)}</span>
                       ${renderTeamCrestHTML(m.home, 'w-6 h-6 rounded-md shrink-0', 'text-[8px]')}
                     </div>
                     <span class="px-1.5 py-0.5 rounded bg-pink-600/20 border border-pink-500/35 text-[10px] font-black text-pink-300 shrink-0">VS</span>
-                    <div class="flex items-center justify-start gap-1.5 min-w-0 flex-1">
+                    <div class="flex items-center justify-start gap-1.5 min-w-0">
                       ${renderTeamCrestHTML(m.away, 'w-6 h-6 rounded-md shrink-0', 'text-[8px]')}
-                      <span class="text-xs font-extrabold text-white truncate">${escapeHtml(m.away.name)}</span>
+                      <span class="text-xs font-extrabold text-white leading-tight text-left break-words">${escapeHtml(m.away.name)}</span>
                     </div>
                   </div>
                 </div>

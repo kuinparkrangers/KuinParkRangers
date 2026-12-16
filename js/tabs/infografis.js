@@ -480,12 +480,12 @@ function renderMotmSpotlightTemplate(week, gridEl) {
       <div class="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-amber-400/15 blur-3xl"></div>
       <div class="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-pink-500/15 blur-3xl"></div>
 
-      <div class="relative z-10 flex items-center justify-between">
-        <div>
-          <div class="text-[10px] font-black uppercase tracking-[0.22em] text-amber-400">KUIN PARK RANGERS</div>
-          <div class="text-xs font-bold text-zinc-400 mt-0.5">${escapeHtml(week.name)} • Match #${matchIdx + 1}</div>
+      <div class="relative z-10 flex items-start sm:items-center justify-between gap-2.5">
+        <div class="min-w-0 flex-1">
+          <div class="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400">KUIN PARK RANGERS</div>
+          <div class="text-[11px] sm:text-xs font-bold text-zinc-400 mt-0.5 leading-snug">${escapeHtml(week.name)} • <span class="whitespace-nowrap">Match #${matchIdx + 1}</span></div>
         </div>
-        <span class="px-3 py-1 rounded-full bg-amber-400 text-black text-[11px] font-black tracking-wider">★ MOTM</span>
+        <span class="px-2.5 sm:px-3 py-1 rounded-full bg-amber-400 text-black text-[10.5px] sm:text-[11px] font-black tracking-wider whitespace-nowrap shrink-0">★ MOTM</span>
       </div>
 
       <div class="relative z-10 flex flex-col items-center text-center my-auto py-4">
@@ -565,17 +565,17 @@ function renderMatchdayResultTemplate(week, gridEl) {
       </div>
 
       <div class="my-auto py-4 space-y-5">
-        <div class="grid grid-cols-3 items-center gap-2 text-center">
-          <div class="flex flex-col items-center gap-2">
-            ${renderTeamCrestHTML(ht, 'w-14 h-14 rounded-2xl shadow-lg', 'text-lg')}
-            <div class="text-xs sm:text-sm font-extrabold text-white">${escapeHtml(ht.name)}</div>
+        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 text-center">
+          <div class="flex flex-col items-center gap-1.5 sm:gap-2 min-w-0">
+            ${renderTeamCrestHTML(ht, 'w-12 h-12 sm:w-14 sm:h-14 rounded-2xl shadow-lg shrink-0', 'text-base sm:text-lg')}
+            <div class="text-xs sm:text-sm font-extrabold text-white leading-tight break-words w-full">${escapeHtml(ht.name)}</div>
           </div>
-          <div class="px-4 py-3 rounded-2xl bg-zinc-950/80 border border-white/10 text-3xl sm:text-4xl font-black text-white shadow-inner tabular-nums">
+          <div class="px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-zinc-950/80 border border-white/10 text-2xl sm:text-4xl font-black text-white shadow-inner tabular-nums whitespace-nowrap shrink-0">
             ${scores.homeScore} : ${scores.awayScore}
           </div>
-          <div class="flex flex-col items-center gap-2">
-            ${renderTeamCrestHTML(at, 'w-14 h-14 rounded-2xl shadow-lg', 'text-lg')}
-            <div class="text-xs sm:text-sm font-extrabold text-white">${escapeHtml(at.name)}</div>
+          <div class="flex flex-col items-center gap-1.5 sm:gap-2 min-w-0">
+            ${renderTeamCrestHTML(at, 'w-12 h-12 sm:w-14 sm:h-14 rounded-2xl shadow-lg shrink-0', 'text-base sm:text-lg')}
+            <div class="text-xs sm:text-sm font-extrabold text-white leading-tight break-words w-full">${escapeHtml(at.name)}</div>
           </div>
         </div>
 
@@ -654,22 +654,22 @@ function renderStandingsPosterTemplate(week, gridEl) {
   gridEl.innerHTML = `
     <div class="w-full ${ratioClass} rounded-3xl border border-emerald-500/40 bg-gradient-to-b from-[#111b17] via-[#121216] to-[#09090b] p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-2xl">
       <!-- Header with Official Club Logo -->
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-500 to-zinc-900 p-0.5 shrink-0 shadow-lg">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-pink-500 to-zinc-900 p-0.5 shrink-0 shadow-lg">
             <div class="w-full h-full rounded-[14px] bg-kpr-card flex items-center justify-center overflow-hidden">
               ${clubLogo
                 ? `<img src="${clubLogo}" alt="KPR Logo" class="w-full h-full object-cover" />`
                 : `<div class="text-center leading-none"><div class="text-[10px] font-black text-pink-400">KPR</div><i class="fa-solid fa-shield-halved text-white text-xs"></i></div>`}
             </div>
           </div>
-          <div>
-            <div class="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400">KLASEMEN &amp; LEADERS</div>
-            <h3 class="text-base sm:text-lg font-black text-white">KUIN PARK RANGERS</h3>
-            <div class="text-[11px] text-zinc-400">${escapeHtml(week.name)}</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-400">KLASEMEN &amp; LEADERS</div>
+            <h3 class="text-sm sm:text-lg font-black text-white leading-tight truncate">KUIN PARK RANGERS</h3>
+            <div class="text-[11px] text-zinc-400 truncate">${escapeHtml(week.name)}</div>
           </div>
         </div>
-        <span class="px-2.5 py-1 rounded-xl bg-pink-600/25 border border-pink-500/40 text-pink-300 text-[10px] font-black shrink-0">REKAP PEKAN</span>
+        <span class="self-start sm:self-auto px-2.5 py-1 rounded-xl bg-pink-600/25 border border-pink-500/40 text-pink-300 text-[10px] font-black whitespace-nowrap shrink-0">REKAP PEKAN</span>
       </div>
 
       <!-- Standings Table with Team Logos -->
@@ -861,19 +861,21 @@ function renderSingleSofascoreTeamCard(card) {
 
   return `
     <div class="sofa-pitch-card rounded-2xl border border-white/10 overflow-hidden shadow-2xl">
-      <div class="px-4 py-3.5 bg-[#121215] border-b border-white/10 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <span class="px-2.5 py-1 rounded-full text-xs font-black text-white shadow" style="background-color: ${avgHex};">
+      <div class="px-3.5 sm:px-4 py-3 sm:py-3.5 bg-[#121215] border-b border-white/10 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <span class="px-2 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-black text-white shadow shrink-0 tabular-nums" style="background-color: ${avgHex};">
             ${formatRatingComma(card.avgRating)}
           </span>
           ${card.teamLogo
-            ? `<img src="${card.teamLogo}" alt="${escapeHtml(card.teamName)}" class="w-7 h-7 rounded-full object-cover border border-white/25 bg-zinc-900" />`
-            : `<div class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-black text-white border border-white/20" style="background-color: ${card.teamColor};">${escapeHtml(getTeamInitials(card.teamName))}</div>`
+            ? `<img src="${card.teamLogo}" alt="${escapeHtml(card.teamName)}" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full object-cover border border-white/25 bg-zinc-900 shrink-0" />`
+            : `<div class="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center text-[10px] font-black text-white border border-white/20 shrink-0" style="background-color: ${card.teamColor};">${escapeHtml(getTeamInitials(card.teamName))}</div>`
           }
-          <span class="text-sm sm:text-base font-extrabold text-white tracking-tight">${escapeHtml(card.teamName)}</span>
-          <span class="text-xs sm:text-sm font-semibold text-zinc-400">${escapeHtml(card.formation)}</span>
+          <span class="text-xs sm:text-base font-extrabold text-white tracking-tight truncate">${escapeHtml(card.teamName)}</span>
         </div>
-        <span class="text-[11px] font-semibold text-zinc-500 hidden sm:inline">${escapeHtml(card.subtitle)}</span>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="px-2 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-[11px] sm:text-xs font-bold text-zinc-300 whitespace-nowrap tabular-nums">${escapeHtml(card.formation)}</span>
+          <span class="text-[11px] font-semibold text-zinc-500 hidden sm:inline">${escapeHtml(card.subtitle)}</span>
+        </div>
       </div>
 
       <div class="relative px-3 sm:px-6 py-6 min-h-[440px] flex flex-col justify-between overflow-hidden">
