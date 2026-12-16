@@ -97,10 +97,11 @@ function readRawStateFromSheet_() {
 }
 
 function writeRawStateToSheet_(stateObj) {
-  // Jangan pernah menyimpan PIN ke Google Sheets publik
+  // Jangan pernah menyimpan PIN ke Google Sheets publik (hapus juga legacy waGroupUrl)
   var cleanState = JSON.parse(JSON.stringify(stateObj));
   delete cleanState.rolePins;
   delete cleanState.accessHashes;
+  delete cleanState.waGroupUrl;
 
   var jsonStr = JSON.stringify(cleanState);
   var chunkSize = 45000;
@@ -189,7 +190,7 @@ function processStateImages_(state) {
  * Untuk role "admin" (Pengelola Liga & Kas), izinkan perubahan pada:
  * 1. Weeks (jadwal pekan baru/info pekan, daftar hadir, tim & pemain tim, jadwal/lineup/skor match, finance).
  * 2. Bobot rating (ratingWeights) dan transaksi kas klub (clubTransactions).
- * Tetap lindungi master players, sponsors, clubLogo, waGroupUrl, dan PIN (khusus Super Admin).
+ * Tetap lindungi master players, sponsors, clubLogo, dan PIN (khusus Super Admin).
  */
 function mergeAdminOnlyMatchChanges_(existingState, incomingState) {
   if (!existingState || !Array.isArray(existingState.weeks)) return incomingState;
@@ -241,6 +242,7 @@ function apiGetState() {
   var state = readRawStateFromSheet_();
   if (state) {
     delete state.rolePins; // Pastikan PIN tidak pernah bocor ke publik
+    delete state.waGroupUrl; // Hapus legacy link grup WA
   }
   return { ok: true, state: state };
 }

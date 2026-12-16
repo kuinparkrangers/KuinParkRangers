@@ -119,7 +119,7 @@ import {
 import {
   previewStatisticPNG,
   downloadInfografisPNG,
-  shareStatisticToWhatsAppGroup,
+  shareStatisticToWA,
   downloadPreviewModalPNG,
   sharePreviewModalToWA,
   downloadPlayerCardPNG,
@@ -133,7 +133,7 @@ import {
   shareAllTeamsSquadToWA,
   previewTeamsSquadPNG,
   setSquadPngRatio
-} from './canvasExport.js';
+} from './canvasExport.js?v=2.40';
 import {
   renderTransferTab,
   filterRsvpPlayers,
@@ -642,7 +642,7 @@ Object.assign(window, {
   renderInfografisTab,
   previewStatisticPNG,
   downloadInfografisPNG,
-  shareStatisticToWhatsAppGroup,
+  shareStatisticToWA,
   downloadPreviewModalPNG,
   sharePreviewModalToWA,
   downloadPlayerCardPNG,

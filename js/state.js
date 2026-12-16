@@ -264,7 +264,6 @@ export function createSeedData() {
 
   return {
     clubLogo: '',
-    waGroupUrl: '',
     rolePins: { ...DEFAULT_ROLE_PINS },
     accessHashes: { super_admin: '', admin: '' },
     ratingWeights: { ...DEFAULT_RATING_WEIGHTS },
@@ -356,7 +355,6 @@ export function normalizeState(rawState) {
   const st = {
     ...seed,
     ...(rawState || {}),
-    waGroupUrl: '',
     rolePins: { ...DEFAULT_ROLE_PINS, ...((rawState && rawState.rolePins) || {}) },
     accessHashes:
       rawState && rawState.accessHashes && typeof rawState.accessHashes === 'object'
@@ -378,6 +376,7 @@ export function normalizeState(rawState) {
       : [],
     clubTransactions: Array.isArray(rawState && rawState.clubTransactions) ? rawState.clubTransactions : []
   };
+  delete st.waGroupUrl;
 
   if (Array.isArray(st.players)) {
     st.players.forEach((p) => {

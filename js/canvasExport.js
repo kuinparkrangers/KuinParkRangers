@@ -464,7 +464,7 @@ export async function previewStatisticPNG() {
   }
 }
 
-export async function shareStatisticToWhatsAppGroup() {
+export async function shareStatisticToWA() {
   const waBtn = document.getElementById('btn-share-statistic-wa');
   const originalHtml = waBtn ? waBtn.innerHTML : '';
   if (waBtn) {
@@ -506,7 +506,7 @@ export async function sharePreviewModalToWA() {
     );
     return;
   }
-  await shareStatisticToWhatsAppGroup();
+  await shareStatisticToWA();
 }
 
 function getActiveSponsors() {
@@ -2500,7 +2500,7 @@ export async function shareRecapImageToWA() {
 }
 
 // =========================================================
-// KAS & IURAN LAPANGAN PNG EXPORTER & WA GROUP IMAGE SHARE
+// KAS & IURAN LAPANGAN PNG EXPORTER & WHATSAPP IMAGE SHARE
 // =========================================================
 async function renderFinancePosterCanvas() {
   const week = getActiveWeek();
