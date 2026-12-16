@@ -1411,15 +1411,28 @@ export function renderNewsTab() {
       <!-- SECTION 2: JADWAL PERTANDINGAN PEKAN INI -->
       <article id="news-article-schedule" class="bg-kpr-card rounded-2xl border border-kpr-border overflow-hidden shadow-lg scroll-mt-24">
         <div class="px-4 sm:px-5 py-3 border-b border-kpr-border bg-sky-500/10 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap min-w-0">
             <i class="fa-solid fa-calendar-days text-sky-400"></i>
             <h3 class="text-xs sm:text-sm font-black uppercase tracking-wider text-white">Jadwal Match — ${escapeHtml(displayWeek.name)}</h3>
-            <span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/35 text-sky-200 text-[10px] font-black">${pre.scheduledMatches.length} Match</span>
+            <span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/35 text-sky-200 text-[10px] font-black whitespace-nowrap">${pre.scheduledMatches.length} Match</span>
           </div>
-          <button type="button" onclick="shareNewsArticleLink('${displayWeek.id}', 'schedule')" class="px-3 py-1 rounded-xl bg-white/[0.06] hover:bg-sky-500/20 border border-white/10 text-zinc-200 text-[11px] font-bold inline-flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-share-nodes text-[10px]"></i>
-            <span>Share Link</span>
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${pre.scheduledMatches.length > 0 ? `
+              <button id="btn-preview-news-schedule-png" type="button" onclick="previewNewsSchedulePNG('${escapeHtml(displayWeek.id)}')" class="w-8 h-8 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 flex items-center justify-center transition disabled:opacity-60" title="Preview PNG Jadwal Match (1030×1350)" aria-label="Preview PNG Jadwal Match">
+                <i class="fa-solid fa-eye text-xs"></i>
+              </button>
+              <button id="btn-download-news-schedule-png" type="button" onclick="downloadNewsSchedulePNG('${escapeHtml(displayWeek.id)}')" class="w-8 h-8 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 flex items-center justify-center transition disabled:opacity-60" title="Unduh Jadwal Match PNG (1030×1350)" aria-label="Unduh Jadwal Match PNG">
+                <i class="fa-solid fa-download text-xs"></i>
+              </button>
+              <button id="btn-share-news-schedule-wa" type="button" onclick="shareNewsScheduleToWA('${escapeHtml(displayWeek.id)}')" class="w-8 h-8 rounded-xl bg-green-600/20 hover:bg-green-600/35 border border-green-500/40 text-green-300 flex items-center justify-center transition disabled:opacity-60" title="Kirim Gambar Jadwal Match &amp; Keterangan ke WhatsApp" aria-label="Kirim Jadwal Match ke WhatsApp">
+                <i class="fa-brands fa-whatsapp text-sm"></i>
+              </button>
+            ` : ''}
+            <button type="button" onclick="shareNewsArticleLink('${displayWeek.id}', 'schedule')" class="h-8 px-2.5 rounded-xl bg-white/[0.06] hover:bg-sky-500/20 border border-white/10 text-zinc-200 text-[11px] font-bold inline-flex items-center gap-1.5 transition" title="Salin link jadwal match">
+              <i class="fa-solid fa-share-nodes text-[10px]"></i>
+              <span>Share Link</span>
+            </button>
+          </div>
         </div>
 
         <div class="p-4 sm:p-5">

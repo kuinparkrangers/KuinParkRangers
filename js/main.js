@@ -133,10 +133,14 @@ import {
   downloadAllTeamsSquadPNG,
   shareAllTeamsSquadToWA,
   previewTeamsSquadPNG,
-  setSquadPngRatio
-} from './canvasExport.js?v=2.40';
+  setSquadPngRatio,
+  downloadNewsSchedulePNG,
+  previewNewsSchedulePNG,
+  shareNewsScheduleToWA
+} from './canvasExport.js?v=2.43';
 import {
   renderTransferTab,
+  toggleTeamRosterBadgeMode,
   filterRsvpPlayers,
   togglePlayerAttendance,
   setPlayerAttendance,
@@ -657,7 +661,11 @@ Object.assign(window, {
   shareAllTeamsSquadToWA,
   previewTeamsSquadPNG,
   setSquadPngRatio,
+  downloadNewsSchedulePNG,
+  previewNewsSchedulePNG,
+  shareNewsScheduleToWA,
   // Transfer, RSVP & Auto-Balance
+  toggleTeamRosterBadgeMode,
   filterRsvpPlayers,
   togglePlayerAttendance,
   setPlayerAttendance,

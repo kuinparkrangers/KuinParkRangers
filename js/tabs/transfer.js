@@ -39,13 +39,15 @@ function sortTeamRosterPES(team, careerMap) {
     const p = getPlayerById(pid);
     const pos = posMap[pid] || p.preferredPos || 'MID';
     const cs = careerMap[String(pid)];
-    const avgR = cs && cs.matches > 0 ? cs.avgRating : 6.0;
+    const hasMatches = Boolean(cs && cs.matches > 0);
+    const avgR = hasMatches ? cs.avgRating : 6.0;
     return {
       pid: String(pid),
       player: p,
       pos: POS_ORDER_MAP[pos] !== undefined ? pos : 'MID',
       number: p.number ? String(p.number) : String(rawIdx + 1),
-      avgR
+      avgR,
+      hasMatches
     };
   }).sort((a, b) =>
     (POS_ORDER_MAP[a.pos] ?? 9) - (POS_ORDER_MAP[b.pos] ?? 9) ||
@@ -355,7 +357,10 @@ export function renderTransferTab() {
     const otherTeams = week.teams.filter((ot) => ot.id !== team.id);
     const sortedRoster = sortTeamRosterPES(team, careerMap);
     const formationStr = computePESFormationString(sortedRoster);
-    const teamRatings = sortedRoster.map((r) => r.avgR);
+    const badgeMode = (store.pesTeamBadgeModes && store.pesTeamBadgeModes[String(team.id)]) || 'pos';
+    const isRatingMode = badgeMode === 'rating';
+    const ratedPlayers = sortedRoster.filter((r) => r.hasMatches);
+    const teamRatings = (ratedPlayers.length > 0 ? ratedPlayers : sortedRoster).map((r) => r.avgR);
     const teamAvg = teamRatings.length > 0
       ? Math.round((teamRatings.reduce((a, b) => a + b, 0) / teamRatings.length) * 10) / 10
       : 0;
@@ -430,11 +435,11 @@ export function renderTransferTab() {
           </div>
         </div>
 
-        <!-- Bar L1 / LINEUP / R1 -->
+        <!-- Bar L1 / LINEUP / R1 (Aktif: ganti tampilan Posisi ↔ Rating Akumulasi) -->
         <div class="pes-maroon-bar px-3 py-1 flex items-center justify-between text-[11px] font-black tracking-wider">
-          <span class="pes-shoulder-pill">◄ L1</span>
-          <span class="text-zinc-200 uppercase tracking-widest text-[10px]">LINEUP SKUAD</span>
-          <span class="pes-shoulder-pill">R1 ►</span>
+          <button type="button" onclick="toggleTeamRosterBadgeMode('${team.id}')" class="pes-shoulder-pill hover:brightness-125 active:scale-95 cursor-pointer transition" title="Ganti tampilan Posisi ↔ Rating Akumulasi" aria-label="Ganti tampilan ke Posisi atau Rating Akumulasi">◄ L1</button>
+          <span class="text-zinc-100 uppercase tracking-widest text-[10px]">${isRatingMode ? 'RATING AKUMULASI' : 'POSISI PEMAIN'}</span>
+          <button type="button" onclick="toggleTeamRosterBadgeMode('${team.id}')" class="pes-shoulder-pill hover:brightness-125 active:scale-95 cursor-pointer transition" title="Ganti tampilan Posisi ↔ Rating Akumulasi" aria-label="Ganti tampilan ke Posisi atau Rating Akumulasi">R1 ►</button>
         </div>
 
         <!-- Tabel Daftar Pemain Klasik PES/WE -->
@@ -444,14 +449,22 @@ export function renderTransferTab() {
               Belum ada pemain di tim ini. Tandai pemain Hadir di atas lalu masukkan ke tim.
             </div>
           ` : sortedRoster.map((item) => {
-            const { pid, player: p, pos: currentPos, number: shirtNum } = item;
+            const { pid, player: p, pos: currentPos, number: shirtNum, avgR, hasMatches } = item;
             const posCol = PES_POS_COLORS[currentPos] || PES_POS_COLORS.MID;
+            const ratingLabel = hasMatches ? formatRatingComma(avgR) : '-';
+            const ratingBg = hasMatches ? getRatingBadgeHex(avgR) : '#3f3f46';
             return `
               <div class="pes-roster-row flex ${allowEdit ? 'flex-col sm:flex-row sm:items-center' : 'items-center'} justify-between gap-1.5 px-2 py-1.5">
                 <div class="flex items-center min-w-0 flex-1 w-full sm:w-auto cursor-pointer group" onclick="openPlayerProfileModal('${p.id}')" title="Klik untuk lihat Kartu Profil ${escapeHtml(p.name)}">
-                  <div class="pes-pos-badge shrink-0" style="border-bottom-color:${posCol.bar};">
-                    ${escapeHtml(currentPos)}
-                  </div>
+                  ${isRatingMode ? `
+                    <div class="pes-pos-badge shrink-0 tabular-nums" style="background:${ratingBg};border-bottom-color:${posCol.bar};" title="Rating Akumulasi ${escapeHtml(p.name)}: ${ratingLabel} (${escapeHtml(currentPos)})">
+                      ${ratingLabel}
+                    </div>
+                  ` : `
+                    <div class="pes-pos-badge shrink-0" style="border-bottom-color:${posCol.bar};" title="Posisi: ${escapeHtml(currentPos)}">
+                      ${escapeHtml(currentPos)}
+                    </div>
+                  `}
                   <div class="pes-num-col shrink-0">${escapeHtml(shirtNum)}</div>
                   <div class="pes-name-col truncate group-hover:text-pink-800 transition">
                     ${escapeHtml(p.name)}
@@ -485,6 +498,15 @@ export function renderTransferTab() {
       </div>
     `;
   }).join('');
+}
+
+export function toggleTeamRosterBadgeMode(teamId) {
+  if (!store.pesTeamBadgeModes || typeof store.pesTeamBadgeModes !== 'object') {
+    store.pesTeamBadgeModes = {};
+  }
+  const key = String(teamId);
+  store.pesTeamBadgeModes[key] = store.pesTeamBadgeModes[key] === 'rating' ? 'pos' : 'rating';
+  renderTransferTab();
 }
 
 export function filterRsvpPlayers() {

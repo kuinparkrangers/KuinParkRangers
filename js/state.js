@@ -24,6 +24,7 @@ export const store = {
   infografisTemplate: 'pitch', // 'pitch' | 'totw' | 'motm' | 'matchday' | 'standings'
   infografisRatio: 'standard', // 'standard' | 'ig_post' | 'square' | 'story'
   squadPngRatio: 'auto', // 'auto' | 'ig_post' | 'ig_square' | 'ig_story'
+  pesTeamBadgeModes: {}, // { [teamId]: 'pos' | 'rating' } (toggle lewat tombol L1 / R1)
   matchStatusFilter: 'ALL',
   tempPlayerPhoto: '',
   tempTeamLogo: '',

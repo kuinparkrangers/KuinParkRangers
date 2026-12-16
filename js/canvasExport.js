@@ -2841,13 +2841,15 @@ function buildTeamPESRosterData(team, careerMap) {
     const p = getPlayerById(pid);
     const pos = posMap[pid] || p.preferredPos || 'MID';
     const cs = careerMap[String(pid)];
-    const avgR = cs && cs.matches > 0 ? cs.avgRating : 6.0;
+    const hasMatches = Boolean(cs && cs.matches > 0);
+    const avgR = hasMatches ? cs.avgRating : 6.0;
     return {
       pid: String(pid),
       name: p.name || 'Pemain',
       pos: PES_POS_ORDER_CANVAS[pos] !== undefined ? pos : 'MID',
       number: p.number ? String(p.number) : String(rawIdx + 1),
-      avgR
+      avgR,
+      hasMatches
     };
   }).sort((a, b) =>
     (PES_POS_ORDER_CANVAS[a.pos] ?? 9) - (PES_POS_ORDER_CANVAS[b.pos] ?? 9) ||
@@ -3145,9 +3147,18 @@ async function drawSinglePESCardOnCanvas(ctx, roundRect, loadImgSafe, teamData, 
 
   cy += statusBarH;
 
-  // 5. Bar L1 | LINEUP SKUAD | R1
+  // 5. Bar L1 | POSISI / RATING | R1
+  const badgeMode = (store.pesTeamBadgeModes && store.pesTeamBadgeModes[String(team.id)]) || 'pos';
+  const isRatingMode = badgeMode === 'rating';
   const subBarH = 34;
-  drawMaroonBar(cy, subBarH, '◄ L1', 'LINEUP SKUAD', 'R1 ►', '900 15px Inter, Arial, sans-serif');
+  drawMaroonBar(
+    cy,
+    subBarH,
+    '◄ L1',
+    isRatingMode ? 'RATING AKUMULASI' : 'POSISI PEMAIN',
+    'R1 ►',
+    '900 15px Inter, Arial, sans-serif'
+  );
   cy += subBarH;
 
   // 6. Silver-Grey Roster Table (Klasik Winning Eleven / PES)
@@ -3178,18 +3189,22 @@ async function drawSinglePESCardOnCanvas(ctx, roundRect, loadImgSafe, teamData, 
         ctx.fillRect(ix, ry, iw, 1.8);
       }
 
-      // Column 1: Position Badge with thick colored bottom bar
+      // Column 1: Position Badge OR Accumulated Player Rating Badge (via L1/R1)
       const badgeW = 76;
       const badgeH = rowH - 12;
       const bx = ix + 14;
       const by = ry + 6;
       roundRect(bx, by, badgeW, badgeH, 5);
-      const bGrad = ctx.createLinearGradient(0, by, 0, by + badgeH);
-      bGrad.addColorStop(0, '#272a33');
-      bGrad.addColorStop(1, '#0d0e12');
-      ctx.fillStyle = bGrad;
+      if (isRatingMode) {
+        ctx.fillStyle = item.hasMatches ? getRatingBadgeHex(item.avgR) : '#3f3f46';
+      } else {
+        const bGrad = ctx.createLinearGradient(0, by, 0, by + badgeH);
+        bGrad.addColorStop(0, '#272a33');
+        bGrad.addColorStop(1, '#0d0e12');
+        ctx.fillStyle = bGrad;
+      }
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
@@ -3199,7 +3214,8 @@ async function drawSinglePESCardOnCanvas(ctx, roundRect, loadImgSafe, teamData, 
       ctx.textAlign = 'center';
       ctx.fillStyle = '#ffffff';
       ctx.font = '900 19px Inter, Arial, sans-serif';
-      ctx.fillText(item.pos, bx + badgeW / 2, by + badgeH / 2 + 4);
+      const badgeText = isRatingMode ? (item.hasMatches ? formatRatingComma(item.avgR) : '-') : item.pos;
+      ctx.fillText(badgeText, bx + badgeW / 2, by + badgeH / 2 + 4);
 
       // Column 2: Shirt Number
       const numColRight = bx + badgeW + 56;
@@ -3476,6 +3492,414 @@ export async function previewTeamsSquadPNG(teamId = '') {
     openModal('modal-png-preview');
   } finally {
     if (btn && !teamId) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+}
+
+// =========================================================
+// EXPORT PNG: JADWAL MATCH PADA NEWS (EXACT 1030 × 1350 PX)
+// =========================================================
+async function renderNewsSchedulePosterCanvas(weekId = '') {
+  const weeks = (store.appState && store.appState.weeks) || [];
+  const week = (weekId ? weeks.find((w) => String(w.id) === String(weekId)) : null) || getActiveWeek();
+  if (!week) return null;
+
+  const matches = Array.isArray(week.matches) ? week.matches : [];
+  if (matches.length === 0) {
+    showToast('Belum ada jadwal pertandingan di pekan ini.', 'error');
+    return null;
+  }
+
+  const W = 1030;
+  const H = 1350;
+  const pad = 42;
+  const innerW = W - pad * 2;
+
+  const sponsors = getActiveSponsors();
+  const clubLogo = (store.appState && store.appState.clubLogo) || './assets/kpr-logo.png?v=2.16';
+  const usedTeamsMap = new Map();
+  const scheduled = matches.map((m, idx) => {
+    const home = getTeamById(week, m.homeTeamId);
+    const away = getTeamById(week, m.awayTeamId);
+    if (home && home.id) usedTeamsMap.set(String(home.id), home);
+    if (away && away.id) usedTeamsMap.set(String(away.id), away);
+    return { num: idx + 1, home, away };
+  });
+  const displayTeams = Array.from(usedTeamsMap.values());
+
+  const urlsToPreload = [
+    clubLogo,
+    ...displayTeams.map((t) => t.logo).filter(Boolean),
+    ...getSponsorLogoUrls()
+  ];
+  const preloaded = await preloadImagesForCanvas(urlsToPreload);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const { roundRect, loadImgSafe } = makeCanvasHelpers(ctx, preloaded);
+
+  // Background gradient + soft accents
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#141a26');
+  bg.addColorStop(0.45, '#101016');
+  bg.addColorStop(1, '#09090b');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const glowTR = ctx.createRadialGradient(W * 0.88, 90, 20, W * 0.88, 90, 420);
+  glowTR.addColorStop(0, 'rgba(56,189,248,0.18)');
+  glowTR.addColorStop(1, 'rgba(56,189,248,0)');
+  ctx.fillStyle = glowTR;
+  ctx.fillRect(0, 0, W, H);
+
+  const glowBL = ctx.createRadialGradient(W * 0.14, H - 180, 20, W * 0.14, H - 180, 420);
+  glowBL.addColorStop(0, 'rgba(236,72,153,0.16)');
+  glowBL.addColorStop(1, 'rgba(236,72,153,0)');
+  ctx.fillStyle = glowBL;
+  ctx.fillRect(0, 0, W, H);
+
+  // Top Header Card
+  const headerY = 36;
+  const headerH = 128;
+  roundRect(pad, headerY, innerW, headerH, 24);
+  ctx.fillStyle = 'rgba(255,255,255,0.035)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(56,189,248,0.32)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const crestSize = 84;
+  const crestX = pad + 22;
+  const crestY = headerY + (headerH - crestSize) / 2;
+  const crestImg = await loadImgSafe(clubLogo, null);
+  if (crestImg && crestImg.width > 0) {
+    ctx.save();
+    roundRect(crestX, crestY, crestSize, crestSize, 18);
+    ctx.clip();
+    ctx.drawImage(crestImg, crestX, crestY, crestSize, crestSize);
+    ctx.restore();
+    roundRect(crestX, crestY, crestSize, crestSize, 18);
+    ctx.strokeStyle = 'rgba(236,72,153,0.6)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  const tx = crestX + crestSize + 22;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = '900 15px Inter, Arial, sans-serif';
+  ctx.fillText('OFFICIAL MATCHDAY SCHEDULE', tx, headerY + 38);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 36px Inter, Arial, sans-serif';
+  ctx.fillText('KUIN PARK RANGERS', tx, headerY + 78);
+
+  ctx.fillStyle = '#d4d4d8';
+  ctx.font = '700 17px Inter, Arial, sans-serif';
+  const metaLine = `${week.name}${week.date ? ` • ${week.date}` : ''}${week.venue ? ` • ${week.venue}` : ''}`;
+  ctx.fillText(metaLine, tx, headerY + 106, innerW - (tx - pad) - 24);
+
+  // Participating Teams Strip
+  let curY = headerY + headerH + 18;
+  if (displayTeams.length > 0) {
+    const pillH = 44;
+    const pillGap = 12;
+    const maxPillW = Math.min(220, Math.floor((innerW - (displayTeams.length - 1) * pillGap) / displayTeams.length));
+    const totalStripW = displayTeams.length * maxPillW + (displayTeams.length - 1) * pillGap;
+    let px = (W - totalStripW) / 2;
+
+    for (const t of displayTeams) {
+      roundRect(px, curY, maxPillW, pillH, 14);
+      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      ctx.fill();
+      ctx.strokeStyle = t.color || 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const cSize = 28;
+      const cx = px + 10;
+      const cy = curY + (pillH - cSize) / 2;
+      const tImg = t.logo ? await loadImgSafe(t.logo, null) : null;
+      if (tImg && tImg.width > 0) {
+        ctx.save();
+        roundRect(cx, cy, cSize, cSize, 7);
+        ctx.clip();
+        ctx.drawImage(tImg, cx, cy, cSize, cSize);
+        ctx.restore();
+      } else {
+        roundRect(cx, cy, cSize, cSize, 7);
+        ctx.fillStyle = t.color || '#ec4899';
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 11px Inter, Arial, sans-serif';
+        ctx.fillText(getTeamInitials(t.name), cx + cSize / 2, cy + 18);
+      }
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f4f4f5';
+      ctx.font = '800 15px Inter, Arial, sans-serif';
+      ctx.fillText(t.name, cx + cSize + 9, curY + 28, maxPillW - cSize - 24);
+      px += maxPillW + pillGap;
+    }
+    curY += pillH + 18;
+  }
+
+  // Reserve space for Sponsors + Official Partners + Footer Note at bottom
+  const hasSponsors = hasFooterBrandItems(sponsors);
+  const spMetrics = hasSponsors ? getSponsorBarMetrics(sponsors, innerW) : { height: 0 };
+  const footerNoteH = 38;
+  const spBottomGap = hasSponsors ? spMetrics.height + 24 : 0;
+  const scheduleBoxBottom = H - footerNoteH - spBottomGap - 18;
+  const scheduleBoxY = curY;
+  const scheduleBoxH = Math.max(360, scheduleBoxBottom - scheduleBoxY);
+
+  // Schedule Container Card
+  roundRect(pad, scheduleBoxY, innerW, scheduleBoxH, 24);
+  ctx.fillStyle = 'rgba(18,18,24,0.92)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Schedule Card Header Strip
+  const secBarH = 48;
+  ctx.save();
+  roundRect(pad, scheduleBoxY, innerW, secBarH, 24);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(56,189,248,0.13)';
+  ctx.fillRect(pad, scheduleBoxY, innerW, secBarH);
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  ctx.fillRect(pad, scheduleBoxY + secBarH, innerW, 1.5);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 18px Inter, Arial, sans-serif';
+  ctx.fillText(`JADWAL PERTANDINGAN — ${week.name.toUpperCase()}`, pad + 22, scheduleBoxY + 31, innerW - 180);
+
+  roundRect(pad + innerW - 134, scheduleBoxY + 10, 114, 28, 14);
+  ctx.fillStyle = 'rgba(56,189,248,0.22)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#bae6fd';
+  ctx.font = '900 13px Inter, Arial, sans-serif';
+  ctx.fillText(`${scheduled.length} MATCH`, pad + innerW - 77, scheduleBoxY + 29);
+
+  // Match Rows (1 column for <= 12 matches, 2 columns for > 12 matches)
+  const listPadX = 20;
+  const listPadY = 16;
+  const listX = pad + listPadX;
+  const listY = scheduleBoxY + secBarH + listPadY;
+  const listW = innerW - listPadX * 2;
+  const listH = scheduleBoxH - secBarH - listPadY * 2;
+
+  const useTwoCols = scheduled.length > 12;
+  const cols = useTwoCols ? 2 : 1;
+  const rowsCount = Math.ceil(scheduled.length / cols);
+  const gapX = 14;
+  const gapY = rowsCount <= 10 ? 10 : 8;
+  const colW = Math.floor((listW - (cols - 1) * gapX) / cols);
+  const maxRowH = useTwoCols ? 54 : 64;
+  const rowH = Math.max(36, Math.min(maxRowH, Math.floor((listH - (rowsCount - 1) * gapY) / rowsCount)));
+  const totalContentH = rowsCount * rowH + (rowsCount - 1) * gapY;
+  const startListY = listY + Math.max(0, Math.floor((listH - totalContentH) / 2));
+
+  const drawTeamMiniCrest = async (team, x, y, size) => {
+    const img = team && team.logo ? await loadImgSafe(team.logo, null) : null;
+    if (img && img.width > 0) {
+      ctx.save();
+      roundRect(x, y, size, size, Math.round(size * 0.25));
+      ctx.clip();
+      ctx.drawImage(img, x, y, size, size);
+      ctx.restore();
+      roundRect(x, y, size, size, Math.round(size * 0.25));
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    } else {
+      roundRect(x, y, size, size, Math.round(size * 0.25));
+      ctx.fillStyle = (team && team.color) || '#ec4899';
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.max(10, Math.round(size * 0.36))}px Inter, Arial, sans-serif`;
+      ctx.fillText(getTeamInitials((team && team.name) || 'KPR'), x + size / 2, y + size * 0.64);
+    }
+  };
+
+  for (let i = 0; i < scheduled.length; i++) {
+    const m = scheduled[i];
+    const colIdx = useTwoCols ? i % 2 : 0;
+    const rowIdx = useTwoCols ? Math.floor(i / 2) : i;
+    const rx = listX + colIdx * (colW + gapX);
+    const ry = startListY + rowIdx * (rowH + gapY);
+
+    roundRect(rx, ry, colW, rowH, 14);
+    ctx.fillStyle = rowIdx % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.025)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Match Number Badge
+    const numW = useTwoCols ? 54 : 76;
+    const numH = Math.min(32, rowH - 12);
+    const numX = rx + 12;
+    const numY = ry + (rowH - numH) / 2;
+    roundRect(numX, numY, numW, numH, 9);
+    ctx.fillStyle = 'rgba(14,165,233,0.18)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(56,189,248,0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = useTwoCols ? '900 12px Inter, Arial, sans-serif' : '900 15px Inter, Arial, sans-serif';
+    ctx.fillText(`M#${m.num}`, numX + numW / 2, numY + numH / 2 + (useTwoCols ? 4 : 5));
+
+    // Center VS Pill
+    const areaLeft = numX + numW + 14;
+    const areaRight = rx + colW - 16;
+    const centerX = (areaLeft + areaRight) / 2;
+    const vsW = useTwoCols ? 40 : 54;
+    const vsH = Math.min(30, rowH - 14);
+    roundRect(centerX - vsW / 2, ry + (rowH - vsH) / 2, vsW, vsH, 9);
+    ctx.fillStyle = 'rgba(236,72,153,0.22)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(236,72,153,0.45)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#f9a8d4';
+    ctx.font = useTwoCols ? '900 11px Inter, Arial, sans-serif' : '900 14px Inter, Arial, sans-serif';
+    ctx.fillText('VS', centerX, ry + rowH / 2 + (useTwoCols ? 4 : 5));
+
+    const crestSz = Math.min(useTwoCols ? 26 : 36, rowH - 12);
+    const crestGap = useTwoCols ? 8 : 12;
+    const homeCrestX = centerX - vsW / 2 - crestGap - crestSz;
+    const awayCrestX = centerX + vsW / 2 + crestGap;
+    const crestRowY = ry + (rowH - crestSz) / 2;
+
+    await drawTeamMiniCrest(m.home, homeCrestX, crestRowY, crestSz);
+    await drawTeamMiniCrest(m.away, awayCrestX, crestRowY, crestSz);
+
+    const nameFont = useTwoCols ? '800 14px Inter, Arial, sans-serif' : '800 20px Inter, Arial, sans-serif';
+    const nameOffsetY = useTwoCols ? 5 : 7;
+    const homeMaxW = Math.max(40, homeCrestX - areaLeft - 10);
+    const awayMaxW = Math.max(40, areaRight - (awayCrestX + crestSz + 10));
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = nameFont;
+    ctx.textAlign = 'right';
+    ctx.fillText(m.home.name, homeCrestX - 10, ry + rowH / 2 + nameOffsetY, homeMaxW);
+
+    ctx.textAlign = 'left';
+    ctx.fillText(m.away.name, awayCrestX + crestSz + 10, ry + rowH / 2 + nameOffsetY, awayMaxW);
+  }
+
+  // Official Sponsors & Official Partners Bar
+  if (hasSponsors) {
+    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+      x: pad,
+      y: scheduleBoxY + scheduleBoxH + 16,
+      width: innerW
+    });
+  }
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#71717a';
+  ctx.font = '600 13px Inter, Arial, sans-serif';
+  ctx.fillText('KUIN PARK RANGERS FC • Official Matchday Schedule • Match Center V2', W / 2, H - 18);
+
+  const captionLines = [
+    `📅 *JADWAL MATCH — KUIN PARK RANGERS*`,
+    `🏆 ${week.name}${week.date ? ` (${week.date})` : ''}`,
+    week.venue ? `📍 ${week.venue}` : '',
+    ``,
+    ...scheduled.map((m) => `${m.num}. ${m.home.name} vs ${m.away.name}`)
+  ].filter((l) => l !== '');
+
+  return {
+    canvas,
+    filename: `KPR_Jadwal_Match_${week.id}_1030x1350_${Date.now()}.png`,
+    caption: captionLines.join('\n')
+  };
+}
+
+export async function downloadNewsSchedulePNG(weekId = '') {
+  const btn = document.getElementById('btn-download-news-schedule-png');
+  const orig = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-xs"></i>`;
+  }
+  try {
+    const res = await renderNewsSchedulePosterCanvas(weekId);
+    if (!res || !res.canvas) return;
+    triggerDownloadCanvas(res.canvas, res.filename);
+    showToast('Gambar Jadwal Match (1030×1350 px) berhasil diunduh!');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+}
+
+export async function previewNewsSchedulePNG(weekId = '') {
+  const btn = document.getElementById('btn-preview-news-schedule-png');
+  const orig = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-xs"></i>`;
+  }
+  try {
+    const res = await renderNewsSchedulePosterCanvas(weekId);
+    if (!res || !res.canvas) return;
+    lastPreviewPoster = {
+      canvas: res.canvas,
+      filename: res.filename,
+      caption: res.caption
+    };
+    const imgEl = document.getElementById('png-preview-modal-img');
+    const metaEl = document.getElementById('png-preview-modal-meta');
+    if (imgEl) imgEl.src = res.canvas.toDataURL('image/png', 1.0);
+    if (metaEl) {
+      const w = res.canvas.width;
+      const h = res.canvas.height;
+      metaEl.textContent = `POTRAIT • ${w} × ${h} px`;
+    }
+    openModal('modal-png-preview');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+}
+
+export async function shareNewsScheduleToWA(weekId = '') {
+  const btn = document.getElementById('btn-share-news-schedule-wa');
+  const orig = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-xs"></i>`;
+  }
+  try {
+    const res = await renderNewsSchedulePosterCanvas(weekId);
+    if (!res || !res.canvas) return;
+    await shareCanvasPosterToWhatsApp(res.canvas, res.filename, res.caption);
+  } finally {
+    if (btn) {
       btn.disabled = false;
       btn.innerHTML = orig;
     }
