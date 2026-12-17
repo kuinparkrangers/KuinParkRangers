@@ -905,7 +905,7 @@ function renderSingleSofascoreTeamCard(card) {
     <div class="sofa-pitch-card rounded-2xl border border-white/10 overflow-hidden shadow-2xl">
       <div class="px-3.5 sm:px-4 py-3 sm:py-3.5 bg-[#121215] border-b border-white/10 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0 flex-1">
-          <span class="px-2 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-black text-white shadow shrink-0 tabular-nums" style="background-color: ${avgHex};">
+          <span class="rating-badge-3d px-2 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-black text-white shrink-0 tabular-nums" style="background-color: ${avgHex};">
             ${formatRatingComma(card.avgRating)}
           </span>
           ${card.teamLogo
@@ -920,12 +920,14 @@ function renderSingleSofascoreTeamCard(card) {
         </div>
       </div>
 
-      <div class="relative px-3 sm:px-6 py-6 min-h-[440px] flex flex-col justify-between overflow-hidden">
-        <div class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[56%] h-24 border-x border-b border-white/[0.08]"></div>
-        <div class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[28%] h-10 border-x border-b border-white/[0.08]"></div>
-        <div class="pointer-events-none absolute top-24 left-1/2 -translate-x-1/2 w-24 h-8 rounded-b-full border-x border-b border-white/[0.08]"></div>
-        <div class="pointer-events-none absolute bottom-0 left-0 right-0 border-t border-white/[0.08]"></div>
-        <div class="pointer-events-none absolute -bottom-14 left-1/2 -translate-x-1/2 w-28 h-28 rounded-full border border-white/[0.08]"></div>
+      <div class="sofa-pitch-3d-stage px-3 sm:px-6 py-6 min-h-[440px] flex flex-col justify-between overflow-hidden">
+        <div class="sofa-pitch-3d-floor pointer-events-none">
+          <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[56%] h-24 border-x-2 border-b-2 border-white/30"></div>
+          <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[28%] h-10 border-x-2 border-b-2 border-white/30"></div>
+          <div class="absolute top-24 left-1/2 -translate-x-1/2 w-24 h-8 rounded-b-full border-x-2 border-b-2 border-white/30"></div>
+          <div class="absolute bottom-0 left-0 right-0 border-t-2 border-white/30"></div>
+          <div class="absolute -bottom-14 left-1/2 -translate-x-1/2 w-28 h-28 rounded-full border-2 border-white/30"></div>
+        </div>
 
         ${rows.length === 0 ? `
           <div class="relative z-10 my-auto text-center text-xs text-zinc-500">Belum ada pemain di formasi tim ini.</div>
@@ -954,10 +956,10 @@ function renderSingleSofascoreTeamCard(card) {
                         <i class="fa-solid fa-crown"></i>
                       </span>
                     ` : ''}
-                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#2a2a30] overflow-hidden border-2 ${p.isMotm ? 'border-amber-400' : 'border-white/15'} shadow-lg group-hover:scale-105 transition">
+                    <div class="player-avatar-3d w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#2a2a30] overflow-hidden border-2 ${p.isMotm ? 'border-amber-400' : 'border-white/40'} group-hover:scale-110 transition">
                       <img src="${p.photo}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover" />
                     </div>
-                    <span class="absolute -top-1.5 -right-3.5 z-20 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black text-white shadow-md leading-none" style="background-color: ${rHex};">
+                    <span class="rating-badge-3d absolute -top-1.5 -right-3.5 z-20 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black text-white leading-none" style="background-color: ${rHex};">
                       ${formatRatingComma(p.rating)}
                     </span>
                     ${(p.goals > 0 || p.assists > 0 || (p.pos === 'GK' && p.cleanSheets > 0)) ? `
@@ -966,10 +968,11 @@ function renderSingleSofascoreTeamCard(card) {
                       </div>
                     ` : ''}
                   </div>
+                  <div class="player-shadow-3d"></div>
 
-                  <div class="mt-2 flex flex-col items-center justify-center text-[10px] sm:text-[11px] leading-tight w-full px-0.5">
-                    <span class="text-white font-bold break-words line-clamp-2 text-center">
-                      ${p.number ? `<span class="text-zinc-400 font-semibold mr-0.5">${escapeHtml(p.number)}</span>` : ''}${escapeHtml(p.name)}
+                  <div class="mt-1 flex flex-col items-center justify-center text-[10px] sm:text-[11px] leading-tight w-full px-0.5">
+                    <span class="px-2 py-0.5 rounded-md bg-black/55 backdrop-blur-sm border border-white/15 shadow text-white font-bold break-words line-clamp-2 text-center">
+                      ${p.number ? `<span class="text-zinc-300 font-semibold mr-0.5">${escapeHtml(p.number)}</span>` : ''}${escapeHtml(p.name)}
                     </span>
                   </div>
                 </div>
@@ -988,7 +991,7 @@ function renderSingleSofascoreTeamCard(card) {
               ${p.goals > 0 ? `<span class="inline-flex items-center gap-0.5 text-emerald-300 font-extrabold">${getSoccerBallSVG(11)} ${p.goals}</span>` : ''}
               ${p.assists > 0 ? `<span class="inline-flex items-center gap-0.5 text-sky-300 font-extrabold">${getAdidasBootSVG(12)} ${p.assists}</span>` : ''}
               ${(p.pos === 'GK' && p.cleanSheets > 0) ? `<span class="inline-flex items-center gap-0.5 text-amber-300 font-extrabold">${getKeeperGloveSVG(11)} CS</span>` : ''}
-              <span class="px-1.5 py-0.2 rounded text-[10px] font-black text-white" style="background-color:${getRatingBadgeHex(p.rating)};">${formatRatingComma(p.rating)}</span>
+              <span class="rating-badge-3d px-1.5 py-0.5 rounded text-[10px] font-black text-white" style="background-color:${getRatingBadgeHex(p.rating)};">${formatRatingComma(p.rating)}</span>
             </div>
           `).join('')}
         </div>
