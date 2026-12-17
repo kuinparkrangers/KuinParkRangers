@@ -19,6 +19,7 @@ export const store = {
   currentRole: 'viewer',
   currentTab: 'news',
   newsWeekId: '',
+  userSelectedWeekId: '',
   highlightNewsArticle: '',
   infografisMode: 'match',
   infografisTemplate: 'pitch', // 'pitch' | 'totw' | 'motm' | 'matchday' | 'standings'
@@ -565,6 +566,63 @@ export function normalizeState(rawState) {
 export function getActiveWeek() {
   if (!store.appState || !store.appState.weeks) return null;
   return store.appState.weeks.find((w) => w.id === store.appState.activeWeekId) || store.appState.weeks[0];
+}
+
+export function getDefaultCompletedWeek(weeks) {
+  const list = Array.isArray(weeks) ? weeks : [];
+  if (list.length === 0) return null;
+
+  // Prioritas 1: Pekan terbaru yang seluruh match-nya sudah selesai semua
+  for (let i = list.length - 1; i >= 0; i--) {
+    const matches = Array.isArray(list[i] && list[i].matches) ? list[i].matches : [];
+    if (matches.length > 0 && matches.every((m) => Boolean(m && m.played))) {
+      return list[i];
+    }
+  }
+
+  // Prioritas 2: Fallback jika belum ada pekan yang 100% selesai -> pekan terbaru yang punya minimal 1 match selesai
+  for (let i = list.length - 1; i >= 0; i--) {
+    const matches = Array.isArray(list[i] && list[i].matches) ? list[i].matches : [];
+    if (matches.some((m) => Boolean(m && m.played))) {
+      return list[i];
+    }
+  }
+
+  // Prioritas 3: Fallback jika belum ada match yang dimainkan sama sekali -> pekan paling baru
+  return list[list.length - 1];
+}
+
+export function applyDefaultLandingWeek(stateObj) {
+  if (!stateObj || !Array.isArray(stateObj.weeks) || stateObj.weeks.length === 0) return;
+
+  // Pertahankan pilihan pekan jika user sudah mengganti pekan secara manual di sesi ini
+  if (store.userSelectedWeekId) {
+    const manual = stateObj.weeks.find((w) => String(w.id) === String(store.userSelectedWeekId));
+    if (manual) {
+      stateObj.activeWeekId = manual.id;
+      if (!manual.matches || !manual.matches.some((m) => String(m.id) === String(stateObj.activeMatchId))) {
+        stateObj.activeMatchId = manual.matches && manual.matches.length > 0 ? manual.matches[0].id : '';
+      }
+      return;
+    }
+  }
+
+  // Pertahankan pekan dari deep-link ?week=... jika dibuka dari Share Link artikel
+  if (store.newsWeekId) {
+    const deep = stateObj.weeks.find((w) => String(w.id) === String(store.newsWeekId));
+    if (deep) {
+      stateObj.activeWeekId = deep.id;
+      stateObj.activeMatchId = deep.matches && deep.matches.length > 0 ? deep.matches[0].id : '';
+      return;
+    }
+  }
+
+  // Default saat membuka link website: pekan terbaru yang matchnya sudah selesai semua
+  const target = getDefaultCompletedWeek(stateObj.weeks);
+  if (target) {
+    stateObj.activeWeekId = target.id;
+    stateObj.activeMatchId = target.matches && target.matches.length > 0 ? target.matches[0].id : '';
+  }
 }
 
 export function getPlayerById(id) {

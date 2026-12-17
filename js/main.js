@@ -7,6 +7,7 @@ import {
   createSeedData,
   normalizeState,
   getActiveWeek,
+  applyDefaultLandingWeek,
   getWeekRatingWeights,
   registerRenderAll
 } from './state.js';
@@ -254,6 +255,7 @@ function renderWeekSelector() {
 }
 
 function handleWeekChange(weekId) {
+  store.userSelectedWeekId = String(weekId || '');
   store.appState.activeWeekId = weekId;
   store.newsWeekId = '';
   const week = getActiveWeek();
@@ -449,6 +451,7 @@ function handleCreateNewWeek(e) {
   };
 
   store.appState.weeks.push(newWeek);
+  store.userSelectedWeekId = newWeekId;
   store.appState.activeWeekId = newWeekId;
   store.appState.activeMatchId = '';
   saveState();
@@ -810,6 +813,7 @@ async function initApp() {
 
   const isProdFirstLoad = store.envMode === 'production' && !hasProductionCache();
   store.appState = loadInitialState();
+  applyDefaultLandingWeek(store.appState);
 
   // Jika sudah ada cache data Production atau di Staging, langsung render di belakang splash.
   // Jika kunjungan pertama Production (belum ada cache), tunggu data asli Google Sheets dulu agar tidak tampil data simulasi awal!

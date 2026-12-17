@@ -13,6 +13,7 @@ import {
   store,
   createSeedData,
   normalizeState,
+  applyDefaultLandingWeek,
   triggerRenderAll
 } from './state.js';
 import {
@@ -293,6 +294,7 @@ export async function pushToBackendServer(notifyUser = false) {
 export async function pullFromBackendServer(notifyUser = true, allowFromStaging = false) {
   if (isStagingMode() && !allowFromStaging) {
     store.appState = loadInitialState();
+    applyDefaultLandingWeek(store.appState);
     updateBackendIndicator('staging', 'Staging Lokal');
     triggerRenderAll();
     if (notifyUser) showToast('Data Staging Lokal dimuat ulang.', 'info');
@@ -305,6 +307,7 @@ export async function pullFromBackendServer(notifyUser = true, allowFromStaging 
       const data = await runGasMethod('apiGetState');
       if (data && data.ok && data.state) {
         store.appState = normalizeState(data.state);
+        applyDefaultLandingWeek(store.appState);
         if (isStagingMode()) {
           saveToStagingStorage();
         } else {
@@ -331,6 +334,7 @@ export async function pullFromBackendServer(notifyUser = true, allowFromStaging 
     const data = await res.json();
     if (data && data.ok && data.state) {
       store.appState = normalizeState(data.state);
+      applyDefaultLandingWeek(store.appState);
       if (isStagingMode()) {
         saveToStagingStorage();
         if (notifyUser) {
@@ -369,6 +373,7 @@ export async function initBackendSync() {
       }
       if (payload && payload.ok && payload.state && Array.isArray(payload.state.players)) {
         store.appState = normalizeState(payload.state);
+        applyDefaultLandingWeek(store.appState);
         saveProductionCache();
         updateBackendIndicator('connected', 'Cloud Sheets');
         triggerRenderAll();
@@ -405,6 +410,7 @@ export async function initBackendSync() {
 
     if (payload && payload.ok && payload.state && Array.isArray(payload.state.players)) {
       store.appState = normalizeState(payload.state);
+      applyDefaultLandingWeek(store.appState);
       saveProductionCache();
       updateBackendIndicator('connected', 'Cloud Sheets');
       triggerRenderAll();

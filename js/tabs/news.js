@@ -871,6 +871,9 @@ function resolveTargetNewsWeek() {
   if (store.newsWeekId) {
     const picked = weeks.find((w) => String(w.id) === String(store.newsWeekId));
     store.newsWeekId = '';
+    if (picked) {
+      store.userSelectedWeekId = String(picked.id);
+    }
     if (picked && String(store.appState.activeWeekId) !== String(picked.id)) {
       store.appState.activeWeekId = picked.id;
       store.appState.activeMatchId = picked.matches && picked.matches.length > 0 ? picked.matches[0].id : '';
@@ -897,6 +900,7 @@ export function selectNewsWeek(weekId) {
   const weeks = (store.appState && store.appState.weeks) || [];
   const picked = weeks.find((w) => String(w.id) === String(weekId));
   if (!picked) return;
+  store.userSelectedWeekId = String(picked.id);
   store.appState.activeWeekId = picked.id;
   store.appState.activeMatchId = picked.matches && picked.matches.length > 0 ? picked.matches[0].id : '';
   store.newsWeekId = '';
