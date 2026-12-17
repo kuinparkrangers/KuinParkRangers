@@ -73,8 +73,8 @@ function loadStaticAssetImg(src) {
 async function getVectorIconImages() {
   if (cachedVectorIcons) return cachedVectorIcons;
   const [ball, boot, glove, og] = await Promise.all([
-    loadStaticAssetImg('./assets/icon-ball.png?v=2.66'),
-    loadStaticAssetImg('./assets/icon-boot.png?v=2.66'),
+    loadStaticAssetImg('./assets/icon-ball.png?v=2.71'),
+    loadStaticAssetImg('./assets/icon-boot.png?v=2.71'),
     svgToImage(getKeeperGloveSVG(48)),
     svgToImage(getOwnGoalBallSVG(48))
   ]);
@@ -1580,10 +1580,9 @@ async function renderPitchOrTotwCanvas(opts = {}) {
 
         draw3DRatingPill(cx + 15, cy - avatarR - 6, 46, 24, 12, getRatingBadgeHex(p.rating), formatRatingComma(p.rating), '900 14.5px Inter, Arial, sans-serif');
 
-        // Ikon Goal / Assist / OG / Glove (dengan badge angka jika > 1)
+        // Ikon Goal di kiri bawah & Assist/OG/Glove di kanan bawah foto pemain
         const badgeR = row.length >= 4 ? 10.5 : 12;
         const badgeStep = row.length >= 4 ? 22 : 25;
-        let iconOffsetX = cx + 16;
         const iconY = cy + avatarR - 2;
 
         const drawCountCornerBadge = (bx, by, count, bgHex) => {
@@ -1607,21 +1606,23 @@ async function renderPitchOrTotwCanvas(opts = {}) {
         };
 
         if ((p.goals || 0) > 0) {
-          drawSoccerBall(iconOffsetX, iconY, badgeR);
-          if (p.goals > 1) drawCountCornerBadge(iconOffsetX, iconY, p.goals, '#10b981');
-          iconOffsetX += badgeStep;
+          const leftX = cx - avatarR + 4;
+          drawSoccerBall(leftX, iconY, badgeR);
+          if (p.goals > 1) drawCountCornerBadge(leftX, iconY, p.goals, '#10b981');
         }
+
+        let rightOffsetX = cx + avatarR - 4;
         if ((p.assists || 0) > 0) {
-          drawAdidasBoot(iconOffsetX, iconY, badgeR);
-          if (p.assists > 1) drawCountCornerBadge(iconOffsetX, iconY, p.assists, '#0ea5e9');
-          iconOffsetX += badgeStep;
+          drawAdidasBoot(rightOffsetX, iconY, badgeR);
+          if (p.assists > 1) drawCountCornerBadge(rightOffsetX, iconY, p.assists, '#0ea5e9');
+          rightOffsetX += badgeStep;
         }
         if ((p.ownGoals || 0) > 0) {
-          drawEventIcon('og', iconOffsetX, iconY, badgeR);
-          iconOffsetX += badgeStep;
+          drawEventIcon('og', rightOffsetX, iconY, badgeR);
+          rightOffsetX += badgeStep;
         }
         if (p.pos === 'GK' && (p.cleanSheets || 0) > 0) {
-          drawGlove(iconOffsetX, iconY, badgeR);
+          drawGlove(rightOffsetX, iconY, badgeR);
         }
 
         ctx.textAlign = 'center';

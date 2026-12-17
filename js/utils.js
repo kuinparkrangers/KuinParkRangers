@@ -3,7 +3,7 @@
 // =========================================================
 
 export function getSoccerBallSVG(size = 14) {
-  return `<img src="./assets/icon-ball.png?v=2.66" alt="Goal" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" class="inline-block object-contain align-middle shrink-0" />`;
+  return `<img src="./assets/icon-ball.png?v=2.71" alt="Goal" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" class="inline-block object-contain align-middle shrink-0" />`;
 }
 
 export function getOwnGoalBallSVG(size = 14) {
@@ -14,7 +14,7 @@ export function getOwnGoalBallSVG(size = 14) {
 }
 
 export function getAdidasBootSVG(size = 15) {
-  return `<img src="./assets/icon-boot.png?v=2.66" alt="Assist" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" class="inline-block object-contain align-middle shrink-0" />`;
+  return `<img src="./assets/icon-boot.png?v=2.71" alt="Assist" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" class="inline-block object-contain align-middle shrink-0" />`;
 }
 
 export function getKeeperGloveSVG(size = 14) {

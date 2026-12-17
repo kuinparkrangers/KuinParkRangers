@@ -959,9 +959,14 @@ function renderSingleSofascoreTeamCard(card) {
                     <span class="rating-badge-3d absolute -top-1.5 -right-3.5 z-20 px-1.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black text-white leading-none" style="background-color: ${rHex};">
                       ${formatRatingComma(p.rating)}
                     </span>
-                    ${(p.goals > 0 || p.assists > 0 || (p.pos === 'GK' && p.cleanSheets > 0)) ? `
+                    ${p.goals > 0 ? `
+                      <div class="absolute -bottom-1.5 -left-2 z-20 flex items-center">
+                        ${ballIcon}
+                      </div>
+                    ` : ''}
+                    ${(p.assists > 0 || (p.pos === 'GK' && p.cleanSheets > 0)) ? `
                       <div class="absolute -bottom-1.5 -right-2.5 z-20 flex items-center">
-                        ${ballIcon}${assistIcon}${gloveIcon}
+                        ${assistIcon}${gloveIcon}
                       </div>
                     ` : ''}
                   </div>

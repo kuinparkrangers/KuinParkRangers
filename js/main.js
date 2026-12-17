@@ -124,7 +124,7 @@ import {
   setInfografisRatio,
   handleInfografisMatchChange,
   openWeekMatchStatistic
-} from './tabs/infografis.js?v=2.70';
+} from './tabs/infografis.js?v=2.71';
 import {
   previewStatisticPNG,
   downloadInfografisPNG,
@@ -159,7 +159,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=2.70';
+} from './canvasExport.js?v=2.71';
 import {
   renderTransferTab,
   toggleTeamRosterBadgeMode,
@@ -228,7 +228,7 @@ import {
   closeModal,
   openConfirmModal,
   showToast
-} from './utils.js?v=2.68';
+} from './utils.js?v=2.71';
 import {
   initCustomSelects,
   syncAllCustomSelects
