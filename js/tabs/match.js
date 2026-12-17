@@ -177,6 +177,56 @@ let quickEventState = {
   type: 'goals'
 };
 
+let goalAssistPairOpenMatchId = '';
+
+export function toggleGoalAssistPairPanel(matchId) {
+  goalAssistPairOpenMatchId = goalAssistPairOpenMatchId === String(matchId) ? '' : String(matchId);
+  renderMatchTab();
+}
+
+export function addGoalAssistPair(e, matchId, side) {
+  if (e && e.preventDefault) e.preventDefault();
+  if (!canInputScore()) return;
+  const week = getActiveWeek();
+  if (!week) return;
+  const match = (week.matches || []).find((m) => m.id === matchId);
+  if (!match) return;
+
+  const sSide = side === 'away' ? 'away' : 'home';
+  const scorerSel = document.getElementById(`pair-scorer-${matchId}-${sSide}`);
+  const assistSel = document.getElementById(`pair-assist-${matchId}-${sSide}`);
+  const scorerId = scorerSel ? String(scorerSel.value || '') : '';
+  const assistId = assistSel ? String(assistSel.value || '') : '';
+
+  if (!scorerId || !assistId) {
+    showToast('Pilih Pencetak Gol dan Pemberi Assist terlebih dahulu.', 'error');
+    return;
+  }
+  if (scorerId === assistId) {
+    showToast('Pencetak Gol dan Pemberi Assist tidak boleh sama.', 'error');
+    return;
+  }
+
+  if (!Array.isArray(match.goalAssistLinks)) match.goalAssistLinks = [];
+  match.goalAssistLinks.push({ side: sSide, scorerId, assistId });
+  saveState();
+  renderMatchTab();
+  showToast(`🔗 Pasangan Gol ${getPlayerById(scorerId).name} (Umpan: ${getPlayerById(assistId).name}) tersimpan!`);
+}
+
+export function removeGoalAssistPair(matchId, linkIndex) {
+  if (!canInputScore()) return;
+  const week = getActiveWeek();
+  if (!week) return;
+  const match = (week.matches || []).find((m) => m.id === matchId);
+  if (!match || !Array.isArray(match.goalAssistLinks)) return;
+  if (linkIndex < 0 || linkIndex >= match.goalAssistLinks.length) return;
+  match.goalAssistLinks.splice(linkIndex, 1);
+  saveState();
+  renderMatchTab();
+  showToast('Pasangan Gol & Assist dihapus (total gol/assist tetap).');
+}
+
 export function setQuickMatchEventSide(side) {
   quickEventState.side = side === 'away' ? 'away' : 'home';
   renderMatchTab();
@@ -279,13 +329,70 @@ function renderQuickMatchEventsSummary(match, homeTeam, awayTeam, ratedHome, rat
 
   const homeChips = buildSideChips('home', ratedHome);
   const awayChips = buildSideChips('away', ratedAway);
-  if (homeChips.length === 0 && awayChips.length === 0) return '';
+  const links = Array.isArray(match.goalAssistLinks) ? match.goalAssistLinks : [];
+  if (homeChips.length === 0 && awayChips.length === 0 && links.length === 0) return '';
+
+  const canPairSide = (list) =>
+    (list || []).some((e) => (Number(e.goals) || 0) > 0) &&
+    (list || []).some((e) => (Number(e.assists) || 0) > 0);
+  const hasPairableSide = canPairSide(ratedHome) || canPairSide(ratedAway);
+  const isPairOpen = allowScoreEdit && goalAssistPairOpenMatchId === String(match.id);
+
+  const renderPairFormForSide = (side, teamObj, list) => {
+    const scorers = (list || []).filter((e) => (Number(e.goals) || 0) > 0);
+    const assisters = (list || []).filter((e) => (Number(e.assists) || 0) > 0);
+    if (scorers.length === 0 || assisters.length === 0) return '';
+
+    const usedGoals = {};
+    const usedAssists = {};
+    links.filter((l) => l && l.side === side).forEach((l) => {
+      usedGoals[String(l.scorerId)] = (usedGoals[String(l.scorerId)] || 0) + 1;
+      usedAssists[String(l.assistId)] = (usedAssists[String(l.assistId)] || 0) + 1;
+    });
+
+    return `
+      <form onsubmit="addGoalAssistPair(event, '${match.id}', '${side}')" class="rounded-xl bg-zinc-900/90 border border-white/10 p-2.5 space-y-2">
+        <div class="text-[10.5px] font-extrabold text-zinc-200 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${teamObj.color || '#ec4899'};"></span>
+          <span>${escapeHtml(teamObj.name)}</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+          <select id="pair-scorer-${match.id}-${side}" class="w-full rounded-lg bg-zinc-950 border border-white/15 px-2.5 py-1.5 text-[11px] font-bold text-white">
+            ${scorers.map((s) => {
+              const tot = Number(s.goals) || 0;
+              const used = usedGoals[String(s.playerId)] || 0;
+              const rem = Math.max(0, tot - used);
+              return `<option value="${s.playerId}">⚽ ${escapeHtml(getPlayerById(s.playerId).name)} (${tot}G${rem > 0 ? `, sisa ${rem}` : ''})</option>`;
+            }).join('')}
+          </select>
+          <select id="pair-assist-${match.id}-${side}" class="w-full rounded-lg bg-zinc-950 border border-white/15 px-2.5 py-1.5 text-[11px] font-bold text-white">
+            ${assisters.map((a) => {
+              const tot = Number(a.assists) || 0;
+              const used = usedAssists[String(a.playerId)] || 0;
+              const rem = Math.max(0, tot - used);
+              return `<option value="${a.playerId}">👟 ${escapeHtml(getPlayerById(a.playerId).name)} (${tot}A${rem > 0 ? `, sisa ${rem}` : ''})</option>`;
+            }).join('')}
+          </select>
+          <button type="submit" class="w-full px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold transition">
+            + Pasangkan
+          </button>
+        </div>
+      </form>
+    `;
+  };
 
   return `
     <div class="rounded-2xl bg-black/35 border border-white/[0.08] p-3 sm:p-3.5 space-y-2.5">
-      <div class="text-[10px] font-black uppercase tracking-wider text-zinc-400 flex flex-wrap items-center justify-between gap-1.5">
+      <div class="text-[10px] font-black uppercase tracking-wider text-zinc-400 flex flex-wrap items-center justify-between gap-2">
         <span><i class="fa-solid fa-bolt text-pink-400 mr-1.5"></i>Ringkasan Kejadian Match</span>
-        ${allowScoreEdit ? `<span class="text-[9.5px] font-semibold text-zinc-500 whitespace-nowrap">Klik (−) untuk kurangi</span>` : ''}
+        <div class="flex flex-wrap items-center gap-2">
+          ${allowScoreEdit && hasPairableSide ? `
+            <button type="button" onclick="toggleGoalAssistPairPanel('${match.id}')" class="px-2.5 py-1 rounded-lg ${isPairOpen ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300' : 'bg-white/[0.06] hover:bg-white/10 border-white/15 text-zinc-200'} border text-[10px] font-extrabold normal-case tracking-normal transition">
+              <i class="fa-solid fa-link mr-1"></i>${isPairOpen ? 'Tutup Form Pasangan' : 'Pasangkan Gol & Assist'}
+            </button>
+          ` : ''}
+          ${allowScoreEdit ? `<span class="text-[9.5px] font-semibold text-zinc-500 whitespace-nowrap normal-case tracking-normal">Klik (−) untuk kurangi</span>` : ''}
+        </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div class="space-y-1.5">
@@ -307,6 +414,33 @@ function renderQuickMatchEventsSummary(match, homeTeam, awayTeam, ratedHome, rat
           </div>
         </div>
       </div>
+      ${links.length > 0 ? `
+        <div class="pt-2 border-t border-white/[0.08] space-y-1.5">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">Pasangan Gol &amp; Umpan Tercatat</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${links.map((l, idx) => `
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-400/25 text-[11px] font-bold text-emerald-200">
+                <span>⚽ ${escapeHtml(getPlayerById(l.scorerId).name)}</span>
+                <span class="text-zinc-400 text-[10px]">← 👟 ${escapeHtml(getPlayerById(l.assistId).name)}</span>
+                ${allowScoreEdit ? `
+                  <button type="button" onclick="removeGoalAssistPair('${match.id}', ${idx})" class="ml-0.5 w-4 h-4 rounded-full bg-black/35 hover:bg-black/65 text-white/85 inline-flex items-center justify-center text-[9px]" title="Hapus pasangan ini">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                ` : ''}
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+      ${isPairOpen ? `
+        <div class="pt-2 border-t border-white/[0.08] space-y-2">
+          <div class="text-[10.5px] text-zinc-400">Pasangkan gol &amp; assist yang sudah tercatat pada match ini <strong>tanpa</strong> mengubah total skor/statistik pemain.</div>
+          <div class="space-y-2">
+            ${renderPairFormForSide('home', homeTeam, ratedHome)}
+            ${renderPairFormForSide('away', awayTeam, ratedAway)}
+          </div>
+        </div>
+      ` : ''}
     </div>
   `;
 }

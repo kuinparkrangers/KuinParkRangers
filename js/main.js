@@ -108,7 +108,10 @@ import {
   resetDefaultRatingWeights,
   setQuickMatchEventSide,
   setQuickMatchEventType,
-  submitQuickMatchEvent
+  submitQuickMatchEvent,
+  toggleGoalAssistPairPanel,
+  addGoalAssistPair,
+  removeGoalAssistPair
 } from './tabs/match.js';
 import {
   renderInfografisTab,
@@ -678,6 +681,9 @@ Object.assign(window, {
   setQuickMatchEventSide,
   setQuickMatchEventType,
   submitQuickMatchEvent,
+  toggleGoalAssistPairPanel,
+  addGoalAssistPair,
+  removeGoalAssistPair,
   // Infografis & PNG Export
   toggleStatisticMenu,
   closeStatisticMenu,
