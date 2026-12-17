@@ -380,8 +380,7 @@ export function openPlayerProfileModal(playerId) {
           }).join('')}
         </div>
       </div>
-    `;
-    })() : ''}
+    ` : ''}
 
     <!-- Rekor Gol ke Gawang Kiper Lawan -->
     ${stats.goalsVsGk && stats.goalsVsGk.length > 0 ? `
@@ -408,8 +407,7 @@ export function openPlayerProfileModal(playerId) {
           `).join('')}
         </div>
       </div>
-    `;
-    })() : ''}
+    ` : ''}
 
     <!-- Rekor Assist ke Pemain & Menerima Assist Dari -->
     ${((stats.assistsTo && stats.assistsTo.length > 0) || (stats.assistedBy && stats.assistedBy.length > 0) || stats.assists > 0 || stats.goals > 0) ? (() => {
