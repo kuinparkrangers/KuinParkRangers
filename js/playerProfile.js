@@ -262,7 +262,7 @@ export function openPlayerProfileModal(playerId) {
         </div>
         <div class="rounded-xl bg-black/40 p-2">
           <div class="text-sm font-black text-emerald-300">${stats.goals}</div>
-          <div class="text-[9px] font-bold uppercase text-zinc-400">Gol</div>
+          <div class="text-[9px] font-bold uppercase text-zinc-400">Goal</div>
         </div>
         <div class="rounded-xl bg-black/40 p-2">
           <div class="text-sm font-black text-sky-400">${stats.assists}</div>
@@ -382,15 +382,15 @@ export function openPlayerProfileModal(playerId) {
       </div>
     ` : ''}
 
-    <!-- Rekor Gol ke Gawang Kiper Lawan -->
+    <!-- Rekor Goal ke Gawang Kiper Lawan -->
     ${stats.goalsVsGk && stats.goalsVsGk.length > 0 ? `
       <div class="bg-kpr-elevated/60 rounded-2xl border border-kpr-border p-4 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-1.5">
           <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
             <i class="fa-solid fa-bullseye text-rose-400"></i>
-            <span>Rekor Gol ke Gawang Kiper Lawan</span>
+            <span>Rekor Goal ke Gawang Kiper Lawan</span>
           </h5>
-          <span class="text-[10px] text-zinc-500">Total ${stats.goalsVsGk.reduce((sum, g) => sum + g.goals, 0)} gol tercatat</span>
+          <span class="text-[10px] text-zinc-500">Total ${stats.goalsVsGk.reduce((sum, g) => sum + g.goals, 0)} goal tercatat</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${stats.goalsVsGk.map((g) => `
@@ -399,10 +399,10 @@ export function openPlayerProfileModal(playerId) {
                 <span class="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/30 text-[9.5px] font-black text-cyan-300 shrink-0">GK</span>
                 <div class="min-w-0">
                   <div class="font-bold text-white truncate">${escapeHtml(g.gkName)}</div>
-                  <div class="text-[10px] text-zinc-400">${g.matches} laga cetak gol</div>
+                  <div class="text-[10px] text-zinc-400">${g.matches} laga cetak goal</div>
                 </div>
               </div>
-              <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-400/30 text-rose-300 font-black text-xs shrink-0 tabular-nums">${g.goals} Gol</span>
+              <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-400/30 text-rose-300 font-black text-xs shrink-0 tabular-nums">${g.goals} Goal</span>
             </button>
           `).join('')}
         </div>
@@ -418,51 +418,68 @@ export function openPlayerProfileModal(playerId) {
       <div class="grid ${gridColsCls} gap-3">
         ${showAssistsTo ? `
           <div class="bg-kpr-elevated/60 rounded-2xl border border-kpr-border p-4 space-y-2.5">
-            <div class="flex items-center justify-between gap-1.5">
-              <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
-                <i class="fa-solid fa-shoe-prints text-sky-400"></i>
-                <span>Rekor Assist ke Pemain</span>
-              </h5>
-              <span class="text-[10px] text-zinc-500">${stats.assists} Total Assist</span>
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                  <i class="fa-solid fa-shoe-prints text-sky-400"></i>
+                  <span>Memberi Assist Ke</span>
+                </h5>
+                <p class="text-[10px] text-zinc-500 mt-0.5">Rekor umpan berbuah goal untuk rekan setim</p>
+              </div>
+              <span class="text-[10px] font-bold text-sky-300 shrink-0">${stats.assists} Total Assist</span>
             </div>
             ${stats.assistsTo.length > 0 ? `
               <div class="space-y-1.5">
                 ${stats.assistsTo.map((item) => `
                   <button type="button" onclick="openPlayerProfileModal('${escapeHtml(item.playerId)}')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/[0.06] hover:border-sky-400/35 text-xs text-left transition">
-                    <span class="font-bold text-white truncate">${escapeHtml(item.name)}</span>
+                    <div class="min-w-0">
+                      <div class="font-bold text-white truncate">${escapeHtml(item.name)}</div>
+                      <div class="text-[10px] text-zinc-400">Cetak ${item.count} goal dari umpannya</div>
+                    </div>
                     <span class="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-300 font-black text-[11px] shrink-0 tabular-nums">${item.count} Assist</span>
                   </button>
                 `).join('')}
               </div>
             ` : `
-              <div class="text-[11px] text-zinc-500 py-1">Belum ada rincian penerima assist tercatat (gunakan panel Gol + Pemberi Assist di Match Center).</div>
+              <div class="text-[11px] text-zinc-500 py-1">Belum ada rincian penerima assist tercatat (gunakan panel Goal + Pemberi Assist di Match Center).</div>
             `}
           </div>
         ` : ''}
 
-        ${showAssistedBy ? `
+        ${showAssistedBy ? (() => {
+          const assistedTotal = stats.assistedBy.reduce((sum, x) => sum + x.count, 0);
+          const soloGoals = Math.max(0, stats.goals - assistedTotal);
+          return `
           <div class="bg-kpr-elevated/60 rounded-2xl border border-kpr-border p-4 space-y-2.5">
-            <div class="flex items-center justify-between gap-1.5">
-              <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
-                <i class="fa-solid fa-handshake-angle text-emerald-400"></i>
-                <span>Umpan Dari</span>
-              </h5>
-              <span class="text-[10px] text-zinc-500">${stats.goals} Total Gol</span>
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                  <i class="fa-solid fa-handshake-angle text-emerald-400"></i>
+                  <span>Goal Dari Umpan</span>
+                </h5>
+                <p class="text-[10px] text-zinc-500 mt-0.5">Rekor pemberi assist saat pemain ini mencetak goal</p>
+              </div>
+              <span class="text-[10px] font-bold text-emerald-300 shrink-0">${stats.goals} Total Goal</span>
             </div>
             ${stats.assistedBy.length > 0 ? `
               <div class="space-y-1.5">
                 ${stats.assistedBy.map((item) => `
                   <button type="button" onclick="openPlayerProfileModal('${escapeHtml(item.playerId)}')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/[0.06] hover:border-emerald-400/35 text-xs text-left transition">
-                    <span class="font-bold text-white truncate">${escapeHtml(item.name)}</span>
-                    <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-black text-[11px] shrink-0 tabular-nums">${item.count} Gol</span>
+                    <div class="min-w-0">
+                      <div class="font-bold text-white truncate">${escapeHtml(item.name)}</div>
+                      <div class="text-[10px] text-zinc-400">Memberi umpan untuk ${item.count} goal</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-black text-[11px] shrink-0 tabular-nums">${item.count} Goal</span>
                   </button>
                 `).join('')}
+                ${soloGoals > 0 ? `<div class="text-[10px] text-zinc-500 px-1 pt-0.5">+ ${soloGoals} goal lainnya tanpa catatan umpan / solo goal</div>` : ''}
               </div>
             ` : `
-              <div class="text-[11px] text-zinc-500 py-1">Belum ada rincian pemberi assist tercatat (gunakan panel Gol + Pemberi Assist di Match Center).</div>
+              <div class="text-[11px] text-zinc-500 py-1">Belum ada rincian pemberi assist tercatat (gunakan panel Goal + Pemberi Assist di Match Center).</div>
             `}
           </div>
-        ` : ''}
+        `;
+        })() : ''}
       </div>
     `;
     })() : ''}

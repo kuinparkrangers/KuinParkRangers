@@ -213,7 +213,7 @@ import {
   handleAddClubTransaction,
   deleteClubTransaction
 } from './tabs/finance.js';
-import { openPlayerProfileModal } from './playerProfile.js?v=2.62';
+import { openPlayerProfileModal } from './playerProfile.js?v=2.64';
 import {
   shareMatchWhatsApp,
   shareRecapWhatsApp,
