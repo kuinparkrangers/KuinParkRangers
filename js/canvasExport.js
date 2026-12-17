@@ -323,7 +323,7 @@ function fitCanvasToPresetRatio(rawCanvas, ratioKey) {
   ctx.fillStyle = glowTop;
   ctx.fillRect(0, 0, preset.w, preset.h);
 
-  const pad = 20;
+  const pad = 0;
   const availW = preset.w - pad * 2;
   const availH = preset.h - pad * 2;
   const scale = Math.min(availW / rawCanvas.width, availH / rawCanvas.height);
@@ -1052,12 +1052,18 @@ async function renderPitchOrTotwCanvas(opts = {}) {
 
   let totalHeight = padding * 2 + headerHeight + scoreBannerHeight + cardsBlockHeight + sponsorSpace;
 
-  // Sesuaikan kanvas jika user memilih rasio 9:16 untuk single card / TOTW
+  // Sesuaikan tinggi kanvas agar pas dengan rasio Instagram (4:5, 1:1, 9:16) tanpa space kosong atas/bawah
+  const activePreset = INSTAGRAM_RATIO_PRESETS[store.infografisRatio];
   const isStorySingle = !bannerOnly && store.infografisRatio === 'story' && cards.length === 1;
   if (isStorySingle) {
     totalWidth = 604;
     const storySp = getSponsorBarMetrics(sponsors, totalWidth - padding * 2);
     totalHeight = Math.max(1074, padding * 2 + headerHeight + scoreBannerHeight + cardHeight + (storySp.height > 0 ? storySp.height + 22 : 0));
+  } else if (!bannerOnly && activePreset && gridRows > 0) {
+    const targetH = Math.round((totalWidth * activePreset.h) / activePreset.w);
+    if (targetH > totalHeight) {
+      totalHeight = targetH;
+    }
   }
 
   const canvas = document.createElement('canvas');
@@ -1325,8 +1331,8 @@ async function renderPitchOrTotwCanvas(opts = {}) {
 
   const finalSponsorMetrics = getSponsorBarMetrics(sponsors, totalWidth - padding * 2);
   const finalSponsorSpace = finalSponsorMetrics.height > 0 ? finalSponsorMetrics.height + 22 : 0;
-  const effectiveCardHeight = isStorySingle
-    ? totalHeight - cursorY - padding - finalSponsorSpace
+  const effectiveCardHeight = (isStorySingle || (!bannerOnly && activePreset && gridRows > 0))
+    ? Math.max(cardHeight, Math.floor((totalHeight - cursorY - padding - finalSponsorSpace - (gridRows - 1) * gap) / Math.max(1, gridRows)))
     : cardHeight;
 
   for (let idx = 0; idx < cards.length; idx++) {

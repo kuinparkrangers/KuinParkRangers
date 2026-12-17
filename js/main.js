@@ -158,7 +158,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=2.62';
+} from './canvasExport.js?v=2.65';
 import {
   renderTransferTab,
   toggleTeamRosterBadgeMode,
