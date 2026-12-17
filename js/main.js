@@ -25,7 +25,7 @@ import {
   switchEnvironmentMode,
   pullProductionSnapshotToStaging,
   clearStagingLocalCache
-} from './backend.js';
+} from './backend.js?v=2.62';
 import {
   initCurrentRole,
   isSuperAdmin,
@@ -37,7 +37,7 @@ import {
   selectRoleOption,
   handleConfirmRoleSwitch,
   saveCustomRolePins
-} from './auth.js';
+} from './auth.js?v=2.62';
 import {
   renderClubLogo,
   triggerClubLogoUpload,
@@ -113,7 +113,7 @@ import {
   addGoalAssistPair,
   removeGoalAssistPair,
   toggleWeekMatchesLock
-} from './tabs/match.js';
+} from './tabs/match.js?v=2.62';
 import {
   renderInfografisTab,
   toggleStatisticMenu,
@@ -123,7 +123,7 @@ import {
   setInfografisRatio,
   handleInfografisMatchChange,
   openWeekMatchStatistic
-} from './tabs/infografis.js';
+} from './tabs/infografis.js?v=2.62';
 import {
   previewStatisticPNG,
   downloadInfografisPNG,
@@ -158,7 +158,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=2.49';
+} from './canvasExport.js?v=2.62';
 import {
   renderTransferTab,
   toggleTeamRosterBadgeMode,
@@ -213,13 +213,13 @@ import {
   handleAddClubTransaction,
   deleteClubTransaction
 } from './tabs/finance.js';
-import { openPlayerProfileModal } from './playerProfile.js?v=2.57';
+import { openPlayerProfileModal } from './playerProfile.js?v=2.62';
 import {
   shareMatchWhatsApp,
   shareRecapWhatsApp,
   shareRsvpWhatsApp,
   shareFinanceWhatsApp
-} from './whatsappShare.js';
+} from './whatsappShare.js?v=2.62';
 import {
   escapeHtml,
   renderTeamCrestHTML,
