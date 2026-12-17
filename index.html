@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.58" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.60" />
 
   <script>
     if (window.tailwind) {
@@ -139,9 +139,9 @@
           <span class="hidden sm:inline">Install App</span>
         </button>
 
-        <button id="role-switcher-btn" onclick="openRoleModal()" class="h-8 sm:h-auto px-2 sm:px-3 sm:py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-[11px] sm:text-xs font-extrabold text-sky-300 flex items-center gap-1 sm:gap-1.5 transition whitespace-nowrap" title="Ganti Mode Akses (Super Admin / Admin / Viewer)">
+        <button id="role-switcher-btn" onclick="openRoleModal()" class="h-8 sm:h-auto px-2 sm:px-3 sm:py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-[11px] sm:text-xs font-extrabold text-sky-300 flex items-center gap-1 sm:gap-1.5 transition whitespace-nowrap" title="Ganti Mode Akses (Dr Doom / Avengers / Rangers)">
           <i id="role-badge-icon" class="fa-solid fa-eye"></i>
-          <span id="role-badge-label">Viewer</span>
+          <span id="role-badge-label">Rangers</span>
           <i class="fa-solid fa-chevron-down text-[9px] sm:text-[10px] opacity-75"></i>
         </button>
 
@@ -209,7 +209,7 @@
             <i class="fa-solid fa-right-left"></i>
             <span>Tim &amp; RSVP</span>
           </button>
-          <button onclick="switchTab('players')" data-tab="players" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition">
+          <button onclick="switchTab('players')" data-tab="players" class="admin-or-super-only hidden nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition">
             <i class="fa-solid fa-users"></i>
             <span>Pemain</span>
           </button>
@@ -1028,7 +1028,7 @@
   <!-- ========================================================= -->
   <!-- MOBILE BOTTOM NAVIGATION BAR (KHUSUS LAYAR HP)            -->
   <!-- ========================================================= -->
-  <nav id="mobile-bottom-nav" class="sm:hidden mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 bg-kpr-black/95 backdrop-blur-lg border-t border-kpr-border grid grid-cols-6 text-[9.5px]">
+  <nav id="mobile-bottom-nav" class="sm:hidden mobile-bottom-nav fixed bottom-0 left-0 right-0 z-40 bg-kpr-black/95 backdrop-blur-lg border-t border-kpr-border grid grid-cols-5 text-[9.5px]">
     <button onclick="switchTab('news')" data-tab="news" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5">
       <i class="fa-solid fa-newspaper text-sm"></i><span>News</span>
     </button>
@@ -1041,7 +1041,7 @@
     <button onclick="switchTab('transfer')" data-tab="transfer" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5">
       <i class="fa-solid fa-right-left text-sm"></i><span>Tim</span>
     </button>
-    <button onclick="switchTab('players')" data-tab="players" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5">
+    <button onclick="switchTab('players')" data-tab="players" class="admin-or-super-only hidden mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5">
       <i class="fa-solid fa-users text-sm"></i><span>Pemain</span>
     </button>
     <button onclick="switchTab('recap')" data-tab="recap" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 py-1.5">
@@ -1606,7 +1606,7 @@
         <button type="button" onclick="selectRoleOption('super_admin')" id="role-opt-super_admin" class="w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3">
           <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0 mt-0.5"><i class="fa-solid fa-crown"></i></div>
           <div class="flex-1">
-            <div class="flex items-center justify-between"><span class="text-xs font-black text-white">Super Admin</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Akses Penuh</span></div>
+            <div class="flex items-center justify-between"><span class="text-xs font-black text-white">Dr Doom</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Akses Penuh</span></div>
             <p class="text-[11px] text-zinc-400 mt-0.5">Akses penuh termasuk Master Pemain, Logo Klub, Sponsor, Backup/Restore, Sandi/PIN &amp; Cloud.</p>
           </div>
         </button>
@@ -1614,7 +1614,7 @@
         <button type="button" onclick="selectRoleOption('admin')" id="role-opt-admin" class="w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3">
           <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5"><i class="fa-solid fa-futbol"></i></div>
           <div class="flex-1">
-            <div class="flex items-center justify-between"><span class="text-xs font-black text-white">Admin (Pengelola Liga &amp; Kas)</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Liga &amp; Kas</span></div>
+            <div class="flex items-center justify-between"><span class="text-xs font-black text-white">Avengers (Pengelola Liga &amp; Kas)</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Liga &amp; Kas</span></div>
             <p class="text-[11px] text-zinc-400 mt-0.5">Atur jadwal liga/match, bobot rating, tim &amp; pemain tim, daftar hadir, Kas serta update skor.</p>
           </div>
         </button>
@@ -1622,7 +1622,7 @@
         <button type="button" onclick="selectRoleOption('viewer')" id="role-opt-viewer" class="w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3">
           <div class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 mt-0.5"><i class="fa-solid fa-eye"></i></div>
           <div class="flex-1">
-            <div class="flex items-center justify-between"><span class="text-xs font-black text-white">Viewer (Publik / Pemain)</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">Read-Only</span></div>
+            <div class="flex items-center justify-between"><span class="text-xs font-black text-white">Rangers (Publik / Pemain)</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">Read-Only</span></div>
             <p class="text-[11px] text-zinc-400 mt-0.5">Melihat jadwal, formasi, statistic, profil pemain &amp; klasemen tanpa mengubah data (tanpa akses Kas).</p>
           </div>
         </button>
@@ -1638,7 +1638,7 @@
               <i class="fa-solid fa-eye text-xs"></i>
             </button>
           </div>
-          <p id="role-pin-hint" class="text-[10px] text-zinc-400">Hubungi Super Admin untuk mendapatkan sandi akses.</p>
+          <p id="role-pin-hint" class="text-[10px] text-zinc-400">Hubungi Dr Doom untuk mendapatkan sandi akses.</p>
         </div>
 
         <div class="flex justify-end gap-2">
@@ -1650,16 +1650,16 @@
       <form id="super-admin-pin-settings" onsubmit="saveCustomRolePins(event)" class="hidden pt-3 border-t border-kpr-border space-y-2.5">
         <div class="text-[11px] font-extrabold text-amber-400 flex items-center gap-1.5">
           <i class="fa-solid fa-key"></i>
-          <span>Ubah Sandi / PIN (Khusus Super Admin)</span>
+          <span>Ubah Sandi / PIN (Khusus Dr Doom)</span>
         </div>
         <div id="super-admin-active-pin-display" class="p-2.5 rounded-lg bg-zinc-950 border border-amber-500/30 text-[11px] text-zinc-300 flex flex-wrap items-center justify-between gap-2"></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label for="cfg-pin-super-admin" class="block text-[10px] font-bold text-zinc-400 mb-1">Sandi / PIN Super Admin</label>
+            <label for="cfg-pin-super-admin" class="block text-[10px] font-bold text-zinc-400 mb-1">Sandi / PIN Dr Doom</label>
             <input type="text" id="cfg-pin-super-admin" maxlength="32" autocomplete="off" placeholder="Min. 4 karakter" class="w-full bg-kpr-elevated border border-kpr-border rounded-lg px-2.5 py-2 text-xs font-bold text-white focus:outline-none focus:border-amber-400" />
           </div>
           <div>
-            <label for="cfg-pin-admin" class="block text-[10px] font-bold text-zinc-400 mb-1">Sandi / PIN Admin</label>
+            <label for="cfg-pin-admin" class="block text-[10px] font-bold text-zinc-400 mb-1">Sandi / PIN Avengers</label>
             <input type="text" id="cfg-pin-admin" maxlength="32" autocomplete="off" placeholder="Min. 4 karakter" class="w-full bg-kpr-elevated border border-kpr-border rounded-lg px-2.5 py-2 text-xs font-bold text-white focus:outline-none focus:border-emerald-400" />
           </div>
         </div>
@@ -1763,6 +1763,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.58"></script>
+  <script type="module" src="./js/main.js?v=2.60"></script>
 </body>
 </html>

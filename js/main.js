@@ -111,7 +111,8 @@ import {
   submitQuickMatchEvent,
   toggleGoalAssistPairPanel,
   addGoalAssistPair,
-  removeGoalAssistPair
+  removeGoalAssistPair,
+  toggleWeekMatchesLock
 } from './tabs/match.js';
 import {
   renderInfografisTab,
@@ -275,7 +276,7 @@ function stepActiveWeek(delta) {
 }
 
 function switchTab(tabName) {
-  if (tabName === 'finance' && !canAccessFinance()) {
+  if ((tabName === 'finance' || tabName === 'players') && !canAccessFinance()) {
     tabName = 'news';
   }
   store.currentTab = tabName;
@@ -287,7 +288,7 @@ function switchTab(tabName) {
   document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
     const dt = btn.getAttribute('data-tab');
     const isActive = dt === tabName;
-    const restrictedCls = dt === 'finance'
+    const restrictedCls = (dt === 'finance' || dt === 'players')
       ? (financeAllowed ? ' admin-or-super-only' : ' admin-or-super-only hidden')
       : '';
     if (isActive) {
@@ -684,6 +685,7 @@ Object.assign(window, {
   toggleGoalAssistPairPanel,
   addGoalAssistPair,
   removeGoalAssistPair,
+  toggleWeekMatchesLock,
   // Infografis & PNG Export
   toggleStatisticMenu,
   closeStatisticMenu,

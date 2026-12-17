@@ -1354,13 +1354,44 @@ async function renderPitchOrTotwCanvas(opts = {}) {
     ctx.fillRect(x, y, cardWidth, cardHeaderH);
     ctx.restore();
 
-    roundRect(x + 18, y + 20, 58, 32, 16);
-    ctx.fillStyle = getRatingBadgeHex(card.avgRating);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 16.5px Inter, Arial, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(formatRatingComma(card.avgRating), x + 47, y + 41.5);
+    const draw3DRatingPill = (bx, by, bw, bh, br, bgColor, labelTxt, fontStr) => {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+      roundRect(bx, by, bw, bh, br);
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      roundRect(bx, by, bw, bh, br);
+      ctx.clip();
+      const gloss = ctx.createLinearGradient(0, by, 0, by + bh);
+      gloss.addColorStop(0, 'rgba(255,255,255,0.34)');
+      gloss.addColorStop(0.5, 'rgba(255,255,255,0.02)');
+      gloss.addColorStop(1, 'rgba(0,0,0,0.28)');
+      ctx.fillStyle = gloss;
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.restore();
+
+      roundRect(bx, by, bw, bh, br);
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = fontStr;
+      ctx.textAlign = 'center';
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = 2;
+      ctx.shadowOffsetY = 1;
+      ctx.fillText(labelTxt, bx + bw / 2, by + bh * 0.68);
+      ctx.restore();
+    };
+
+    draw3DRatingPill(x + 18, y + 20, 58, 32, 16, getRatingBadgeHex(card.avgRating), formatRatingComma(card.avgRating), '900 16.5px Inter, Arial, sans-serif');
 
     const teamLogoImg = card.teamLogo ? await loadImgSafe(card.teamLogo, null) : null;
     if (teamLogoImg) {
@@ -1392,13 +1423,75 @@ async function renderPitchOrTotwCanvas(opts = {}) {
     const pitchTop = y + cardHeaderH;
     const pitchH = effectiveCardHeight - cardHeaderH;
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(x + cardWidth * 0.22, pitchTop, cardWidth * 0.56, 102);
-    ctx.strokeRect(x + cardWidth * 0.36, pitchTop, cardWidth * 0.28, 44);
+    // 3D Green Turf Background & Perspective Field Markings
+    ctx.save();
     ctx.beginPath();
-    ctx.arc(x + cardWidth / 2, pitchTop + 102, 38, 0, Math.PI);
+    ctx.moveTo(x, pitchTop);
+    ctx.lineTo(x + cardWidth, pitchTop);
+    ctx.lineTo(x + cardWidth, y + effectiveCardHeight - 18);
+    ctx.quadraticCurveTo(x + cardWidth, y + effectiveCardHeight, x + cardWidth - 18, y + effectiveCardHeight);
+    ctx.lineTo(x + 18, y + effectiveCardHeight);
+    ctx.quadraticCurveTo(x, y + effectiveCardHeight, x, y + effectiveCardHeight - 18);
+    ctx.closePath();
+    ctx.clip();
+
+    const turfGrad = ctx.createRadialGradient(
+      x + cardWidth * 0.5, pitchTop + pitchH * 0.35, 30,
+      x + cardWidth * 0.5, pitchTop + pitchH * 0.5, cardWidth * 0.85
+    );
+    turfGrad.addColorStop(0, '#166534');
+    turfGrad.addColorStop(0.65, '#0f4725');
+    turfGrad.addColorStop(1, '#072614');
+    ctx.fillStyle = turfGrad;
+    ctx.fillRect(x, pitchTop, cardWidth, pitchH);
+
+    // 3D Perspective mowed stripes
+    const stripeCount = 10;
+    const stripeH = pitchH / stripeCount;
+    for (let s = 0; s < stripeCount; s++) {
+      if (s % 2 === 0) {
+        ctx.fillStyle = 'rgba(74, 222, 128, 0.08)';
+        ctx.fillRect(x, pitchTop + s * stripeH, cardWidth, stripeH);
+      } else {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        ctx.fillRect(x, pitchTop + s * stripeH, cardWidth, stripeH);
+      }
+    }
+
+    // Perspective outer boundary & pitch markings
+    const topInset = 24;
+    const botInset = 10;
+    ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + topInset, pitchTop + 8);
+    ctx.lineTo(x + cardWidth - topInset, pitchTop + 8);
+    ctx.lineTo(x + cardWidth - botInset, y + effectiveCardHeight - 8);
+    ctx.lineTo(x + botInset, y + effectiveCardHeight - 8);
+    ctx.closePath();
     ctx.stroke();
+
+    // Penalty box & 6-yard box at top (perspective)
+    ctx.strokeRect(x + cardWidth * 0.22, pitchTop + 8, cardWidth * 0.56, 102);
+    ctx.strokeRect(x + cardWidth * 0.36, pitchTop + 8, cardWidth * 0.28, 44);
+    ctx.beginPath();
+    ctx.arc(x + cardWidth / 2, pitchTop + 110, 38, 0, Math.PI);
+    ctx.stroke();
+
+    // Center circle arc at bottom
+    ctx.beginPath();
+    ctx.arc(x + cardWidth / 2, y + effectiveCardHeight - 8, 56, Math.PI, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner 3D vignette shadow
+    const vig = ctx.createLinearGradient(0, pitchTop, 0, y + effectiveCardHeight);
+    vig.addColorStop(0, 'rgba(0,0,0,0.32)');
+    vig.addColorStop(0.15, 'rgba(0,0,0,0)');
+    vig.addColorStop(0.85, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.38)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(x, pitchTop, cardWidth, pitchH);
+    ctx.restore();
 
     const rows = [
       card.players.filter((p) => p.pos === 'GK'),
@@ -1419,10 +1512,27 @@ async function renderPitchOrTotwCanvas(opts = {}) {
         const cx = x + colSpacing * (cIdx + 1);
         const avatarR = row.length >= 4 ? 30 : 36;
 
+        // 3D Ground shadow under player on grass
+        ctx.save();
+        const shGrad = ctx.createRadialGradient(cx, cy + avatarR + 4, 2, cx, cy + avatarR + 4, avatarR * 0.9);
+        shGrad.addColorStop(0, 'rgba(0,0,0,0.62)');
+        shGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = shGrad;
         ctx.beginPath();
-        ctx.arc(cx, cy, avatarR + 2.5, 0, Math.PI * 2);
-        ctx.fillStyle = p.isMotm ? '#facc15' : 'rgba(255,255,255,0.22)';
+        ctx.ellipse(cx, cy + avatarR + 4, avatarR * 0.85, 8, 0, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+
+        // 3D Avatar rim & shadow
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.58)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, avatarR + 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = p.isMotm ? '#facc15' : 'rgba(255,255,255,0.45)';
+        ctx.fill();
+        ctx.restore();
 
         const fallbackAvatar = buildAvatarDataUri(p.name, card.teamColor);
         const imgObj = await loadImgSafe(p.photo || fallbackAvatar, fallbackAvatar);
@@ -1432,6 +1542,13 @@ async function renderPitchOrTotwCanvas(opts = {}) {
           ctx.arc(cx, cy, avatarR, 0, Math.PI * 2);
           ctx.clip();
           ctx.drawImage(imgObj, cx - avatarR, cy - avatarR, avatarR * 2, avatarR * 2);
+          // Subtle 3D spherical sheen
+          const sheen = ctx.createRadialGradient(cx - avatarR * 0.35, cy - avatarR * 0.35, 2, cx, cy, avatarR);
+          sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+          sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+          sheen.addColorStop(1, 'rgba(0,0,0,0.28)');
+          ctx.fillStyle = sheen;
+          ctx.fillRect(cx - avatarR, cy - avatarR, avatarR * 2, avatarR * 2);
           ctx.restore();
         }
 
@@ -1446,13 +1563,7 @@ async function renderPitchOrTotwCanvas(opts = {}) {
           ctx.fillText('★', cx - avatarR + 4, cy - avatarR + 8.5);
         }
 
-        roundRect(cx + 15, cy - avatarR - 6, 46, 24, 12);
-        ctx.fillStyle = getRatingBadgeHex(p.rating);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 14.5px Inter, Arial, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(formatRatingComma(p.rating), cx + 38, cy - avatarR + 11);
+        draw3DRatingPill(cx + 15, cy - avatarR - 6, 46, 24, 12, getRatingBadgeHex(p.rating), formatRatingComma(p.rating), '900 14.5px Inter, Arial, sans-serif');
 
         // Ikon Goal / Assist / OG / Glove diperbesar agar jelas terlihat di HP
         const badgeR = row.length >= 4 ? 9.5 : 11;
@@ -1489,10 +1600,21 @@ async function renderPitchOrTotwCanvas(opts = {}) {
         ctx.textAlign = 'center';
         const fullNameLabel = `${p.number ? p.number + ' ' : ''}${p.name}`;
         ctx.font = row.length >= 4 ? '800 13.5px Inter, Arial, sans-serif' : '800 15px Inter, Arial, sans-serif';
-        ctx.fillStyle = '#ffffff';
         const wrappedLines = wrapTextLines(fullNameLabel, Math.max(106, colSpacing - 6), 2);
+        const maxLineW = wrappedLines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 0);
+        const pillW = Math.min(colSpacing - 4, maxLineW + 16);
+        const pillH = wrappedLines.length * 18 + 8;
+        const pillY = cy + avatarR + 8;
+        roundRect(cx - pillW / 2, pillY, pillW, pillH, 7);
+        ctx.fillStyle = 'rgba(0,0,0,0.58)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
         wrappedLines.forEach((lineStr, lIdx) => {
-          ctx.fillText(lineStr, cx, cy + avatarR + 22 + lIdx * 18);
+          ctx.fillText(lineStr, cx, pillY + 17 + lIdx * 18);
         });
       }
     }
@@ -2929,7 +3051,7 @@ async function renderFinancePosterCanvas() {
 
 export async function downloadFinancePNG() {
   if (!canAccessFinance()) {
-    showToast('Tab Kas hanya dapat diakses oleh Super Admin & Admin.', 'error');
+    showToast('Tab Kas hanya dapat diakses oleh Dr Doom & Avengers.', 'error');
     return;
   }
   const btn = document.getElementById('btn-download-finance-png');
@@ -2953,7 +3075,7 @@ export async function downloadFinancePNG() {
 
 export async function shareFinanceImageToWA() {
   if (!canAccessFinance()) {
-    showToast('Tab Kas hanya dapat diakses oleh Super Admin & Admin.', 'error');
+    showToast('Tab Kas hanya dapat diakses oleh Dr Doom & Avengers.', 'error');
     return;
   }
   const btn = document.getElementById('btn-share-finance-wa');

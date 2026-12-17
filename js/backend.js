@@ -208,7 +208,7 @@ export function saveState() {
 
 export async function pushToBackendServer(notifyUser = false) {
   if (store.currentRole === 'viewer') {
-    if (notifyUser) showToast('Mode Viewer hanya dapat membaca data.', 'error');
+    if (notifyUser) showToast('Mode Rangers hanya dapat membaca data.', 'error');
     return false;
   }
 

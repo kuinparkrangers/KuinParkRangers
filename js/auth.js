@@ -143,15 +143,15 @@ export function applyRolePermissionsUI() {
     if (store.currentRole === 'super_admin') {
       btn.className = 'px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-extrabold text-amber-300 flex items-center gap-1.5 transition';
       icon.className = 'fa-solid fa-crown';
-      label.textContent = 'Super Admin';
+      label.textContent = 'Dr Doom';
     } else if (store.currentRole === 'admin') {
       btn.className = 'px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-extrabold text-emerald-300 flex items-center gap-1.5 transition';
       icon.className = 'fa-solid fa-futbol';
-      label.textContent = 'Admin';
+      label.textContent = 'Avengers';
     } else {
       btn.className = 'px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-extrabold text-sky-300 flex items-center gap-1.5 transition';
       icon.className = 'fa-solid fa-eye';
-      label.textContent = 'Viewer';
+      label.textContent = 'Rangers';
     }
   }
 
@@ -165,14 +165,14 @@ export function applyRolePermissionsUI() {
     else el.classList.add('hidden');
   });
 
-  // Sesuaikan jumlah kolom navigasi bawah di layar mobile (6 untuk Viewer, 7 untuk Admin/Super Admin)
+  // Sesuaikan jumlah kolom navigasi bawah di layar mobile (5 untuk Rangers, 7 untuk Avengers/Dr Doom)
   const mobileNav = document.getElementById('mobile-bottom-nav');
   if (mobileNav) {
     mobileNav.classList.remove('grid-cols-5', 'grid-cols-6', 'grid-cols-7');
     if (canAccessFinance()) {
       mobileNav.classList.add('grid-cols-7');
     } else {
-      mobileNav.classList.add('grid-cols-6');
+      mobileNav.classList.add('grid-cols-5');
     }
   }
 
@@ -213,11 +213,11 @@ export function applyRolePermissionsUI() {
   const hint = document.getElementById('match-role-hint');
   if (hint) {
     if (isSuperAdmin()) {
-      hint.innerHTML = 'Mode <strong class="text-amber-300">Super Admin</strong>: Akses penuh mengatur liga, jadwal 12 match, susunan formasi, kas, sandi &amp; skor.';
+      hint.innerHTML = 'Mode <strong class="text-amber-300">Dr Doom</strong>: Akses penuh mengatur liga, jadwal 12 match, susunan formasi, kas, sandi, kunci match &amp; skor.';
     } else if (store.currentRole === 'admin') {
-      hint.innerHTML = 'Mode <strong class="text-emerald-300">Admin</strong>: Dapat mengatur jadwal liga, bobot rating, tim &amp; pemain tim, kehadiran, kas serta update skor.';
+      hint.innerHTML = 'Mode <strong class="text-emerald-300">Avengers</strong>: Dapat mengatur jadwal liga, bobot rating, tim &amp; pemain tim, kehadiran, kas serta update skor (selama match belum di-Lock Dr Doom).';
     } else {
-      hint.innerHTML = 'Mode <strong class="text-sky-300">Viewer</strong>: Tampilan baca saja (Read-Only) untuk melihat formasi, skor, profil pemain &amp; statistik.';
+      hint.innerHTML = 'Mode <strong class="text-sky-300">Rangers</strong>: Tampilan baca saja (Read-Only) untuk melihat formasi, skor, profil pemain &amp; statistik.';
     }
   }
 }
@@ -267,23 +267,23 @@ function refreshSuperAdminPinSettingsUI() {
       } else if (isCloudHashMode && hasAnyCloudHash) {
         const saLabel = hashes.super_admin ? '<strong class="text-amber-300 font-black">Kustom (Terenkripsi)</strong>' : `<strong class="text-zinc-300 font-black">Default (${escapeHtml(saPin)})</strong>`;
         const adLabel = hashes.admin ? '<strong class="text-emerald-300 font-black">Kustom (Terenkripsi)</strong>' : `<strong class="text-zinc-300 font-black">Default (${escapeHtml(adPin)})</strong>`;
-        pinDisplayEl.innerHTML = `<span>Super Admin: ${saLabel}</span><span>Admin: ${adLabel}</span>`;
+        pinDisplayEl.innerHTML = `<span>Dr Doom: ${saLabel}</span><span>Avengers: ${adLabel}</span>`;
       } else {
-        pinDisplayEl.innerHTML = `<span>Super Admin: <strong class="text-amber-300 font-black">${escapeHtml(saPin)}</strong></span><span>Admin: <strong class="text-emerald-300 font-black">${escapeHtml(adPin)}</strong></span>`;
+        pinDisplayEl.innerHTML = `<span>Dr Doom: <strong class="text-amber-300 font-black">${escapeHtml(saPin)}</strong></span><span>Avengers: <strong class="text-emerald-300 font-black">${escapeHtml(adPin)}</strong></span>`;
       }
     }
     if (pinHintEl) {
       pinHintEl.textContent = hidePlainInputs
-        ? 'Masukkan sandi baru pada kolom di bawah untuk mengganti sandi Super Admin / Admin.'
-        : `Sandi Aktif — Super Admin: ${saPin} • Admin: ${adPin}`;
+        ? 'Masukkan sandi baru pada kolom di bawah untuk mengganti sandi Dr Doom / Avengers.'
+        : `Sandi Aktif — Dr Doom: ${saPin} • Avengers: ${adPin}`;
     }
   } else {
     if (pinSettingsBox) pinSettingsBox.classList.add('hidden');
     if (pinDisplayEl) pinDisplayEl.innerHTML = '';
     if (pinHintEl) {
       pinHintEl.textContent = isStagingMode()
-        ? 'Mode Staging Lokal — Default Sandi Super Admin: 9999, Admin: 1234.'
-        : 'Hubungi Super Admin untuk mendapatkan sandi akses.';
+        ? 'Mode Staging Lokal — Default Sandi Dr Doom: 9999, Avengers: 1234.'
+        : 'Hubungi Dr Doom untuk mendapatkan sandi akses.';
     }
   }
 }
@@ -388,14 +388,14 @@ export async function handleConfirmRoleSwitch(e) {
   store.currentRole = targetRole;
   closeModal('modal-role-access');
   triggerRenderAll();
-  const labelMap = { super_admin: 'Super Admin', admin: 'Admin', viewer: 'Viewer (Read-Only)' };
+  const labelMap = { super_admin: 'Dr Doom', admin: 'Avengers', viewer: 'Rangers (Read-Only)' };
   showToast(`Berhasil beralih ke mode ${labelMap[targetRole] || targetRole}`);
 }
 
 export async function saveCustomRolePins(e) {
   if (e && typeof e.preventDefault === 'function') e.preventDefault();
   if (!isSuperAdmin()) {
-    showToast('Hanya Super Admin yang dapat mengubah sandi.', 'error');
+    showToast('Hanya Dr Doom yang dapat mengubah sandi.', 'error');
     return;
   }
 
@@ -407,7 +407,7 @@ export async function saveCustomRolePins(e) {
   const rawAdPin = adInput ? adInput.value.trim() : '';
 
   if (!rawSaPin && !rawAdPin) {
-    showToast('Isi sandi baru untuk Super Admin atau Admin terlebih dahulu.', 'error');
+    showToast('Isi sandi baru untuk Dr Doom atau Avengers terlebih dahulu.', 'error');
     return;
   }
   if ((rawSaPin && /\s/.test(rawSaPin)) || (rawAdPin && /\s/.test(rawAdPin))) {
@@ -434,8 +434,8 @@ export async function saveCustomRolePins(e) {
       }
       refreshSuperAdminPinSettingsUI();
       const changed = [];
-      if (rawSaPin) changed.push('Super Admin');
-      if (rawAdPin) changed.push('Admin');
+      if (rawSaPin) changed.push('Dr Doom');
+      if (rawAdPin) changed.push('Avengers');
       showToast(`Sandi ${changed.join(' & ')} berhasil diperbarui secara aman di server!`);
       return;
     }

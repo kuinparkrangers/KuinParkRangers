@@ -12,7 +12,7 @@ import {
   getPlayerPhotoForTeam,
   triggerRenderAll
 } from '../state.js';
-import { canManageLeague, canInputScore } from '../auth.js';
+import { canManageLeague, canInputScore, isSuperAdmin } from '../auth.js';
 import { saveState } from '../backend.js';
 import {
   getMatchEffectiveScores,
@@ -179,6 +179,34 @@ let quickEventState = {
 
 let goalAssistPairOpenMatchId = '';
 
+function canEditMatch(match, week = getActiveWeek()) {
+  if (!match) return false;
+  if (((week && week.locked) || match.locked) && !isSuperAdmin()) return false;
+  return canInputScore();
+}
+
+function canManageMatch(match, week = getActiveWeek()) {
+  if (!match) return false;
+  if (((week && week.locked) || match.locked) && !isSuperAdmin()) return false;
+  return canManageLeague();
+}
+
+export function toggleWeekMatchesLock(weekId) {
+  if (!isSuperAdmin()) {
+    showToast('Hanya Dr Doom yang dapat mengunci atau membuka kunci semua match pekan ini.', 'error');
+    return;
+  }
+  const weeks = (store.appState && store.appState.weeks) || [];
+  const week = weeks.find((w) => String(w.id) === String(weekId)) || getActiveWeek();
+  if (!week) return;
+  week.locked = !week.locked;
+  saveState();
+  renderMatchTab();
+  showToast(week.locked
+    ? `🔒 Semua match di ${week.name} dikunci oleh Dr Doom! Avengers tidak dapat mengedit match pekan ini.`
+    : `🔓 Kunci semua match di ${week.name} dibuka oleh Dr Doom.`);
+}
+
 export function toggleGoalAssistPairPanel(matchId) {
   goalAssistPairOpenMatchId = goalAssistPairOpenMatchId === String(matchId) ? '' : String(matchId);
   renderMatchTab();
@@ -186,11 +214,12 @@ export function toggleGoalAssistPairPanel(matchId) {
 
 export function addGoalAssistPair(e, matchId, side) {
   if (e && e.preventDefault) e.preventDefault();
-  if (!canInputScore()) return;
   const week = getActiveWeek();
-  if (!week) return;
-  const match = (week.matches || []).find((m) => m.id === matchId);
-  if (!match) return;
+  const match = week && week.matches ? week.matches.find((m) => m.id === matchId) : null;
+  if (!canEditMatch(match)) {
+    if (match && match.locked && !isSuperAdmin()) showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
 
   const sSide = side === 'away' ? 'away' : 'home';
   const scorerSel = document.getElementById(`pair-scorer-${matchId}-${sSide}`);
@@ -215,11 +244,13 @@ export function addGoalAssistPair(e, matchId, side) {
 }
 
 export function removeGoalAssistPair(matchId, linkIndex) {
-  if (!canInputScore()) return;
   const week = getActiveWeek();
-  if (!week) return;
-  const match = (week.matches || []).find((m) => m.id === matchId);
-  if (!match || !Array.isArray(match.goalAssistLinks)) return;
+  const match = week && week.matches ? week.matches.find((m) => m.id === matchId) : null;
+  if (!canEditMatch(match)) {
+    if (match && match.locked && !isSuperAdmin()) showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
+  if (!Array.isArray(match.goalAssistLinks)) return;
   if (linkIndex < 0 || linkIndex >= match.goalAssistLinks.length) return;
   match.goalAssistLinks.splice(linkIndex, 1);
   saveState();
@@ -240,11 +271,12 @@ export function setQuickMatchEventType(type) {
 
 export function submitQuickMatchEvent(e, matchId) {
   if (e && e.preventDefault) e.preventDefault();
-  if (!canInputScore()) return;
   const week = getActiveWeek();
-  if (!week) return;
-  const match = (week.matches || []).find((m) => m.id === matchId);
-  if (!match) return;
+  const match = week && week.matches ? week.matches.find((m) => m.id === matchId) : null;
+  if (!canEditMatch(match)) {
+    if (match && match.locked && !isSuperAdmin()) showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
 
   const side = quickEventState.side === 'away' ? 'away' : 'home';
   const type = quickEventState.type || 'goals';
@@ -596,6 +628,21 @@ export function renderMatchTab() {
       <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-extrabold">
         ${playedMatches} Selesai / ${totalMatches} Match
       </span>
+      ${isSuperAdmin() ? `
+        <button type="button" onclick="toggleWeekMatchesLock('${week.id}')" class="px-3 py-1 rounded-lg text-[11px] font-extrabold flex items-center gap-1.5 transition ${
+          week.locked
+            ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/45'
+            : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/40'
+        }" title="${week.locked ? 'Klik untuk membuka kunci semua match pekan ini (Dr Doom)' : 'Klik untuk mengunci semua match pekan ini agar Avengers tidak bisa mengedit'}">
+          <i class="fa-solid ${week.locked ? 'fa-lock' : 'fa-lock-open'}"></i>
+          <span>${week.locked ? 'Semua Match Terkunci (Dr Doom)' : 'Lock Semua Match'}</span>
+        </button>
+      ` : (week.locked ? `
+        <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/40 text-rose-300 font-extrabold flex items-center gap-1.5">
+          <i class="fa-solid fa-lock"></i>
+          <span>Terkunci (Dr Doom)</span>
+        </span>
+      ` : '')}
     `;
   }
 
@@ -742,7 +789,9 @@ export function renderMatchTab() {
   const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match, week);
   const motmPlayer = motm ? getPlayerById(motm.playerId) : null;
   const motmTeam = motm ? (motm.side === 'home' ? homeTeam : awayTeam) : null;
-  const allowScoreEdit = canInputScore();
+  const allowScoreEdit = canEditMatch(match, week);
+  const allowMatchManage = canManageMatch(match, week);
+  const isLocked = Boolean(week.locked) || Boolean(match.locked);
 
   boardContainer.innerHTML = `
     <div class="bg-kpr-card rounded-2xl border border-kpr-border overflow-hidden shadow-xl">
@@ -762,7 +811,7 @@ export function renderMatchTab() {
               </button>
             </div>
 
-            ${canInputScore() ? `
+            ${allowScoreEdit ? `
             <button onclick="toggleMatchPlayed('${match.id}')" class="px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition ${
               match.played
                 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
@@ -779,6 +828,11 @@ export function renderMatchTab() {
               <i class="fa-solid ${match.played ? 'fa-circle-check' : 'fa-clock'}"></i>
               <span>${match.played ? 'FULL TIME' : 'BELUM MAIN'}</span>
             </span>`}
+            ${isLocked ? `
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 flex items-center gap-1.5">
+              <i class="fa-solid fa-lock"></i>
+              <span>Terkunci (Dr Doom)</span>
+            </span>` : ''}
           </div>
 
           <div class="flex items-center gap-2 flex-wrap">
@@ -789,7 +843,7 @@ export function renderMatchTab() {
               <i class="fa-solid fa-chart-pie"></i>
               <span>Statistic</span>
             </button>
-            ${canManageLeague() ? `
+            ${allowMatchManage ? `
             <button onclick="deleteMatch('${match.id}')" class="w-9 h-9 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/50 text-xs flex items-center justify-center transition" title="Hapus Match" aria-label="Hapus Match">
               <i class="fa-solid fa-trash-can"></i>
             </button>` : ''}
@@ -804,7 +858,7 @@ export function renderMatchTab() {
               <div class="text-[10px] sm:text-[11px] text-zinc-400 mt-0.5 flex flex-col sm:flex-row sm:items-center sm:justify-end sm:gap-1 leading-tight">
                 <span class="whitespace-nowrap">${ratedHome.length} Pemain</span>
                 <span class="hidden sm:inline">•</span>
-                ${canManageLeague()
+                ${allowMatchManage
                   ? `<button type="button" onclick="toggleCleanSheetOverride('${match.id}', 'home')" class="whitespace-nowrap font-bold ${scores.homeCS ? 'text-emerald-400 hover:text-emerald-300' : 'text-zinc-400 hover:text-white'} underline decoration-dotted underline-offset-2 transition" title="Klik untuk ubah status Clean Sheet ${escapeHtml(homeTeam.name)}">${scores.homeCS ? 'Clean Sheet' : `Kebobolan ${scores.awayScore}`}</button>`
                   : (scores.homeCS ? '<span class="text-emerald-400 font-bold whitespace-nowrap">Clean Sheet</span>' : `<span class="whitespace-nowrap">Kebobolan ${scores.awayScore}</span>`)}
               </div>
@@ -828,7 +882,7 @@ export function renderMatchTab() {
               <div class="text-[10px] sm:text-[11px] text-zinc-400 mt-0.5 flex flex-col sm:flex-row sm:items-center sm:justify-start sm:gap-1 leading-tight">
                 <span class="whitespace-nowrap">${ratedAway.length} Pemain</span>
                 <span class="hidden sm:inline">•</span>
-                ${canManageLeague()
+                ${allowMatchManage
                   ? `<button type="button" onclick="toggleCleanSheetOverride('${match.id}', 'away')" class="whitespace-nowrap font-bold ${scores.awayCS ? 'text-emerald-400 hover:text-emerald-300' : 'text-zinc-400 hover:text-white'} underline decoration-dotted underline-offset-2 transition" title="Klik untuk ubah status Clean Sheet ${escapeHtml(awayTeam.name)}">${scores.awayCS ? 'Clean Sheet' : `Kebobolan ${scores.homeScore}`}</button>`
                   : (scores.awayCS ? '<span class="text-emerald-400 font-bold whitespace-nowrap">Clean Sheet</span>' : `<span class="whitespace-nowrap">Kebobolan ${scores.homeScore}</span>`)}
               </div>
@@ -1072,10 +1126,12 @@ export function viewMatchInfografis(matchId) {
 }
 
 export function updatePlayerMatchStat(matchId, side, playerId, field, delta) {
-  if (!canInputScore()) return;
   const week = getActiveWeek();
-  const match = week.matches.find((m) => m.id === matchId);
-  if (!match) return;
+  const match = week && week.matches ? week.matches.find((m) => m.id === matchId) : null;
+  if (!canEditMatch(match)) {
+    if (match && match.locked && !isSuperAdmin()) showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
   const entry = match.lineups[side].find((x) => String(x.playerId) === String(playerId));
   if (!entry) return;
   const maxVal = field === 'redCards' ? 1 : field === 'yellowCards' ? 2 : 99;
@@ -1096,10 +1152,12 @@ export function updatePlayerMatchStat(matchId, side, playerId, field, delta) {
 }
 
 export function updatePlayerMatchPos(matchId, side, playerId, newPos) {
-  if (!canManageLeague()) return;
   const week = getActiveWeek();
-  const match = week.matches.find((m) => m.id === matchId);
-  if (!match) return;
+  const match = week && week.matches ? week.matches.find((m) => m.id === matchId) : null;
+  if (!canManageMatch(match)) {
+    if (match && match.locked && !isSuperAdmin()) showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
   const entry = match.lineups[side].find((x) => String(x.playerId) === String(playerId));
   if (!entry) return;
   entry.pos = newPos;
@@ -1108,10 +1166,12 @@ export function updatePlayerMatchPos(matchId, side, playerId, newPos) {
 }
 
 export function removePlayerFromMatchLineup(matchId, side, playerId) {
-  if (!canManageLeague()) return;
   const week = getActiveWeek();
-  const match = week.matches.find((m) => m.id === matchId);
-  if (!match) return;
+  const match = week && week.matches ? week.matches.find((m) => m.id === matchId) : null;
+  if (!canManageMatch(match)) {
+    if (match && match.locked && !isSuperAdmin()) showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
   const sPid = String(playerId);
   match.lineups[side] = match.lineups[side].filter((x) => String(x.playerId) !== sPid);
   if (side === 'home') {
@@ -1126,12 +1186,14 @@ export function removePlayerFromMatchLineup(matchId, side, playerId) {
 }
 
 export function addPlayerToMatchLineup(matchId, side) {
-  if (!canManageLeague()) return;
   const sel = document.getElementById(`add-lineup-sel-${side}`);
   if (!sel || !sel.value) return;
   const week = getActiveWeek();
-  const match = week.matches.find((m) => m.id === matchId);
-  if (!match) return;
+  const match = week && week.matches ? week.matches.find((m) => m.id === matchId) : null;
+  if (!canManageMatch(match)) {
+    if (match && match.locked && !isSuperAdmin()) showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
   const sPid = String(sel.value);
   const teamId = side === 'home' ? match.homeTeamId : match.awayTeamId;
   const team = week.teams.find((t) => t.id === teamId);
@@ -1176,10 +1238,12 @@ export function addPlayerToMatchLineup(matchId, side) {
 }
 
 export function toggleCleanSheetOverride(matchId, side) {
-  if (!canManageLeague()) return;
   const week = getActiveWeek();
-  const match = week.matches.find((m) => m.id === matchId);
-  if (!match) return;
+  const match = week && week.matches ? week.matches.find((m) => m.id === matchId) : null;
+  if (!canManageMatch(match)) {
+    if (match && match.locked && !isSuperAdmin()) showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
   const scores = getMatchEffectiveScores(match);
   if (side === 'home') match.homeCleanSheetOverride = !scores.homeCS;
   else match.awayCleanSheetOverride = !scores.awayCS;
@@ -1188,11 +1252,14 @@ export function toggleCleanSheetOverride(matchId, side) {
 }
 
 export function toggleMatchPlayed(matchId) {
-  if (!canInputScore()) return;
   const week = getActiveWeek();
-  const match = week.matches.find((m) => m.id === matchId);
-  if (!match) return;
+  const match = week && week.matches ? week.matches.find((m) => m.id === matchId) : null;
+  if (!canEditMatch(match)) {
+    if (match && match.locked && !isSuperAdmin()) showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
   match.played = !match.played;
+  if (!match.played) match.locked = false;
   saveState();
   renderMatchTab();
   showToast(match.played ? 'Match ditandai Selesai & masuk statistik!' : 'Status match diubah menjadi Belum Selesai.');
@@ -1201,6 +1268,10 @@ export function toggleMatchPlayed(matchId) {
 export function openAddMatchModal() {
   if (!canManageLeague()) return;
   const week = getActiveWeek();
+  if (week && week.locked && !isSuperAdmin()) {
+    showToast('Semua match pekan ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
   if (!week || week.teams.length < 2) {
     showToast('Minimal harus ada 2 tim di pekan ini untuk membuat match.', 'error');
     return;
@@ -1264,6 +1335,10 @@ export function handleCreateMatch(e) {
 export function openBatchMatchModal() {
   if (!canManageLeague()) return;
   const week = getActiveWeek();
+  if (week && week.locked && !isSuperAdmin()) {
+    showToast('Semua match pekan ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
   if (!week || week.teams.length < 2) {
     showToast('Minimal harus ada 2 tim di pekan ini.', 'error');
     return;
@@ -1452,8 +1527,12 @@ export function handleCreateBatchMatches(e) {
 }
 
 export function deleteMatch(matchId) {
-  if (!canManageLeague()) return;
   const week = getActiveWeek();
+  const match = week && week.matches ? week.matches.find((m) => m.id === matchId) : null;
+  if (!canManageMatch(match)) {
+    if (match && match.locked && !isSuperAdmin()) showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
   openConfirmModal('Hapus Pertandingan?', 'Data gol, assist, dan rating pada match ini akan dihapus.', () => {
     week.matches = week.matches.filter((m) => m.id !== matchId);
     store.appState.activeMatchId = week.matches.length > 0 ? week.matches[0].id : '';

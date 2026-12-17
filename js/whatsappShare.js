@@ -277,7 +277,7 @@ export async function shareRsvpWhatsApp(openDirect = false) {
 
 export async function shareFinanceWhatsApp(openDirect = false) {
   if (!canAccessFinance()) {
-    showToast('Tab Kas hanya dapat diakses oleh Super Admin & Admin.', 'error');
+    showToast('Tab Kas hanya dapat diakses oleh Dr Doom & Avengers.', 'error');
     return;
   }
   const text = buildFinanceWhatsAppText();
