@@ -827,7 +827,7 @@ async function initApp() {
         ? 'Menyiapkan mode Staging Lokal...'
         : isProdFirstLoad
         ? 'Mengambil data terbaru KUIN PARK RANGERS...'
-        : 'Menyinkronkan pembaruan dari Google Sheets...';
+        : 'Football, Brotherhood, Respect.';
   }
 
   // Kunjungan pertama tanpa cache: tunggu hingga maksimal 12 detik agar data asli benar-benar masuk sebelum splash ditutup.
