@@ -301,7 +301,7 @@ function switchTab(tabName) {
   document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
     const dt = btn.getAttribute('data-tab');
     const isActive = dt === tabName;
-    const restrictedCls = dt === 'finance'
+    const restrictedCls = (dt === 'finance' || dt === 'players')
       ? (financeAllowed ? ' admin-or-super-only' : ' admin-or-super-only hidden')
       : '';
     if (isActive) {
