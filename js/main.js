@@ -113,7 +113,7 @@ import {
   addGoalAssistPair,
   removeGoalAssistPair,
   toggleWeekMatchesLock
-} from './tabs/match.js?v=2.62';
+} from './tabs/match.js?v=2.67';
 import {
   renderInfografisTab,
   toggleStatisticMenu,
@@ -213,7 +213,7 @@ import {
   handleAddClubTransaction,
   deleteClubTransaction
 } from './tabs/finance.js';
-import { openPlayerProfileModal } from './playerProfile.js?v=2.64';
+import { openPlayerProfileModal } from './playerProfile.js?v=2.67';
 import {
   shareMatchWhatsApp,
   shareRecapWhatsApp,

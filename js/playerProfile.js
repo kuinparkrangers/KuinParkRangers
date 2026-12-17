@@ -513,5 +513,10 @@ export function openPlayerProfileModal(playerId) {
     </div>
   `;
 
+  bodyEl.scrollTop = 0;
   openModal('modal-player-profile');
+  bodyEl.scrollTop = 0;
+  requestAnimationFrame(() => {
+    bodyEl.scrollTop = 0;
+  });
 }
