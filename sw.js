@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kpr-match-hub-v2.60';
+const CACHE_NAME = 'kpr-match-hub-v2.61';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -63,16 +63,36 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first aman Safari untuk aset same-origin dengan fallback cache offline
+  // Navigasi HTML (index.html): Network-First agar versi terbaru langsung terdeteksi, fallback ke cache saat offline
+  if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const cloned = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, cloned)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((cached) => cached || Response.error()))
+    );
+    return;
+  }
+
+  // Aset statis same-origin (JS/CSS/ikon): Stale-While-Revalidate agar buka instan dari cache sambil update di background
   event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.status === 200) {
-          const cloned = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, cloned)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(req).then((cached) => cached || Response.error()))
+    caches.match(req).then((cached) => {
+      const networkFetch = fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const cloned = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, cloned)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => cached || Response.error());
+
+      return cached || networkFetch;
+    })
   );
 });

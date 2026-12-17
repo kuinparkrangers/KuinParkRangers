@@ -838,22 +838,24 @@ async function initApp() {
         : 'Football, Brotherhood, Respect.';
   }
 
-  // Kunjungan pertama tanpa cache: tunggu hingga maksimal 12 detik agar data asli benar-benar masuk sebelum splash ditutup.
-  // Kunjungan berikutnya (sudah ada cache data asli): maksimal 2.2 detik lalu lanjut sync di background.
-  const maxWaitMs = isProdFirstLoad ? 12000 : 2200;
-  let synced = false;
-  try {
-    synced = await Promise.race([
-      initBackendSync(),
-      new Promise((resolve) => setTimeout(() => resolve(false), maxWaitMs))
-    ]);
-  } catch (e) {}
-
-  if (isProdFirstLoad && !synced) {
-    renderAll();
+  // Kunjungan pertama tanpa cache: tunggu maksimal 5.5 detik agar data asli masuk sebelum splash ditutup.
+  // Kunjungan berikutnya (sudah ada cache): tampil instan (<0.5 dtk) dan sync di background tanpa memblokir UI.
+  if (isProdFirstLoad) {
+    let synced = false;
+    try {
+      synced = await Promise.race([
+        initBackendSync(),
+        new Promise((resolve) => setTimeout(() => resolve(false), 5500))
+      ]);
+    } catch (e) {}
+    if (!synced) {
+      renderAll();
+    }
+  } else {
+    initBackendSync().catch(() => {});
   }
 
-  hideBrandSplashScreen(700, splashStart);
+  hideBrandSplashScreen(450, splashStart);
 }
 
 if (document.readyState === 'loading') {
