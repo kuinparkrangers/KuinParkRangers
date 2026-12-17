@@ -9,7 +9,8 @@ import {
   renderTeamCrestHTML,
   formatRatingComma,
   getRatingBadgeHex,
-  escapeHtml
+  escapeHtml,
+  bindTableScrollEndHints
 } from '../utils.js';
 
 export function renderRecapTab() {
@@ -37,12 +38,12 @@ export function renderRecapTab() {
   document.getElementById('recap-standings-tbody').innerHTML = standingsList.length === 0
     ? `<tr><td colspan="10" class="py-6 text-center text-zinc-500">Belum ada data pertandingan selesai.</td></tr>`
     : standingsList.map((s, idx) => `
-      <tr class="hover:bg-white/[0.02]">
-        <td class="py-3 px-3 sm:px-4 font-black text-zinc-400 whitespace-nowrap">${idx + 1}</td>
-        <td class="py-3 px-3 sm:px-4 whitespace-nowrap">
-          <div class="flex items-center gap-2">
+      <tr class="group hover:bg-white/[0.02]">
+        <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#1f1f24] py-3 px-2.5 font-black text-zinc-400 whitespace-nowrap w-9 min-w-[36px]">${idx + 1}</td>
+        <td class="sticky left-9 z-20 bg-[#18181b] group-hover:bg-[#1f1f24] py-3 px-3 min-w-[135px] max-w-[165px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
+          <div class="flex items-center gap-2 min-w-0">
             ${renderTeamCrestHTML(s, 'w-6 h-6 rounded-lg shrink-0', 'text-[9px]')}
-            <span class="font-extrabold text-white whitespace-nowrap">${escapeHtml(s.name)}</span>
+            <span class="font-extrabold text-white truncate">${escapeHtml(s.name)}</span>
           </div>
         </td>
         <td class="py-3 px-3 text-center font-bold text-zinc-300">${s.p}</td>
@@ -101,21 +102,25 @@ export function renderRecapTab() {
   `;
   }).join('');
 
-  document.getElementById('recap-players-tbody').innerHTML = statsList.length === 0
-    ? `<tr><td colspan="13" class="py-6 text-center text-zinc-500">Belum ada pemain dengan catatan pertandingan selesai.</td></tr>`
-    : statsList.map((rec, idx) => {
+  const limitEl = document.getElementById('recap-stats-limit');
+  const limitVal = limitEl ? String(limitEl.value || 'ALL') : 'ALL';
+  const limitNum = limitVal === 'ALL' ? 0 : parseInt(limitVal, 10) || 0;
+  const visibleStatsList = limitNum > 0 ? statsList.slice(0, limitNum) : statsList;
+
+  document.getElementById('recap-players-tbody').innerHTML = visibleStatsList.length === 0
+    ? `<tr><td colspan="12" class="py-6 text-center text-zinc-500">Belum ada pemain dengan catatan pertandingan selesai.</td></tr>`
+    : visibleStatsList.map((rec) => {
       const playedRoles = ['GK', 'DEF', 'MID', 'FWD'].filter((pos) => rec.posCounts && rec.posCounts[pos] > 0);
       const roleSummary = playedRoles.length > 1 ? playedRoles.join('/') : rec.primaryPos;
       const pPhoto = getPlayerPhotoForTeam(rec.player, null, photoWeek, rec.primaryPos) || buildAvatarDataUri(rec.player.name);
       return `
-      <tr onclick="openPlayerProfileModal('${rec.player.id}')" class="hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil Pemain">
-        <td class="py-3 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
-        <td class="py-3 px-3 whitespace-nowrap">
-          <div class="flex items-center gap-2.5">
-            <img src="${pPhoto}" alt="${escapeHtml(rec.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
-            <div>
-              <div class="font-extrabold text-white hover:text-pink-400 whitespace-nowrap">${escapeHtml(rec.player.name)}</div>
-              <div class="text-[10px] text-zinc-400 whitespace-nowrap">${rec.player.number ? '#' + escapeHtml(rec.player.number) + ' • ' : ''}${escapeHtml(roleSummary)}</div>
+      <tr onclick="openPlayerProfileModal('${rec.player.id}')" class="group hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil Pemain">
+        <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-3 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
+          <div class="flex items-center gap-2 min-w-0">
+            <img src="${pPhoto}" alt="${escapeHtml(rec.player.name)}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0" />
+            <div class="min-w-0">
+              <div class="font-extrabold text-white hover:text-pink-400 truncate">${escapeHtml(rec.player.name)}</div>
+              <div class="text-[10px] text-zinc-400 truncate">${rec.player.number ? '#' + escapeHtml(rec.player.number) + ' • ' : ''}${escapeHtml(roleSummary)}</div>
             </div>
           </div>
         </td>
@@ -144,18 +149,17 @@ export function renderRecapTab() {
   if (gkTbody) {
     const gkList = computeGoalkeeperStats(targetWeeks);
     gkTbody.innerHTML = gkList.length === 0
-      ? `<tr><td colspan="8" class="py-6 text-center text-zinc-500">Belum ada pemain yang tercatat bermain sebagai Kiper (GK) pada cakupan ini.</td></tr>`
-      : gkList.map((gk, idx) => `
-        <tr onclick="openPlayerProfileModal('${gk.player.id}')" class="hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil ${escapeHtml(gk.player.name)}">
-          <td class="py-3 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
-          <td class="py-3 px-3 whitespace-nowrap">
-            <div class="flex items-center gap-2.5">
-              <img src="${getPlayerPhotoForTeam(gk.player, null, photoWeek, 'GK') || buildAvatarDataUri(gk.player.name)}" alt="${escapeHtml(gk.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
-              <div>
-                <div class="font-extrabold text-white hover:text-cyan-300 whitespace-nowrap">${escapeHtml(gk.player.name)}</div>
-                <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 whitespace-nowrap">
-                  <span class="px-1.5 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-black text-[9px]">GK</span>
-                  ${gk.gkWeeks && gk.gkWeeks.length > 0 ? `<span>${escapeHtml(gk.gkWeeks.join(', '))}</span>` : ''}
+      ? `<tr><td colspan="7" class="py-6 text-center text-zinc-500">Belum ada pemain yang tercatat bermain sebagai Kiper (GK) pada cakupan ini.</td></tr>`
+      : gkList.map((gk) => `
+        <tr onclick="openPlayerProfileModal('${gk.player.id}')" class="group hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil ${escapeHtml(gk.player.name)}">
+          <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-3 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
+            <div class="flex items-center gap-2 min-w-0">
+              <img src="${getPlayerPhotoForTeam(gk.player, null, photoWeek, 'GK') || buildAvatarDataUri(gk.player.name)}" alt="${escapeHtml(gk.player.name)}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
+              <div class="min-w-0">
+                <div class="font-extrabold text-white hover:text-cyan-300 truncate">${escapeHtml(gk.player.name)}</div>
+                <div class="text-[10px] text-zinc-400 flex items-center gap-1 truncate">
+                  <span class="px-1.5 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-black text-[9px] shrink-0">GK</span>
+                  ${gk.gkWeeks && gk.gkWeeks.length > 0 ? `<span class="truncate">${escapeHtml(gk.gkWeeks.join(', '))}</span>` : ''}
                 </div>
               </div>
             </div>
@@ -171,4 +175,7 @@ export function renderRecapTab() {
         </tr>
       `).join('');
   }
+
+  const recapSec = document.getElementById('tab-recap');
+  if (recapSec) bindTableScrollEndHints(recapSec);
 }

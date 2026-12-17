@@ -200,3 +200,32 @@ export function showToast(msg, type = 'success') {
     toast.classList.add('opacity-0', 'translate-y-3');
   }, 3200);
 }
+
+export function bindTableScrollEndHints(rootEl = document) {
+  const wraps = (rootEl || document).querySelectorAll('[data-scroll-hint-wrap]');
+  wraps.forEach((wrap) => {
+    const scroller = wrap.querySelector('[data-scroll-hint-scroller]');
+    const btn = wrap.querySelector('[data-scroll-back-btn]');
+    if (!scroller || !btn) return;
+
+    const updateHint = () => {
+      const hasOverflow = scroller.scrollWidth > scroller.clientWidth + 14;
+      const atEnd = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 8;
+      if (hasOverflow && atEnd) {
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+    };
+
+    if (!scroller.dataset.scrollHintBound) {
+      scroller.dataset.scrollHintBound = '1';
+      scroller.addEventListener('scroll', updateHint, { passive: true });
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        scroller.scrollTo({ left: 0, behavior: 'smooth' });
+      });
+    }
+    updateHint();
+  });
+}

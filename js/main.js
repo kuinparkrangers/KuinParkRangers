@@ -83,6 +83,7 @@ import {
   setMatchStatusFilter,
   setMatchStatsTeamFilter,
   setMatchStatsSortBy,
+  setMatchStatsLimit,
   stepActiveMatch,
   selectMatch,
   viewMatchInfografis,
@@ -113,7 +114,7 @@ import {
   addGoalAssistPair,
   removeGoalAssistPair,
   toggleWeekMatchesLock
-} from './tabs/match.js?v=2.67';
+} from './tabs/match.js?v=2.68';
 import {
   renderInfografisTab,
   toggleStatisticMenu,
@@ -197,7 +198,7 @@ import {
   resetPlayerForm,
   deleteMasterPlayer
 } from './tabs/players.js';
-import { renderRecapTab } from './tabs/recap.js';
+import { renderRecapTab } from './tabs/recap.js?v=2.68';
 import {
   renderFinanceTab,
   handleQuickUpdateFee,
@@ -227,7 +228,7 @@ import {
   closeModal,
   openConfirmModal,
   showToast
-} from './utils.js?v=2.66';
+} from './utils.js?v=2.68';
 import {
   initCustomSelects,
   syncAllCustomSelects
@@ -656,6 +657,7 @@ Object.assign(window, {
   setMatchStatusFilter,
   setMatchStatsTeamFilter,
   setMatchStatsSortBy,
+  setMatchStatsLimit,
   stepActiveMatch,
   selectMatch,
   viewMatchInfografis,

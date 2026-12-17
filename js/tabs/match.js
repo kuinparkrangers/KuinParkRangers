@@ -34,7 +34,8 @@ import {
   openModal,
   closeModal,
   openConfirmModal,
-  showToast
+  showToast,
+  bindTableScrollEndHints
 } from '../utils.js';
 
 export function handleUpdateCurrentWeekMeta(e) {
@@ -67,6 +68,11 @@ export function setMatchStatsTeamFilter(filterVal) {
 
 export function setMatchStatsSortBy(sortVal) {
   store.matchStatsSortBy = sortVal || 'points';
+  renderMatchTab();
+}
+
+export function setMatchStatsLimit(limitVal) {
+  store.matchStatsLimit = limitVal || 'ALL';
   renderMatchTab();
 }
 
@@ -926,12 +932,16 @@ export function renderMatchTab() {
       </div>
     </div>
   `;
+  bindTableScrollEndHints(boardContainer);
   document.dispatchEvent(new CustomEvent('kpr:sync-selects'));
 }
 
 function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
   const statsBundle = getMatchWeekFilteredStats(week, match);
   const { filterValue, filterLabel, sortBy, players, goalkeepers } = statsBundle;
+  const limitVal = String(store.matchStatsLimit || 'ALL');
+  const limitNum = limitVal === 'ALL' ? 0 : parseInt(limitVal, 10) || 0;
+  const visiblePlayers = limitNum > 0 ? players.slice(0, limitNum) : players;
 
   const teamOptionsHtml = [
     `<option value="ALL_WEEK" ${filterValue === 'ALL_WEEK' ? 'selected' : ''}>Semua Pemain Pekan Ini</option>`,
@@ -965,6 +975,12 @@ function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
             <option value="cleanSheets" ${sortBy === 'cleanSheets' ? 'selected' : ''}>Urut: Clean Sheet</option>
             <option value="motm" ${sortBy === 'motm' ? 'selected' : ''}>Urut: MOTM</option>
           </select>
+          <select id="match-stats-limit" onchange="setMatchStatsLimit(this.value)" class="bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
+            <option value="5" ${limitVal === '5' ? 'selected' : ''}>Tampil: 5 Pemain</option>
+            <option value="10" ${limitVal === '10' ? 'selected' : ''}>Tampil: 10 Pemain</option>
+            <option value="15" ${limitVal === '15' ? 'selected' : ''}>Tampil: 15 Pemain</option>
+            <option value="ALL" ${limitVal === 'ALL' ? 'selected' : ''}>Tampil: Semua</option>
+          </select>
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="btn-preview-match-players-png" type="button" onclick="previewMatchPlayersTablePNG()" class="w-9 h-9 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 text-xs flex items-center justify-center transition disabled:opacity-60" title="Preview PNG Statistik Pemain" aria-label="Preview PNG Statistik Pemain">
               <i class="fa-solid fa-eye"></i>
@@ -979,43 +995,42 @@ function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
         </div>
       </div>
 
-      <div class="overflow-x-auto relative">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr class="bg-[#202024] text-zinc-300 uppercase text-[10px] sm:text-[10.5px] font-extrabold tracking-wider border-b border-kpr-border">
-              <th class="sticky left-0 z-30 bg-[#202024] py-3 px-2 text-center w-8 min-w-[32px]">#</th>
-              <th class="sticky left-8 z-30 bg-[#202024] py-3 px-2.5 sm:px-3 min-w-[140px] max-w-[160px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">Pemain</th>
-              <th class="py-3 px-2.5 text-center whitespace-nowrap">Main</th>
-              <th class="py-3 px-2.5 text-center whitespace-nowrap text-emerald-400">Menang</th>
-              <th class="py-3 px-2.5 text-center whitespace-nowrap">Seri</th>
-              <th class="py-3 px-2.5 text-center whitespace-nowrap text-rose-400">Kalah</th>
-              <th class="py-3 px-2.5 text-center whitespace-nowrap text-emerald-300">Goal</th>
-              <th class="py-3 px-2.5 text-center whitespace-nowrap text-sky-400">Assist</th>
-              <th class="py-3 px-2.5 text-center whitespace-nowrap text-teal-300">CS</th>
-              <th class="py-3 px-2.5 text-center whitespace-nowrap">KK/KM</th>
-              <th class="py-3 px-2.5 text-center whitespace-nowrap text-amber-400">MOTM</th>
-              <th class="py-3 px-2.5 text-center whitespace-nowrap text-sky-300">Rating</th>
-              <th class="py-3 px-3.5 text-center whitespace-nowrap text-pink-400">Total Poin</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-kpr-border/60">
-            ${players.length === 0 ? `
-              <tr><td colspan="13" class="py-6 text-center text-zinc-500">Belum ada catatan statistik pemain untuk filter ini.</td></tr>
-            ` : players.map((rec, idx) => `
-              <tr onclick="openPlayerProfileModal('${rec.player.id}')" class="group hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil &amp; Statistik Karier">
-                <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-2.5 px-2 text-center font-black text-zinc-400 w-8 min-w-[32px]">${idx + 1}</td>
-                <td class="sticky left-8 z-20 bg-[#18181b] group-hover:bg-[#222226] py-2.5 px-2.5 sm:px-3 min-w-[140px] max-w-[160px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <img src="${getPlayerPhotoForTeam(rec.player, { name: rec.weekTeamName, color: rec.weekTeamColor }, week, rec.primaryPos) || buildAvatarDataUri(rec.player.name, rec.weekTeamColor)}" alt="${escapeHtml(rec.player.name)}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0 border border-white/10" />
-                    <div class="min-w-0">
-                      <div class="font-extrabold text-white hover:text-pink-400 truncate">${escapeHtml(rec.player.name)}</div>
-                      <div class="text-[10px] text-zinc-400 flex items-center gap-1 truncate">
-                        <span class="font-bold text-zinc-300 shrink-0">${escapeHtml(rec.primaryPos)}</span>
-                        ${rec.weekTeamName ? `<span>•</span><span class="inline-flex items-center gap-1 truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${rec.weekTeamColor};"></span><span class="truncate">${escapeHtml(rec.weekTeamName)}</span></span>` : ''}
+      <div class="relative" data-scroll-hint-wrap>
+        <div class="overflow-x-auto" data-scroll-hint-scroller>
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-[#202024] text-zinc-300 uppercase text-[10px] sm:text-[10.5px] font-extrabold tracking-wider border-b border-kpr-border">
+                <th class="sticky left-0 z-30 bg-[#202024] py-3 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">Pemain</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap">Main</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap text-emerald-400">Menang</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap">Seri</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap text-rose-400">Kalah</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap text-emerald-300">Goal</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap text-sky-400">Assist</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap text-teal-300">CS</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap">KK/KM</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap text-amber-400">MOTM</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap text-sky-300">Rating</th>
+                <th class="py-3 px-3.5 text-center whitespace-nowrap text-pink-400">Total Poin</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-kpr-border/60">
+              ${visiblePlayers.length === 0 ? `
+                <tr><td colspan="12" class="py-6 text-center text-zinc-500">Belum ada catatan statistik pemain untuk filter ini.</td></tr>
+              ` : visiblePlayers.map((rec) => `
+                <tr onclick="openPlayerProfileModal('${rec.player.id}')" class="group hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil &amp; Statistik Karier">
+                  <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-2.5 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <img src="${getPlayerPhotoForTeam(rec.player, { name: rec.weekTeamName, color: rec.weekTeamColor }, week, rec.primaryPos) || buildAvatarDataUri(rec.player.name, rec.weekTeamColor)}" alt="${escapeHtml(rec.player.name)}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0 border border-white/10" />
+                      <div class="min-w-0">
+                        <div class="font-extrabold text-white hover:text-pink-400 truncate">${escapeHtml(rec.player.name)}</div>
+                        <div class="text-[10px] text-zinc-400 flex items-center gap-1 truncate">
+                          <span class="font-bold text-zinc-300 shrink-0">${escapeHtml(rec.primaryPos)}</span>
+                          ${rec.weekTeamName ? `<span>•</span><span class="inline-flex items-center gap-1 truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${rec.weekTeamColor};"></span><span class="truncate">${escapeHtml(rec.weekTeamName)}</span></span>` : ''}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </td>
+                  </td>
                 <td class="py-2.5 px-2.5 text-center font-bold text-zinc-300 tabular-nums">${rec.matches}</td>
                 <td class="py-2.5 px-2 text-center font-extrabold text-emerald-400 tabular-nums">${rec.wins}</td>
                 <td class="py-2.5 px-2 text-center font-bold text-zinc-400 tabular-nums">${rec.draws}</td>
@@ -1034,8 +1049,13 @@ function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
                 <td class="py-2.5 px-4 text-center font-black text-pink-400 text-sm tabular-nums">${rec.points}</td>
               </tr>
             `).join('')}
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
+        <button type="button" data-scroll-back-btn class="hidden absolute right-2.5 bottom-2.5 z-40 px-3 py-1.5 rounded-full bg-pink-600/95 hover:bg-pink-500 text-white text-[11px] font-extrabold shadow-lg border border-white/20 flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>Geser ke kiri</span>
+        </button>
       </div>
     </div>
 
@@ -1062,50 +1082,54 @@ function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr class="bg-kpr-elevated text-zinc-400 uppercase text-[10px] tracking-wider border-b border-kpr-border">
-              <th class="py-3 px-3 text-center w-10">#</th>
-              <th class="py-3 px-3">Kiper (GK)</th>
-              <th class="py-3 px-2.5 text-center">Main GK</th>
-              <th class="py-3 px-2.5 text-center">M-S-K</th>
-              <th class="py-3 px-3 text-center text-rose-400">Kebobolan</th>
-              <th class="py-3 px-3 text-center text-amber-300">Keb/Match</th>
-              <th class="py-3 px-3 text-center text-emerald-400">Clean Sheet</th>
-              <th class="py-3 px-4 text-center text-cyan-300">Avg Rating GK</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-kpr-border/60">
-            ${goalkeepers.length === 0 ? `
-              <tr><td colspan="8" class="py-6 text-center text-zinc-500">Belum ada pemain yang tercatat bermain sebagai Kiper (GK) untuk filter ini.</td></tr>
-            ` : goalkeepers.map((gk, idx) => `
-              <tr onclick="openPlayerProfileModal('${gk.player.id}')" class="hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil ${escapeHtml(gk.player.name)}">
-                <td class="py-2.5 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
-                <td class="py-2.5 px-3 whitespace-nowrap">
-                  <div class="flex items-center gap-2.5">
-                    <img src="${getPlayerPhotoForTeam(gk.player, { name: gk.weekTeamName, color: gk.weekTeamColor }, week, 'GK') || buildAvatarDataUri(gk.player.name, gk.weekTeamColor)}" alt="${escapeHtml(gk.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
-                    <div>
-                      <div class="font-extrabold text-white hover:text-cyan-300 whitespace-nowrap">${escapeHtml(gk.player.name)}</div>
-                      <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 whitespace-nowrap">
-                        <span class="px-1.5 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-black text-[9px]">GK</span>
-                        ${gk.weekTeamName ? `<span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${gk.weekTeamColor};"></span>${escapeHtml(gk.weekTeamName)}</span>` : ''}
+      <div class="relative" data-scroll-hint-wrap>
+        <div class="overflow-x-auto" data-scroll-hint-scroller>
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-[#202024] text-zinc-300 uppercase text-[10px] sm:text-[10.5px] font-extrabold tracking-wider border-b border-kpr-border">
+                <th class="sticky left-0 z-30 bg-[#202024] py-3 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">Kiper (GK)</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap">Main GK</th>
+                <th class="py-3 px-2.5 text-center whitespace-nowrap">M-S-K</th>
+                <th class="py-3 px-3 text-center whitespace-nowrap text-rose-400">Kebobolan</th>
+                <th class="py-3 px-3 text-center whitespace-nowrap text-amber-300">Rata2/Laga</th>
+                <th class="py-3 px-3 text-center whitespace-nowrap text-emerald-400">Clean Sheet</th>
+                <th class="py-3 px-4 text-center whitespace-nowrap text-cyan-300">Avg Rating GK</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-kpr-border/60">
+              ${goalkeepers.length === 0 ? `
+                <tr><td colspan="7" class="py-6 text-center text-zinc-500">Belum ada pemain yang tercatat bermain sebagai Kiper (GK) untuk filter ini.</td></tr>
+              ` : goalkeepers.map((gk) => `
+                <tr onclick="openPlayerProfileModal('${gk.player.id}')" class="group hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil ${escapeHtml(gk.player.name)}">
+                  <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-2.5 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <img src="${getPlayerPhotoForTeam(gk.player, { name: gk.weekTeamName, color: gk.weekTeamColor }, week, 'GK') || buildAvatarDataUri(gk.player.name, gk.weekTeamColor)}" alt="${escapeHtml(gk.player.name)}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
+                      <div class="min-w-0">
+                        <div class="font-extrabold text-white hover:text-cyan-300 truncate">${escapeHtml(gk.player.name)}</div>
+                        <div class="text-[10px] text-zinc-400 flex items-center gap-1 truncate">
+                          <span class="px-1.5 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-black text-[9px] shrink-0">GK</span>
+                          ${gk.weekTeamName ? `<span class="inline-flex items-center gap-1 truncate"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${gk.weekTeamColor};"></span><span class="truncate">${escapeHtml(gk.weekTeamName)}</span></span>` : ''}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </td>
-                <td class="py-2.5 px-2.5 text-center font-bold text-zinc-200 tabular-nums">${gk.gkMatches}</td>
-                <td class="py-2.5 px-2.5 text-center text-zinc-300 font-semibold whitespace-nowrap tabular-nums">${gk.gkWins}-${gk.gkDraws}-${gk.gkLosses}</td>
-                <td class="py-2.5 px-3 text-center font-black text-rose-400 text-sm tabular-nums">${gk.gkConceded}</td>
-                <td class="py-2.5 px-3 text-center font-bold text-amber-300 tabular-nums">${gk.gkAvgConceded.toFixed(2).replace('.', ',')}</td>
-                <td class="py-2.5 px-3 text-center font-black text-emerald-400 text-sm tabular-nums">${gk.gkCleanSheets}</td>
-                <td class="py-2.5 px-4 text-center">
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black text-white tabular-nums" style="background-color:${getRatingBadgeHex(gk.gkAvgRating)};">${formatRatingComma(gk.gkAvgRating)}</span>
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
+                  </td>
+                  <td class="py-2.5 px-2.5 text-center font-bold text-zinc-200 tabular-nums">${gk.gkMatches}</td>
+                  <td class="py-2.5 px-2.5 text-center text-zinc-300 font-semibold whitespace-nowrap tabular-nums">${gk.gkWins}-${gk.gkDraws}-${gk.gkLosses}</td>
+                  <td class="py-2.5 px-3 text-center font-black text-rose-400 text-sm tabular-nums">${gk.gkConceded}</td>
+                  <td class="py-2.5 px-3 text-center font-bold text-amber-300 tabular-nums">${gk.gkAvgConceded.toFixed(2).replace('.', ',')}</td>
+                  <td class="py-2.5 px-3 text-center font-black text-emerald-400 text-sm tabular-nums">${gk.gkCleanSheets}</td>
+                  <td class="py-2.5 px-4 text-center">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black text-white tabular-nums" style="background-color:${getRatingBadgeHex(gk.gkAvgRating)};">${formatRatingComma(gk.gkAvgRating)}</span>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <button type="button" data-scroll-back-btn class="hidden absolute right-2.5 bottom-2.5 z-40 px-3 py-1.5 rounded-full bg-cyan-600/95 hover:bg-cyan-500 text-white text-[11px] font-extrabold shadow-lg border border-white/20 flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>Geser ke kiri</span>
+        </button>
       </div>
     </div>
   `;

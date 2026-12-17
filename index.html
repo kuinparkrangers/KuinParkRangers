@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.67" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.68" />
 
   <script>
     if (window.tailwind) {
@@ -722,10 +722,16 @@
           <select id="recap-sort-by" onchange="renderRecapTab()" class="bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
             <option value="points">Urutkan: Total Poin (M=3, S=1)</option>
             <option value="avgRating">Urutkan: Rata-Rata Rating</option>
-            <option value="goals">Urutkan: Top Skor (Gol)</option>
+            <option value="goals">Urutkan: Top Skor (Goal)</option>
             <option value="assists">Urutkan: Top Assist</option>
             <option value="cleanSheets">Urutkan: Clean Sheet</option>
             <option value="motm">Urutkan: Terbanyak MOTM</option>
+          </select>
+          <select id="recap-stats-limit" onchange="renderRecapTab()" class="bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
+            <option value="5">Tampil: 5 Pemain</option>
+            <option value="10">Tampil: 10 Pemain</option>
+            <option value="15">Tampil: 15 Pemain</option>
+            <option value="ALL" selected>Tampil: Semua</option>
           </select>
           <div class="flex items-center gap-2">
             <button id="btn-preview-recap-png" onclick="previewRecapSectionPNG('full')" class="w-10 h-10 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 text-sm flex items-center justify-center transition disabled:opacity-60" title="Preview Rekap Lengkap (PNG)" aria-label="Preview Rekap PNG">
@@ -765,24 +771,30 @@
             </button>
           </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-kpr-elevated text-zinc-400 uppercase text-[10px] tracking-wider border-b border-kpr-border">
-                <th class="py-3 px-4">#</th>
-                <th class="py-3 px-4">Nama Tim</th>
-                <th class="py-3 px-3 text-center">Main</th>
-                <th class="py-3 px-3 text-center">M</th>
-                <th class="py-3 px-3 text-center">S</th>
-                <th class="py-3 px-3 text-center">K</th>
-                <th class="py-3 px-3 text-center">GM</th>
-                <th class="py-3 px-3 text-center">GK</th>
-                <th class="py-3 px-3 text-center">SG</th>
-                <th class="py-3 px-4 text-center text-pink-400">Poin</th>
-              </tr>
-            </thead>
-            <tbody id="recap-standings-tbody" class="divide-y divide-kpr-border/60"></tbody>
-          </table>
+        <div class="relative" data-scroll-hint-wrap>
+          <div class="overflow-x-auto" data-scroll-hint-scroller>
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-[#202024] text-zinc-300 uppercase text-[10px] sm:text-[10.5px] font-extrabold tracking-wider border-b border-kpr-border">
+                  <th class="sticky left-0 z-30 bg-[#202024] py-3 px-2.5 text-center w-9 min-w-[36px]">#</th>
+                  <th class="sticky left-9 z-30 bg-[#202024] py-3 px-3 min-w-[135px] max-w-[165px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">Nama Tim</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap">Main</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap text-emerald-400">Menang</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap">Seri</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap text-rose-400">Kalah</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap">GM</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap">GK</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap">SG</th>
+                  <th class="py-3 px-4 text-center whitespace-nowrap text-pink-400">Poin</th>
+                </tr>
+              </thead>
+              <tbody id="recap-standings-tbody" class="divide-y divide-kpr-border/60"></tbody>
+            </table>
+          </div>
+          <button type="button" data-scroll-back-btn class="hidden absolute right-2.5 bottom-2.5 z-40 px-3 py-1.5 rounded-full bg-pink-600/95 hover:bg-pink-500 text-white text-[11px] font-extrabold shadow-lg border border-white/20 flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Geser ke kiri</span>
+          </button>
         </div>
       </div>
 
@@ -808,27 +820,32 @@
             </button>
           </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-kpr-elevated text-zinc-400 uppercase text-[10px] tracking-wider border-b border-kpr-border">
-                <th class="py-3 px-3 text-center w-10">#</th>
-                <th class="py-3 px-3">Pemain</th>
-                <th class="py-3 px-2.5 text-center">Main</th>
-                <th class="py-3 px-2 text-center text-emerald-400">M</th>
-                <th class="py-3 px-2 text-center">S</th>
-                <th class="py-3 px-2 text-center text-rose-400">K</th>
-                <th class="py-3 px-2 text-center">Gol</th>
-                <th class="py-3 px-2 text-center">Ast</th>
-                <th class="py-3 px-2 text-center text-teal-300">CS</th>
-                <th class="py-3 px-2 text-center">KK/KM</th>
-                <th class="py-3 px-2 text-center text-amber-400">MOTM</th>
-                <th class="py-3 px-2 text-center text-sky-400">Avg</th>
-                <th class="py-3 px-4 text-center text-pink-400">Total Poin</th>
-              </tr>
-            </thead>
-            <tbody id="recap-players-tbody" class="divide-y divide-kpr-border/60"></tbody>
-          </table>
+        <div class="relative" data-scroll-hint-wrap>
+          <div class="overflow-x-auto" data-scroll-hint-scroller>
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-[#202024] text-zinc-300 uppercase text-[10px] sm:text-[10.5px] font-extrabold tracking-wider border-b border-kpr-border">
+                  <th class="sticky left-0 z-30 bg-[#202024] py-3 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">Pemain</th>
+                  <th class="py-3 px-2.5 text-center whitespace-nowrap">Main</th>
+                  <th class="py-3 px-2.5 text-center whitespace-nowrap text-emerald-400">Menang</th>
+                  <th class="py-3 px-2.5 text-center whitespace-nowrap">Seri</th>
+                  <th class="py-3 px-2.5 text-center whitespace-nowrap text-rose-400">Kalah</th>
+                  <th class="py-3 px-2.5 text-center whitespace-nowrap text-emerald-300">Goal</th>
+                  <th class="py-3 px-2.5 text-center whitespace-nowrap text-sky-400">Assist</th>
+                  <th class="py-3 px-2.5 text-center whitespace-nowrap text-teal-300">CS</th>
+                  <th class="py-3 px-2.5 text-center whitespace-nowrap">KK/KM</th>
+                  <th class="py-3 px-2.5 text-center whitespace-nowrap text-amber-400">MOTM</th>
+                  <th class="py-3 px-2.5 text-center whitespace-nowrap text-sky-300">Rating</th>
+                  <th class="py-3 px-3.5 text-center whitespace-nowrap text-pink-400">Total Poin</th>
+                </tr>
+              </thead>
+              <tbody id="recap-players-tbody" class="divide-y divide-kpr-border/60"></tbody>
+            </table>
+          </div>
+          <button type="button" data-scroll-back-btn class="hidden absolute right-2.5 bottom-2.5 z-40 px-3 py-1.5 rounded-full bg-pink-600/95 hover:bg-pink-500 text-white text-[11px] font-extrabold shadow-lg border border-white/20 flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Geser ke kiri</span>
+          </button>
         </div>
       </div>
 
@@ -854,22 +871,27 @@
             </button>
           </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-kpr-elevated text-zinc-400 uppercase text-[10px] tracking-wider border-b border-kpr-border">
-                <th class="py-3 px-3 text-center w-10">#</th>
-                <th class="py-3 px-3">Kiper (GK)</th>
-                <th class="py-3 px-2.5 text-center">Main GK</th>
-                <th class="py-3 px-2.5 text-center">M-S-K</th>
-                <th class="py-3 px-3 text-center text-rose-400">Kebobolan</th>
-                <th class="py-3 px-3 text-center text-amber-300">Keb/Match</th>
-                <th class="py-3 px-3 text-center text-emerald-400">Clean Sheet</th>
-                <th class="py-3 px-4 text-center text-cyan-300">Avg Rating GK</th>
-              </tr>
-            </thead>
-            <tbody id="recap-gk-tbody" class="divide-y divide-kpr-border/60"></tbody>
-          </table>
+        <div class="relative" data-scroll-hint-wrap>
+          <div class="overflow-x-auto" data-scroll-hint-scroller>
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-[#202024] text-zinc-300 uppercase text-[10px] sm:text-[10.5px] font-extrabold tracking-wider border-b border-kpr-border">
+                  <th class="sticky left-0 z-30 bg-[#202024] py-3 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">Kiper (GK)</th>
+                  <th class="py-3 px-2.5 text-center whitespace-nowrap">Main GK</th>
+                  <th class="py-3 px-2.5 text-center whitespace-nowrap">M-S-K</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap text-rose-400">Kebobolan</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap text-amber-300">Rata2/Laga</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap text-emerald-400">Clean Sheet</th>
+                  <th class="py-3 px-4 text-center whitespace-nowrap text-cyan-300">Avg Rating GK</th>
+                </tr>
+              </thead>
+              <tbody id="recap-gk-tbody" class="divide-y divide-kpr-border/60"></tbody>
+            </table>
+          </div>
+          <button type="button" data-scroll-back-btn class="hidden absolute right-2.5 bottom-2.5 z-40 px-3 py-1.5 rounded-full bg-cyan-600/95 hover:bg-cyan-500 text-white text-[11px] font-extrabold shadow-lg border border-white/20 flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Geser ke kiri</span>
+          </button>
         </div>
       </div>
     </section>
@@ -1763,6 +1785,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.67"></script>
+  <script type="module" src="./js/main.js?v=2.68"></script>
 </body>
 </html>
