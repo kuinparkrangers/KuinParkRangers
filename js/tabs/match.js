@@ -426,7 +426,7 @@ function renderQuickMatchEventsSummary(match, homeTeam, awayTeam, ratedHome, rat
         <div class="flex flex-wrap items-center gap-2">
           ${allowScoreEdit && hasPairableSide ? `
             <button type="button" onclick="toggleGoalAssistPairPanel('${match.id}')" class="px-2.5 py-1 rounded-lg ${isPairOpen ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300' : 'bg-white/[0.06] hover:bg-white/10 border-white/15 text-zinc-200'} border text-[10px] font-extrabold normal-case tracking-normal transition">
-              <i class="fa-solid fa-link mr-1"></i>${isPairOpen ? 'Tutup Form Pasangan' : 'Pasangkan Gol & Assist'}
+              <i class="fa-solid fa-link mr-1"></i>${isPairOpen ? 'Tutup Form Pasangan' : 'Pasangkan Goal & Assist'}
             </button>
           ` : ''}
           ${allowScoreEdit ? `<span class="text-[9.5px] font-semibold text-zinc-500 whitespace-nowrap normal-case tracking-normal">Klik (−) untuk kurangi</span>` : ''}
@@ -454,12 +454,12 @@ function renderQuickMatchEventsSummary(match, homeTeam, awayTeam, ratedHome, rat
       </div>
       ${links.length > 0 ? `
         <div class="pt-2 border-t border-white/[0.08] space-y-1.5">
-          <div class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">Pasangan Gol &amp; Umpan Tercatat</div>
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-zinc-400">Pasangan Goal &amp; Umpan Tercatat</div>
           <div class="flex flex-wrap gap-1.5">
             ${links.map((l, idx) => `
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-400/25 text-[11px] font-bold text-emerald-200">
-                <span>⚽ ${escapeHtml(getPlayerById(l.scorerId).name)}</span>
-                <span class="text-zinc-400 text-[10px]">← 👟 ${escapeHtml(getPlayerById(l.assistId).name)}</span>
+                <span class="inline-flex items-center gap-1">${getSoccerBallSVG(12)} ${escapeHtml(getPlayerById(l.scorerId).name)}</span>
+                <span class="text-zinc-400 text-[10px] inline-flex items-center gap-1">← ${getAdidasBootSVG(13)} ${escapeHtml(getPlayerById(l.assistId).name)}</span>
                 ${allowScoreEdit ? `
                   <button type="button" onclick="removeGoalAssistPair('${match.id}', ${idx})" class="ml-0.5 w-4 h-4 rounded-full bg-black/35 hover:bg-black/65 text-white/85 inline-flex items-center justify-center text-[9px]" title="Hapus pasangan ini">
                     <i class="fa-solid fa-xmark"></i>
@@ -472,7 +472,7 @@ function renderQuickMatchEventsSummary(match, homeTeam, awayTeam, ratedHome, rat
       ` : ''}
       ${isPairOpen ? `
         <div class="pt-2 border-t border-white/[0.08] space-y-2">
-          <div class="text-[10.5px] text-zinc-400">Pasangkan gol &amp; assist yang sudah tercatat pada match ini <strong>tanpa</strong> mengubah total skor/statistik pemain.</div>
+          <div class="text-[10.5px] text-zinc-400">Pasangkan goal &amp; assist yang sudah tercatat pada match ini <strong>tanpa</strong> mengubah total skor/statistik pemain.</div>
           <div class="space-y-2">
             ${renderPairFormForSide('home', homeTeam, ratedHome)}
             ${renderPairFormForSide('away', awayTeam, ratedAway)}
@@ -497,7 +497,7 @@ function renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedA
   );
 
   const eventTabs = [
-    { key: 'goals', label: 'Gol', icon: getSoccerBallSVG(13), activeCls: 'bg-pink-600 text-white border-pink-400 shadow-md shadow-pink-600/25' },
+    { key: 'goals', label: 'Goal', icon: getSoccerBallSVG(13), activeCls: 'bg-pink-600 text-white border-pink-400 shadow-md shadow-pink-600/25' },
     { key: 'assists', label: 'Assist', icon: getAdidasBootSVG(14), activeCls: 'bg-sky-600 text-white border-sky-400 shadow-md shadow-sky-600/25' },
     { key: 'yellowCards', label: 'KK', icon: getCardSVG('yellow', 11), activeCls: 'bg-amber-500 text-black border-amber-300 shadow-md shadow-amber-500/25' },
     { key: 'redCards', label: 'KM', icon: getCardSVG('red', 11), activeCls: 'bg-red-600 text-white border-red-400 shadow-md shadow-red-600/25' },
@@ -505,7 +505,7 @@ function renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedA
   ];
 
   const actionLabels = {
-    goals: 'Catat Gol',
+    goals: 'Catat Goal',
     assists: 'Catat Assist',
     yellowCards: 'Catat KK',
     redCards: 'Catat KM',
@@ -573,7 +573,7 @@ function renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedA
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
           <div class="${activeType === 'goals' ? 'sm:col-span-5' : 'sm:col-span-9'}">
             <label for="quick-event-player-select" class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1">
-              ${activeType === 'goals' ? 'Pencetak Gol' : activeType === 'assists' ? 'Pemberi Assist' : activeType === 'ownGoals' ? 'Pemain Own Goal' : 'Pemain Penerima Kartu'}
+              ${activeType === 'goals' ? 'Pencetak Goal' : activeType === 'assists' ? 'Pemberi Assist' : activeType === 'ownGoals' ? 'Pemain Own Goal' : 'Pemain Penerima Kartu'}
             </label>
             <select id="quick-event-player-select" class="w-full h-10 bg-zinc-900 border border-white/15 rounded-xl px-3 text-xs font-bold text-white focus:outline-none focus:border-pink-500 cursor-pointer">
               <option value="">-- Pilih Pemain ${escapeHtml(activeSide === 'home' ? homeTeam.name : awayTeam.name)} --</option>
@@ -878,7 +878,7 @@ export function renderMatchTab() {
               <span class="text-sm sm:text-lg font-bold text-zinc-500">:</span>
               <span class="text-2xl sm:text-4xl font-black text-white">${scores.awayScore}</span>
             </div>
-            <span class="text-[9.5px] sm:text-[10px] text-zinc-500 mt-1.5 font-semibold text-center whitespace-nowrap">Otomatis dari Gol &amp; OG</span>
+            <span class="text-[9.5px] sm:text-[10px] text-zinc-500 mt-1.5 font-semibold text-center whitespace-nowrap">Otomatis dari Goal &amp; OG</span>
           </div>
 
           <div class="flex flex-col-reverse sm:flex-row items-center justify-start gap-1.5 sm:gap-2.5 text-center sm:text-left min-w-0">
@@ -970,7 +970,7 @@ function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
           <select id="match-stats-sort-by" onchange="setMatchStatsSortBy(this.value)" class="flex-1 sm:flex-initial min-w-0 bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
             <option value="points" ${sortBy === 'points' ? 'selected' : ''}>Urut: Total Poin</option>
             <option value="avgRating" ${sortBy === 'avgRating' ? 'selected' : ''}>Urut: Rata-Rata Rating</option>
-            <option value="goals" ${sortBy === 'goals' ? 'selected' : ''}>Urut: Top Skor (Gol)</option>
+            <option value="goals" ${sortBy === 'goals' ? 'selected' : ''}>Urut: Top Skor (Goal)</option>
             <option value="assists" ${sortBy === 'assists' ? 'selected' : ''}>Urut: Top Assist</option>
             <option value="cleanSheets" ${sortBy === 'cleanSheets' ? 'selected' : ''}>Urut: Clean Sheet</option>
             <option value="motm" ${sortBy === 'motm' ? 'selected' : ''}>Urut: MOTM</option>

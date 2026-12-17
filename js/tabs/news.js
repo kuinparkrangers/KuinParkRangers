@@ -1775,11 +1775,11 @@ export function renderNewsTab() {
                   <div class="text-base font-black text-white">${digest.champion.p}</div>
                 </div>
                 <div class="rounded-xl bg-white/[0.04] border border-white/[0.07] py-2 px-1">
-                  <div class="text-[10px] text-zinc-400 font-bold">Gol Masuk</div>
+                  <div class="text-[10px] text-zinc-400 font-bold">Goal Masuk</div>
                   <div class="text-base font-black text-emerald-400">${digest.champion.gf}</div>
                 </div>
                 <div class="rounded-xl bg-white/[0.04] border border-white/[0.07] py-2 px-1">
-                  <div class="text-[10px] text-zinc-400 font-bold">Selisih Gol</div>
+                  <div class="text-[10px] text-zinc-400 font-bold">Selisih Goal</div>
                   <div class="text-base font-black text-sky-400">${digest.champion.gf - digest.champion.ga >= 0 ? '+' : ''}${digest.champion.gf - digest.champion.ga}</div>
                 </div>
               </div>
@@ -1863,7 +1863,7 @@ export function renderNewsTab() {
           accentBorder: 'border-emerald-400/30',
           accentText: 'text-emerald-300',
           rec: digest.topScorer && digest.topScorer.goals > 0 ? digest.topScorer : null,
-          statPill: digest.topScorer ? `⚽ ${digest.topScorer.goals} Gol` : '-',
+          statPill: digest.topScorer ? `⚽ ${digest.topScorer.goals} Goal` : '-',
           statSub: digest.topScorer ? `${digest.topScorer.assists} Assist • ${digest.topScorer.matches} Match` : '',
           article: scorerArticle
         })}
@@ -1877,7 +1877,7 @@ export function renderNewsTab() {
           accentText: 'text-sky-300',
           rec: digest.topAssist && digest.topAssist.assists > 0 ? digest.topAssist : null,
           statPill: digest.topAssist ? `👟 ${digest.topAssist.assists} Assist` : '-',
-          statSub: digest.topAssist ? `${digest.topAssist.goals} Gol • ${digest.topAssist.matches} Match` : '',
+          statSub: digest.topAssist ? `${digest.topAssist.goals} Goal • ${digest.topAssist.matches} Match` : '',
           article: assistArticle
         })}
       </div>
@@ -1922,11 +1922,11 @@ export function renderNewsTab() {
                     <div class="text-sm font-black text-rose-300">${digest.bottomTeam.pts}</div>
                   </div>
                   <div class="rounded-xl bg-zinc-950/80 border border-white/[0.06] py-1.5">
-                    <div class="text-[9.5px] text-zinc-500 font-bold">Gol / Kebobolan</div>
+                    <div class="text-[9.5px] text-zinc-500 font-bold">Goal / Kebobolan</div>
                     <div class="text-sm font-black text-white">${digest.bottomTeam.gf} / ${digest.bottomTeam.ga}</div>
                   </div>
                   <div class="rounded-xl bg-zinc-950/80 border border-white/[0.06] py-1.5">
-                    <div class="text-[9.5px] text-zinc-500 font-bold">Selisih Gol</div>
+                    <div class="text-[9.5px] text-zinc-500 font-bold">Selisih Goal</div>
                     <div class="text-sm font-black text-rose-400">${digest.bottomTeam.gf - digest.bottomTeam.ga >= 0 ? '+' : ''}${digest.bottomTeam.gf - digest.bottomTeam.ga}</div>
                   </div>
                 </div>

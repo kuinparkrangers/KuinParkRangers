@@ -78,7 +78,7 @@ export function renderRecapTab() {
 
   const highlightCards = [
     { title: 'MVP / Total Poin Tertinggi', icon: 'fa-star', color: 'text-pink-400', item: topPoints, val: topPoints ? `${topPoints.points} Poin (${topPoints.wins}M • ${topPoints.draws}S)` : '-' },
-    { title: 'Top Skor (Golden Boot)', icon: 'fa-futbol', color: 'text-emerald-400', item: topScorer, val: topScorer ? `${topScorer.goals} Gol` : '-' },
+    { title: 'Top Skor (Golden Boot)', icon: 'fa-futbol', color: 'text-emerald-400', item: topScorer, val: topScorer ? `${topScorer.goals} Goal` : '-' },
     { title: 'Top Assist (Playmaker)', icon: 'fa-shoe-prints', color: 'text-sky-400', item: topAssist, val: topAssist ? `${topAssist.assists} Assist` : '-' },
     { title: 'Kolektor MOTM Terbanyak', icon: 'fa-crown', color: 'text-amber-400', item: topMotm, val: topMotm ? `${topMotm.motmCount}x MOTM` : '-' }
   ];

@@ -1993,7 +1993,7 @@ async function renderStandingsPosterCanvas() {
   const clubLogo = store.appState.clubLogo || '';
 
   const leaderDefs = [
-    { title: 'TOP SCORER', color: '#34d399', rec: topScorer, val: topScorer ? `${topScorer.goals} Gol` : '-' },
+    { title: 'TOP SCORER', color: '#34d399', rec: topScorer, val: topScorer ? `${topScorer.goals} Goal` : '-' },
     { title: 'TOP ASSIST', color: '#38bdf8', rec: topAssist, val: topAssist ? `${topAssist.assists} Assist` : '-' },
     { title: 'BEST DEFENDER', color: '#818cf8', rec: bestDefender, val: bestDefender ? `${formatRatingComma(bestDefender.avgRating)} • ${bestDefender.cleanSheets} CS` : '-' },
     { title: 'BEST GK', color: '#2dd4bf', rec: bestGoalkeeper, val: bestGoalkeeper ? `${formatRatingComma(bestGoalkeeper.avgRating)} • ${bestGoalkeeper.cleanSheets} CS` : '-' },
@@ -2506,7 +2506,7 @@ async function renderRecapPosterCanvas() {
   // 4 Highlight Cards
   const hCards = [
     { label: 'MVP / TOTAL POIN', color: '#f472b6', item: topPoints, val: topPoints ? `${topPoints.points} Poin` : '-' },
-    { label: 'TOP SKOR', color: '#34d399', item: topScorer, val: topScorer ? `${topScorer.goals} Gol` : '-' },
+    { label: 'TOP SKOR', color: '#34d399', item: topScorer, val: topScorer ? `${topScorer.goals} Goal` : '-' },
     { label: 'TOP ASSIST', color: '#38bdf8', item: topAssist, val: topAssist ? `${topAssist.assists} Assist` : '-' },
     { label: 'KOLEKTOR MOTM', color: '#fbbf24', item: topMotm, val: topMotm ? `${topMotm.motmCount}x MOTM` : '-' }
   ];
@@ -2666,7 +2666,7 @@ async function renderRecapPosterCanvas() {
     { label: 'M', x: 525, color: '#34d399' },
     { label: 'S', x: 575 },
     { label: 'K', x: 625, color: '#fb7185' },
-    { label: 'GOL', x: 685, color: '#6ee7b7' },
+    { label: 'GOAL', x: 685, color: '#6ee7b7' },
     { label: 'AST', x: 745, color: '#38bdf8' },
     { label: 'CS', x: 805 },
     { label: 'MOTM', x: 865, color: '#fbbf24' },
@@ -4462,7 +4462,7 @@ async function renderPlayersTablePosterCanvas(players, title, subtitle, filename
     { label: 'M', x: pad + 505, align: 'center' },
     { label: 'S', x: pad + 555, align: 'center' },
     { label: 'K', x: pad + 605, align: 'center' },
-    { label: 'GOL', x: pad + 665, align: 'center' },
+    { label: 'GOAL', x: pad + 665, align: 'center' },
     { label: 'AST', x: pad + 725, align: 'center' },
     { label: 'CS', x: pad + 785, align: 'center' },
     { label: 'KK/KM', x: pad + 855, align: 'center' },
@@ -4967,7 +4967,7 @@ async function renderLeadersOnlyPosterCanvas(week) {
   const clubLogo = (store.appState && store.appState.clubLogo) || '';
 
   const leaderDefs = [
-    { title: 'TOP SCORER', color: '#34d399', rec: topScorer, val: topScorer ? `${topScorer.goals} Gol` : '-' },
+    { title: 'TOP SCORER', color: '#34d399', rec: topScorer, val: topScorer ? `${topScorer.goals} Goal` : '-' },
     { title: 'TOP ASSIST', color: '#38bdf8', rec: topAssist, val: topAssist ? `${topAssist.assists} Assist` : '-' },
     { title: 'BEST DEFENDER', color: '#818cf8', rec: bestDefender, val: bestDefender ? `${formatRatingComma(bestDefender.avgRating)} • ${bestDefender.cleanSheets} CS` : '-' },
     { title: 'BEST GK', color: '#2dd4bf', rec: bestGoalkeeper, val: bestGoalkeeper ? `${formatRatingComma(bestGoalkeeper.avgRating)} • ${bestGoalkeeper.cleanSheets} CS` : '-' },

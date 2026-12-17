@@ -114,7 +114,7 @@ import {
   addGoalAssistPair,
   removeGoalAssistPair,
   toggleWeekMatchesLock
-} from './tabs/match.js?v=2.69';
+} from './tabs/match.js?v=2.70';
 import {
   renderInfografisTab,
   toggleStatisticMenu,
@@ -124,7 +124,7 @@ import {
   setInfografisRatio,
   handleInfografisMatchChange,
   openWeekMatchStatistic
-} from './tabs/infografis.js?v=2.66';
+} from './tabs/infografis.js?v=2.70';
 import {
   previewStatisticPNG,
   downloadInfografisPNG,
@@ -159,7 +159,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=2.66';
+} from './canvasExport.js?v=2.70';
 import {
   renderTransferTab,
   toggleTeamRosterBadgeMode,
@@ -198,7 +198,7 @@ import {
   resetPlayerForm,
   deleteMasterPlayer
 } from './tabs/players.js';
-import { renderRecapTab } from './tabs/recap.js?v=2.69';
+import { renderRecapTab } from './tabs/recap.js?v=2.70';
 import {
   renderFinanceTab,
   handleQuickUpdateFee,
@@ -323,6 +323,9 @@ function switchTab(tabName) {
 
   closeStatisticMenu();
   syncAllCustomSelects();
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
 }
 
 function getCarryOverSourceTeams() {

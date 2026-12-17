@@ -357,7 +357,7 @@ export function renderInfografisTab() {
               <div class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white">
                 Skor Akhir Pertandingan — ${escapeHtml(week.name)}
               </div>
-              <div class="text-[11px] text-zinc-400">Dilengkapi info Gol, Assist &amp; Own Goal • Klik kartu untuk detail match</div>
+              <div class="text-[11px] text-zinc-400">Dilengkapi info Goal, Assist &amp; Own Goal • Klik kartu untuk detail match</div>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
@@ -650,7 +650,7 @@ function renderStandingsPosterTemplate(week, gridEl) {
       color: 'text-emerald-400',
       ring: 'border-emerald-400/60',
       rec: topScorer,
-      val: topScorer ? `${topScorer.goals} Gol` : '-'
+      val: topScorer ? `${topScorer.goals} Goal` : '-'
     },
     {
       title: 'Top Assist',
@@ -981,14 +981,16 @@ function renderSingleSofascoreTeamCard(card) {
 
       <div class="px-4 py-3 bg-[#121215] border-t border-white/10">
         <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-2">Ringkasan Statistik Pemain</div>
-        <div class="flex flex-wrap gap-1.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
           ${[...card.players].sort((a, b) => b.rating - a.rating).map((p) => `
-            <div onclick="openPlayerProfileModal('${p.playerId}')" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] transition">
-              <span class="font-bold text-white">${escapeHtml(p.name)}</span>
-              ${p.goals > 0 ? `<span class="inline-flex items-center gap-0.5 text-emerald-300 font-extrabold">${getSoccerBallSVG(11)} ${p.goals}</span>` : ''}
-              ${p.assists > 0 ? `<span class="inline-flex items-center gap-0.5 text-sky-300 font-extrabold">${getAdidasBootSVG(12)} ${p.assists}</span>` : ''}
-              ${(p.pos === 'GK' && p.cleanSheets > 0) ? `<span class="inline-flex items-center gap-0.5 text-amber-300 font-extrabold">${getKeeperGloveSVG(11)} CS</span>` : ''}
-              <span class="rating-badge-3d px-1.5 py-0.5 rounded text-[10px] font-black text-white" style="background-color:${getRatingBadgeHex(p.rating)};">${formatRatingComma(p.rating)}</span>
+            <div onclick="openPlayerProfileModal('${p.playerId}')" class="cursor-pointer flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-[11px] transition min-w-0">
+              <span class="font-bold text-white truncate">${escapeHtml(p.name)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${p.goals > 0 ? `<span class="inline-flex items-center gap-0.5 text-emerald-300 font-extrabold tabular-nums">${getSoccerBallSVG(11)} ${p.goals}</span>` : ''}
+                ${p.assists > 0 ? `<span class="inline-flex items-center gap-0.5 text-sky-300 font-extrabold tabular-nums">${getAdidasBootSVG(12)} ${p.assists}</span>` : ''}
+                ${(p.pos === 'GK' && p.cleanSheets > 0) ? `<span class="inline-flex items-center gap-0.5 text-amber-300 font-extrabold">${getKeeperGloveSVG(11)} CS</span>` : ''}
+                <span class="rating-badge-3d px-1.5 py-0.5 rounded text-[10px] font-black text-white tabular-nums" style="background-color:${getRatingBadgeHex(p.rating)};">${formatRatingComma(p.rating)}</span>
+              </div>
             </div>
           `).join('')}
         </div>
