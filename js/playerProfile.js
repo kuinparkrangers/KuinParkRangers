@@ -382,6 +382,33 @@ export function openPlayerProfileModal(playerId) {
       </div>
     ` : ''}
 
+    <!-- Rekor Gol ke Gawang Kiper Lawan -->
+    ${stats.goalsVsGk && stats.goalsVsGk.length > 0 ? `
+      <div class="bg-kpr-elevated/60 rounded-2xl border border-kpr-border p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-bullseye text-rose-400"></i>
+            <span>Rekor Gol ke Gawang Kiper Lawan</span>
+          </h5>
+          <span class="text-[10px] text-zinc-500">Total ${stats.goalsVsGk.reduce((sum, g) => sum + g.goals, 0)} gol tercatat</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${stats.goalsVsGk.map((g) => `
+            <button type="button" onclick="openPlayerProfileModal('${escapeHtml(g.gkId)}')" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/[0.06] hover:border-cyan-400/35 text-xs text-left transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/30 text-[9.5px] font-black text-cyan-300 shrink-0">GK</span>
+                <div class="min-w-0">
+                  <div class="font-bold text-white truncate">${escapeHtml(g.gkName)}</div>
+                  <div class="text-[10px] text-zinc-400">${g.matches} laga cetak gol</div>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-400/30 text-rose-300 font-black text-xs shrink-0 tabular-nums">${g.goals} Gol</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
+
     <!-- Recent Matches -->
     <div class="bg-kpr-elevated/50 rounded-2xl border border-kpr-border p-4 space-y-2">
       <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">

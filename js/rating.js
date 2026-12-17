@@ -184,6 +184,7 @@ export function computePlayersStats(targetWeeks, options = {}) {
     totalRatingPoints: 0,
     bestRating: 0,
     posCounts: { GK: 0, DEF: 0, MID: 0, FWD: 0 },
+    goalsVsGkMap: {},
     recentMatches: []
   });
 
@@ -212,6 +213,8 @@ export function computePlayersStats(targetWeeks, options = {}) {
       const ht = getTeamById(w, m.homeTeamId);
       const at = getTeamById(w, m.awayTeamId);
       const allEntries = [...ratedHome, ...ratedAway];
+      const homeGks = ratedHome.filter((r) => (r.pos || 'MID') === 'GK');
+      const awayGks = ratedAway.filter((r) => (r.pos || 'MID') === 'GK');
 
       allEntries.forEach((entry) => {
         const pid = String(entry.playerId);
@@ -230,11 +233,28 @@ export function computePlayersStats(targetWeeks, options = {}) {
         if (myScore > oppScore) rec.wins += 1;
         else if (myScore === oppScore) rec.draws += 1;
         else rec.losses += 1;
-        rec.goals += Number(entry.goals) || 0;
+        const entryGoals = Number(entry.goals) || 0;
+        rec.goals += entryGoals;
         rec.assists += Number(entry.assists) || 0;
         rec.ownGoals += Number(entry.ownGoals) || 0;
         rec.yellowCards += Number(entry.yellowCards) || 0;
         rec.redCards += Number(entry.redCards) || 0;
+
+        const oppGks = isHome ? awayGks : homeGks;
+        if (entryGoals > 0 && oppGks.length === 1) {
+          const gkPid = String(oppGks[0].playerId);
+          if (!rec.goalsVsGkMap[gkPid]) {
+            const gkMaster = getPlayerById(gkPid);
+            rec.goalsVsGkMap[gkPid] = {
+              gkId: gkPid,
+              gkName: gkMaster ? gkMaster.name : gkPid,
+              goals: 0,
+              matches: 0
+            };
+          }
+          rec.goalsVsGkMap[gkPid].goals += entryGoals;
+          rec.goalsVsGkMap[gkPid].matches += 1;
+        }
         if (entry.csEligible) {
           rec.cleanSheets += 1;
           if (rec.csByPos[pos] !== undefined) rec.csByPos[pos] += 1;
@@ -342,7 +362,8 @@ export function computePlayersStats(targetWeeks, options = {}) {
       gkAvgRating: rec.gkMatches > 0 ? Math.round((rec.gkRatingSum / rec.gkMatches) * 10) / 10 : 0,
       gkAvgConceded: rec.gkMatches > 0 ? Math.round((rec.gkConceded / rec.gkMatches) * 100) / 100 : 0,
       winRate: rec.matches > 0 ? Math.round((rec.wins / rec.matches) * 100) : 0,
-      totalRatingPoints: Math.round(rec.totalRatingPoints * 10) / 10
+      totalRatingPoints: Math.round(rec.totalRatingPoints * 10) / 10,
+      goalsVsGk: Object.values(rec.goalsVsGkMap).sort((a, b) => b.goals - a.goals || b.matches - a.matches)
     };
   });
 }
