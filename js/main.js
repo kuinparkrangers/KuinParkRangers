@@ -114,7 +114,7 @@ import {
   addGoalAssistPair,
   removeGoalAssistPair,
   toggleWeekMatchesLock
-} from './tabs/match.js?v=2.68';
+} from './tabs/match.js?v=2.69';
 import {
   renderInfografisTab,
   toggleStatisticMenu,
@@ -198,7 +198,7 @@ import {
   resetPlayerForm,
   deleteMasterPlayer
 } from './tabs/players.js';
-import { renderRecapTab } from './tabs/recap.js?v=2.68';
+import { renderRecapTab } from './tabs/recap.js?v=2.69';
 import {
   renderFinanceTab,
   handleQuickUpdateFee,

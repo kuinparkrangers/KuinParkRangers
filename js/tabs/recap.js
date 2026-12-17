@@ -40,8 +40,8 @@ export function renderRecapTab() {
     : standingsList.map((s, idx) => `
       <tr class="group hover:bg-white/[0.02]">
         <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#1f1f24] py-3 px-2.5 font-black text-zinc-400 whitespace-nowrap w-9 min-w-[36px]">${idx + 1}</td>
-        <td class="sticky left-9 z-20 bg-[#18181b] group-hover:bg-[#1f1f24] py-3 px-3 min-w-[135px] max-w-[165px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
-          <div class="flex items-center gap-2 min-w-0">
+        <td class="sticky left-9 z-20 bg-[#18181b] group-hover:bg-[#1f1f24] py-3 px-3 border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
+          <div class="flex items-center gap-2 min-w-0 max-w-[125px] sm:max-w-none">
             ${renderTeamCrestHTML(s, 'w-6 h-6 rounded-lg shrink-0', 'text-[9px]')}
             <span class="font-extrabold text-white truncate">${escapeHtml(s.name)}</span>
           </div>
@@ -115,8 +115,8 @@ export function renderRecapTab() {
       const pPhoto = getPlayerPhotoForTeam(rec.player, null, photoWeek, rec.primaryPos) || buildAvatarDataUri(rec.player.name);
       return `
       <tr onclick="openPlayerProfileModal('${rec.player.id}')" class="group hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil Pemain">
-        <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-3 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
-          <div class="flex items-center gap-2 min-w-0">
+        <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-3 px-3 border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
+          <div class="flex items-center gap-2 min-w-0 max-w-[140px] sm:max-w-[220px]">
             <img src="${pPhoto}" alt="${escapeHtml(rec.player.name)}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0" />
             <div class="min-w-0">
               <div class="font-extrabold text-white hover:text-pink-400 truncate">${escapeHtml(rec.player.name)}</div>
@@ -152,14 +152,13 @@ export function renderRecapTab() {
       ? `<tr><td colspan="7" class="py-6 text-center text-zinc-500">Belum ada pemain yang tercatat bermain sebagai Kiper (GK) pada cakupan ini.</td></tr>`
       : gkList.map((gk) => `
         <tr onclick="openPlayerProfileModal('${gk.player.id}')" class="group hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil ${escapeHtml(gk.player.name)}">
-          <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-3 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
-            <div class="flex items-center gap-2 min-w-0">
+          <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-3 px-3 border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
+            <div class="flex items-center gap-2 min-w-0 max-w-[140px] sm:max-w-[220px]">
               <img src="${getPlayerPhotoForTeam(gk.player, null, photoWeek, 'GK') || buildAvatarDataUri(gk.player.name)}" alt="${escapeHtml(gk.player.name)}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
               <div class="min-w-0">
                 <div class="font-extrabold text-white hover:text-cyan-300 truncate">${escapeHtml(gk.player.name)}</div>
-                <div class="text-[10px] text-zinc-400 flex items-center gap-1 truncate">
+                <div class="text-[10px] text-zinc-400 flex items-center gap-1">
                   <span class="px-1.5 py-0.2 rounded bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 font-black text-[9px] shrink-0">GK</span>
-                  ${gk.gkWeeks && gk.gkWeeks.length > 0 ? `<span class="truncate">${escapeHtml(gk.gkWeeks.join(', '))}</span>` : ''}
                 </div>
               </div>
             </div>

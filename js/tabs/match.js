@@ -1019,8 +1019,8 @@ function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
                 <tr><td colspan="12" class="py-6 text-center text-zinc-500">Belum ada catatan statistik pemain untuk filter ini.</td></tr>
               ` : visiblePlayers.map((rec) => `
                 <tr onclick="openPlayerProfileModal('${rec.player.id}')" class="group hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil &amp; Statistik Karier">
-                  <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-2.5 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
-                    <div class="flex items-center gap-2 min-w-0">
+                  <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-2.5 px-3 border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
+                    <div class="flex items-center gap-2 min-w-0 max-w-[140px] sm:max-w-[220px]">
                       <img src="${getPlayerPhotoForTeam(rec.player, { name: rec.weekTeamName, color: rec.weekTeamColor }, week, rec.primaryPos) || buildAvatarDataUri(rec.player.name, rec.weekTeamColor)}" alt="${escapeHtml(rec.player.name)}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0 border border-white/10" />
                       <div class="min-w-0">
                         <div class="font-extrabold text-white hover:text-pink-400 truncate">${escapeHtml(rec.player.name)}</div>
@@ -1101,8 +1101,8 @@ function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
                 <tr><td colspan="7" class="py-6 text-center text-zinc-500">Belum ada pemain yang tercatat bermain sebagai Kiper (GK) untuk filter ini.</td></tr>
               ` : goalkeepers.map((gk) => `
                 <tr onclick="openPlayerProfileModal('${gk.player.id}')" class="group hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil ${escapeHtml(gk.player.name)}">
-                  <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-2.5 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
-                    <div class="flex items-center gap-2 min-w-0">
+                  <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-2.5 px-3 border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
+                    <div class="flex items-center gap-2 min-w-0 max-w-[140px] sm:max-w-[220px]">
                       <img src="${getPlayerPhotoForTeam(gk.player, { name: gk.weekTeamName, color: gk.weekTeamColor }, week, 'GK') || buildAvatarDataUri(gk.player.name, gk.weekTeamColor)}" alt="${escapeHtml(gk.player.name)}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
                       <div class="min-w-0">
                         <div class="font-extrabold text-white hover:text-cyan-300 truncate">${escapeHtml(gk.player.name)}</div>
