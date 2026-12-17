@@ -224,6 +224,8 @@ export function submitQuickMatchEvent(e, matchId) {
       const assistEntry = list.find((p) => String(p.playerId) === assistId);
       if (assistEntry) {
         assistEntry.assists = (Number(assistEntry.assists) || 0) + 1;
+        if (!Array.isArray(match.goalAssistLinks)) match.goalAssistLinks = [];
+        match.goalAssistLinks.push({ side, scorerId: playerId, assistId });
         toastMsg = `⚽ Gol ${playerName} (Assist: ${getPlayerById(assistId).name}) tercatat!`;
       }
     }
@@ -944,6 +946,17 @@ export function updatePlayerMatchStat(matchId, side, playerId, field, delta) {
   if (!entry) return;
   const maxVal = field === 'redCards' ? 1 : field === 'yellowCards' ? 2 : 99;
   entry[field] = Math.min(maxVal, Math.max(0, (Number(entry[field]) || 0) + delta));
+  if (delta < 0 && (field === 'goals' || field === 'assists') && Array.isArray(match.goalAssistLinks)) {
+    const sPid = String(playerId);
+    for (let idx = match.goalAssistLinks.length - 1; idx >= 0; idx--) {
+      const link = match.goalAssistLinks[idx];
+      if (!link || link.side !== side) continue;
+      if ((field === 'goals' && String(link.scorerId) === sPid) || (field === 'assists' && String(link.assistId) === sPid)) {
+        match.goalAssistLinks.splice(idx, 1);
+        break;
+      }
+    }
+  }
   saveState();
   renderMatchTab();
 }

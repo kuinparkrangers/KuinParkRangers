@@ -380,7 +380,8 @@ export function openPlayerProfileModal(playerId) {
           }).join('')}
         </div>
       </div>
-    ` : ''}
+    `;
+    })() : ''}
 
     <!-- Rekor Gol ke Gawang Kiper Lawan -->
     ${stats.goalsVsGk && stats.goalsVsGk.length > 0 ? `
@@ -407,7 +408,66 @@ export function openPlayerProfileModal(playerId) {
           `).join('')}
         </div>
       </div>
-    ` : ''}
+    `;
+    })() : ''}
+
+    <!-- Rekor Assist ke Pemain & Menerima Assist Dari -->
+    ${((stats.assistsTo && stats.assistsTo.length > 0) || (stats.assistedBy && stats.assistedBy.length > 0) || stats.assists > 0 || stats.goals > 0) ? (() => {
+      const showAssistsTo = stats.assistsTo.length > 0 || stats.assists > 0;
+      const showAssistedBy = stats.assistedBy.length > 0 || stats.goals > 0;
+      const gridColsCls = showAssistsTo && showAssistedBy ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1';
+      return `
+      <div class="grid ${gridColsCls} gap-3">
+        ${showAssistsTo ? `
+          <div class="bg-kpr-elevated/60 rounded-2xl border border-kpr-border p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                <i class="fa-solid fa-shoe-prints text-sky-400"></i>
+                <span>Rekor Assist ke Pemain</span>
+              </h5>
+              <span class="text-[10px] text-zinc-500">${stats.assists} Total Assist</span>
+            </div>
+            ${stats.assistsTo.length > 0 ? `
+              <div class="space-y-1.5">
+                ${stats.assistsTo.map((item) => `
+                  <button type="button" onclick="openPlayerProfileModal('${escapeHtml(item.playerId)}')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/[0.06] hover:border-sky-400/35 text-xs text-left transition">
+                    <span class="font-bold text-white truncate">${escapeHtml(item.name)}</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-300 font-black text-[11px] shrink-0 tabular-nums">${item.count} Assist</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="text-[11px] text-zinc-500 py-1">Belum ada rincian penerima assist tercatat (gunakan panel Gol + Pemberi Assist di Match Center).</div>
+            `}
+          </div>
+        ` : ''}
+
+        ${showAssistedBy ? `
+          <div class="bg-kpr-elevated/60 rounded-2xl border border-kpr-border p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-1.5">
+              <h5 class="text-xs font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                <i class="fa-solid fa-handshake-angle text-emerald-400"></i>
+                <span>Umpan Dari</span>
+              </h5>
+              <span class="text-[10px] text-zinc-500">${stats.goals} Total Gol</span>
+            </div>
+            ${stats.assistedBy.length > 0 ? `
+              <div class="space-y-1.5">
+                ${stats.assistedBy.map((item) => `
+                  <button type="button" onclick="openPlayerProfileModal('${escapeHtml(item.playerId)}')" class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/[0.06] hover:border-emerald-400/35 text-xs text-left transition">
+                    <span class="font-bold text-white truncate">${escapeHtml(item.name)}</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-black text-[11px] shrink-0 tabular-nums">${item.count} Gol</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="text-[11px] text-zinc-500 py-1">Belum ada rincian pemberi assist tercatat (gunakan panel Gol + Pemberi Assist di Match Center).</div>
+            `}
+          </div>
+        ` : ''}
+      </div>
+    `;
+    })() : ''}
 
     <!-- Recent Matches -->
     <div class="bg-kpr-elevated/50 rounded-2xl border border-kpr-border p-4 space-y-2">

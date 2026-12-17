@@ -185,6 +185,8 @@ export function computePlayersStats(targetWeeks, options = {}) {
     bestRating: 0,
     posCounts: { GK: 0, DEF: 0, MID: 0, FWD: 0 },
     goalsVsGkMap: {},
+    assistsToMap: {},
+    assistedByMap: {},
     recentMatches: []
   });
 
@@ -320,6 +322,38 @@ export function computePlayersStats(targetWeeks, options = {}) {
         }
         if (wp.posCounts[pos] !== undefined) wp.posCounts[pos] += 1;
       });
+
+      if (Array.isArray(m.goalAssistLinks)) {
+        m.goalAssistLinks.forEach((link) => {
+          if (!link || !link.scorerId || !link.assistId) return;
+          const scorerId = String(link.scorerId);
+          const assistId = String(link.assistId);
+          if (scorerId === assistId) return;
+          if (!playerStatsMap[scorerId]) playerStatsMap[scorerId] = createEmptyRec(getPlayerById(scorerId));
+          if (!playerStatsMap[assistId]) playerStatsMap[assistId] = createEmptyRec(getPlayerById(assistId));
+
+          const scorerRec = playerStatsMap[scorerId];
+          const assistRec = playerStatsMap[assistId];
+
+          if (!scorerRec.assistedByMap[assistId]) {
+            scorerRec.assistedByMap[assistId] = {
+              playerId: assistId,
+              name: assistRec.player ? assistRec.player.name : assistId,
+              count: 0
+            };
+          }
+          scorerRec.assistedByMap[assistId].count += 1;
+
+          if (!assistRec.assistsToMap[scorerId]) {
+            assistRec.assistsToMap[scorerId] = {
+              playerId: scorerId,
+              name: scorerRec.player ? scorerRec.player.name : scorerId,
+              count: 0
+            };
+          }
+          assistRec.assistsToMap[scorerId].count += 1;
+        });
+      }
     });
 
     Object.entries(weekPlayerSum).forEach(([pid, agg]) => {
@@ -363,7 +397,9 @@ export function computePlayersStats(targetWeeks, options = {}) {
       gkAvgConceded: rec.gkMatches > 0 ? Math.round((rec.gkConceded / rec.gkMatches) * 100) / 100 : 0,
       winRate: rec.matches > 0 ? Math.round((rec.wins / rec.matches) * 100) : 0,
       totalRatingPoints: Math.round(rec.totalRatingPoints * 10) / 10,
-      goalsVsGk: Object.values(rec.goalsVsGkMap).sort((a, b) => b.goals - a.goals || b.matches - a.matches)
+      goalsVsGk: Object.values(rec.goalsVsGkMap).sort((a, b) => b.goals - a.goals || b.matches - a.matches),
+      assistsTo: Object.values(rec.assistsToMap).sort((a, b) => b.count - a.count),
+      assistedBy: Object.values(rec.assistedByMap).sort((a, b) => b.count - a.count)
     };
   });
 }
