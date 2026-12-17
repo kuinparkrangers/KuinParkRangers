@@ -61,11 +61,20 @@ function svgToImage(svgMarkup) {
   });
 }
 
+function loadStaticAssetImg(src) {
+  return new Promise((resolve) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => resolve(null);
+    im.src = src;
+  });
+}
+
 async function getVectorIconImages() {
   if (cachedVectorIcons) return cachedVectorIcons;
   const [ball, boot, glove, og] = await Promise.all([
-    svgToImage(getSoccerBallSVG(48)),
-    svgToImage(getAdidasBootSVG(48)),
+    loadStaticAssetImg('./assets/icon-ball.png?v=2.66'),
+    loadStaticAssetImg('./assets/icon-boot.png?v=2.66'),
     svgToImage(getKeeperGloveSVG(48)),
     svgToImage(getOwnGoalBallSVG(48))
   ]);
@@ -1571,28 +1580,40 @@ async function renderPitchOrTotwCanvas(opts = {}) {
 
         draw3DRatingPill(cx + 15, cy - avatarR - 6, 46, 24, 12, getRatingBadgeHex(p.rating), formatRatingComma(p.rating), '900 14.5px Inter, Arial, sans-serif');
 
-        // Ikon Goal / Assist / OG / Glove diperbesar agar jelas terlihat di HP
-        const badgeR = row.length >= 4 ? 9.5 : 11;
-        const badgeStep = row.length >= 4 ? 14 : 16.5;
+        // Ikon Goal / Assist / OG / Glove (dengan badge angka jika > 1)
+        const badgeR = row.length >= 4 ? 10.5 : 12;
+        const badgeStep = row.length >= 4 ? 22 : 25;
         let iconOffsetX = cx + 16;
         const iconY = cy + avatarR - 2;
 
-        for (let g = 0; g < Math.min(p.goals || 0, 3); g++) {
-          drawSoccerBall(iconOffsetX, iconY, badgeR);
-          iconOffsetX += badgeStep;
-        }
-        if ((p.goals || 0) > 3) {
-          roundRect(iconOffsetX - 7, iconY - 9, 26, 18, 9);
-          ctx.fillStyle = '#ffffff';
+        const drawCountCornerBadge = (bx, by, count, bgHex) => {
+          const txt = String(count);
+          ctx.save();
+          const pillW = txt.length > 1 ? 18 : 15;
+          const pillH = 14;
+          const px = bx + badgeR - pillW * 0.55;
+          const py = by - badgeR - pillH * 0.35;
+          roundRect(px, py, pillW, pillH, 7);
+          ctx.fillStyle = bgHex;
           ctx.fill();
-          ctx.fillStyle = '#09090b';
-          ctx.font = '900 11px Inter, Arial, sans-serif';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 9.5px Inter, Arial, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(`+${p.goals - 3}`, iconOffsetX + 6, iconY + 4);
-          iconOffsetX += 20;
+          ctx.fillText(txt, px + pillW / 2, py + 10.5);
+          ctx.restore();
+        };
+
+        if ((p.goals || 0) > 0) {
+          drawSoccerBall(iconOffsetX, iconY, badgeR);
+          if (p.goals > 1) drawCountCornerBadge(iconOffsetX, iconY, p.goals, '#10b981');
+          iconOffsetX += badgeStep;
         }
         if ((p.assists || 0) > 0) {
           drawAdidasBoot(iconOffsetX, iconY, badgeR);
+          if (p.assists > 1) drawCountCornerBadge(iconOffsetX, iconY, p.assists, '#0ea5e9');
           iconOffsetX += badgeStep;
         }
         if ((p.ownGoals || 0) > 0) {

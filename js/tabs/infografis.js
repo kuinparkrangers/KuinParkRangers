@@ -935,17 +935,14 @@ function renderSingleSofascoreTeamCard(card) {
           <div class="relative z-10 flex items-start justify-around gap-1.5 sm:gap-3 my-2">
             ${row.map((p) => {
               const rHex = getRatingBadgeHex(p.rating);
-              const ballIcons = Array.from({ length: Math.min(p.goals, 3) })
-                .map(() => `<span class="w-4 h-4 rounded-full bg-white flex items-center justify-center shadow-md border border-zinc-300 -ml-1 first:ml-0">${getSoccerBallSVG(11)}</span>`)
-                .join('');
-              const extraGoalsBadge = p.goals > 3
-                ? `<span class="px-1 rounded-full bg-white text-black text-[9px] font-black shadow -ml-0.5">+${p.goals - 3}</span>`
+              const ballIcon = p.goals > 0
+                ? `<span class="relative w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-md border border-zinc-300" title="${p.goals} Goal">${getSoccerBallSVG(14)}${p.goals > 1 ? `<span class="absolute -top-1.5 -right-1.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black flex items-center justify-center leading-none shadow border border-white tabular-nums">${p.goals}</span>` : ''}</span>`
                 : '';
               const assistIcon = p.assists > 0
-                ? `<span class="w-4 h-4 rounded-full bg-white flex items-center justify-center shadow-md border border-zinc-300 -ml-1 first:ml-0" title="${p.assists} Assist">${getAdidasBootSVG(12)}</span>`
+                ? `<span class="relative w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-md border border-zinc-300 ml-1 first:ml-0" title="${p.assists} Assist">${getAdidasBootSVG(14)}${p.assists > 1 ? `<span class="absolute -top-1.5 -right-1.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-sky-500 text-white text-[9px] font-black flex items-center justify-center leading-none shadow border border-white tabular-nums">${p.assists}</span>` : ''}</span>`
                 : '';
               const gloveIcon = (p.pos === 'GK' && p.cleanSheets > 0)
-                ? `<span class="w-4 h-4 rounded-full bg-white flex items-center justify-center shadow-md border border-emerald-400 -ml-1 first:ml-0" title="Clean Sheet Keeper">${getKeeperGloveSVG(11)}</span>`
+                ? `<span class="w-5 h-5 rounded-full bg-white flex items-center justify-center shadow-md border border-emerald-400 ml-1 first:ml-0" title="Clean Sheet Keeper">${getKeeperGloveSVG(12)}</span>`
                 : '';
 
               return `
@@ -963,8 +960,8 @@ function renderSingleSofascoreTeamCard(card) {
                       ${formatRatingComma(p.rating)}
                     </span>
                     ${(p.goals > 0 || p.assists > 0 || (p.pos === 'GK' && p.cleanSheets > 0)) ? `
-                      <div class="absolute -bottom-1 -right-2.5 z-20 flex items-center">
-                        ${ballIcons}${extraGoalsBadge}${assistIcon}${gloveIcon}
+                      <div class="absolute -bottom-1.5 -right-2.5 z-20 flex items-center">
+                        ${ballIcon}${assistIcon}${gloveIcon}
                       </div>
                     ` : ''}
                   </div>

@@ -3,15 +3,7 @@
 // =========================================================
 
 export function getSoccerBallSVG(size = 14) {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
-    <circle cx="12" cy="12" r="10.5" fill="#ffffff" stroke="#18181b" stroke-width="1.6"/>
-    <polygon points="12,7.2 16.4,10.4 14.7,15.5 9.3,15.5 7.6,10.4" fill="#18181b"/>
-    <line x1="12" y1="7.2" x2="12" y2="2" stroke="#18181b" stroke-width="1.4"/>
-    <line x1="16.4" y1="10.4" x2="21.2" y2="8.8" stroke="#18181b" stroke-width="1.4"/>
-    <line x1="14.7" y1="15.5" x2="18.2" y2="20" stroke="#18181b" stroke-width="1.4"/>
-    <line x1="9.3" y1="15.5" x2="5.8" y2="20" stroke="#18181b" stroke-width="1.4"/>
-    <line x1="7.6" y1="10.4" x2="2.8" y2="8.8" stroke="#18181b" stroke-width="1.4"/>
-  </svg>`;
+  return `<img src="./assets/icon-ball.png?v=2.66" alt="Goal" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" class="inline-block object-contain align-middle shrink-0" />`;
 }
 
 export function getOwnGoalBallSVG(size = 14) {
@@ -22,17 +14,7 @@ export function getOwnGoalBallSVG(size = 14) {
 }
 
 export function getAdidasBootSVG(size = 15) {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
-    <path d="M3 16.5C3 14.8 4.2 13.5 6 13.2L10.2 12.4L12.5 7.5C13 6.5 14.1 6 15.1 6.4L16.3 6.9C17.1 7.2 17.5 8.1 17.2 8.9L16.2 11.8L19.6 13.3C20.9 13.9 21.7 15.1 21.7 16.5V17.4C21.7 18.1 21.1 18.7 20.4 18.7H4.3C3.6 18.7 3 18.1 3 17.4V16.5Z" fill="#111827" stroke="#09090b" stroke-width="1.1"/>
-    <path d="M3.2 17.3H21.5" stroke="#ec4899" stroke-width="1.3"/>
-    <line x1="9.3" y1="13.2" x2="11.1" y2="17.1" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round"/>
-    <line x1="11.5" y1="12.7" x2="13.3" y2="17.1" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round"/>
-    <line x1="13.7" y1="12.2" x2="15.5" y2="17.1" stroke="#ffffff" stroke-width="1.35" stroke-linecap="round"/>
-    <line x1="5.2" y1="18.7" x2="5.2" y2="20.4" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
-    <line x1="9.5" y1="18.7" x2="9.5" y2="20.4" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
-    <line x1="15.5" y1="18.7" x2="15.5" y2="20.4" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
-    <line x1="19.5" y1="18.7" x2="19.5" y2="20.4" stroke="#111827" stroke-width="1.6" stroke-linecap="round"/>
-  </svg>`;
+  return `<img src="./assets/icon-boot.png?v=2.66" alt="Assist" width="${size}" height="${size}" style="width:${size}px;height:${size}px;" class="inline-block object-contain align-middle shrink-0" />`;
 }
 
 export function getKeeperGloveSVG(size = 14) {
