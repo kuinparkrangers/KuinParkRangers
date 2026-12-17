@@ -7,6 +7,7 @@ import {
   getActiveWeek,
   getPlayerById,
   getPlayerPreferredPos,
+  getPlayerPhotoForTeam,
   triggerRenderAll
 } from '../state.js';
 import { canManageLeague } from '../auth.js';
@@ -252,7 +253,7 @@ export function renderTransferTab() {
           <div class="rounded-xl border p-2.5 flex flex-col gap-2 transition ${cardStyle}">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0 cursor-pointer flex-1" onclick="openPlayerProfileModal('${sPid}')">
-                <img src="${p.photo || buildAvatarDataUri(p.name)}" alt="${escapeHtml(p.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
+                <img src="${getPlayerPhotoForTeam(p, teamOfPlayer, week) || buildAvatarDataUri(p.name, teamOfPlayer ? teamOfPlayer.color : '#ec4899')}" alt="${escapeHtml(p.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
                 <div class="min-w-0">
                   <div class="text-xs font-bold text-white truncate hover:text-pink-400 transition">${escapeHtml(p.name)}</div>
                   <div class="text-[10px] text-zinc-400 flex items-center gap-1 truncate">

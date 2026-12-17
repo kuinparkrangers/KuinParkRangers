@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.47" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.48" />
 
   <script>
     if (window.tailwind) {
@@ -658,6 +658,29 @@
                     <option value="FWD">FWD (Depan)</option>
                   </select>
                 </div>
+              </div>
+
+              <!-- Foto Jersey Per Warna Tim (Otomatis ganti sesuai tim pekan bermain) -->
+              <div class="rounded-2xl bg-kpr-elevated/60 border border-kpr-border p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                    <i class="fa-solid fa-shirt text-pink-400"></i>
+                    <span>Foto Jersey Per Warna Tim</span>
+                  </div>
+                  <span id="player-jersey-count-badge" class="px-2 py-0.5 rounded-full bg-pink-500/15 border border-pink-500/30 text-[10px] font-black text-pink-300">0 Warna</span>
+                </div>
+                <p class="text-[10.5px] text-zinc-400 leading-relaxed">
+                  Upload foto pemain memakai masing-masing warna jersey. Saat pemain masuk tim Hijau, Kuning, Biru, dll., foto otomatis menyesuaikan warna timnya.
+                </p>
+                <div id="player-jersey-photos-grid" class="grid grid-cols-2 gap-2"></div>
+                <div id="add-jersey-slot-row" class="flex items-center gap-2 pt-1">
+                  <select id="add-jersey-color-select" class="flex-1 min-w-0 bg-zinc-900 border border-white/10 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-zinc-200 focus:outline-none focus:border-pink-500"></select>
+                  <button type="button" onclick="addCustomJerseySlot()" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-[11px] font-extrabold text-white shrink-0 transition flex items-center gap-1">
+                    <i class="fa-solid fa-plus text-pink-400"></i>
+                    <span>Warna</span>
+                  </button>
+                </div>
+                <input type="file" id="player-jersey-photo-input" accept="image/*" class="hidden" onchange="handlePlayerJerseyPhotoSelect(event)" />
               </div>
 
               <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white text-sm font-extrabold shadow-lg shadow-pink-600/25 transition flex items-center justify-center gap-2">
@@ -1744,6 +1767,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.47"></script>
+  <script type="module" src="./js/main.js?v=2.48"></script>
 </body>
 </html>

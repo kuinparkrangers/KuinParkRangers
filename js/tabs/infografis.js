@@ -6,7 +6,8 @@ import {
   store,
   getActiveWeek,
   getPlayerById,
-  getTeamById
+  getTeamById,
+  getPlayerPhotoForTeam
 } from '../state.js';
 import { saveState } from '../backend.js';
 import {
@@ -462,7 +463,7 @@ function renderTotwTemplate(week, gridEl) {
     avgRating,
     players: bestPlayers.map((p) => ({
       ...p,
-      photo: p.photo || buildAvatarDataUri(p.name, p.teamColor)
+      photo: p.photo || getPlayerPhotoForTeam(p.playerId, { name: p.teamName, color: p.teamColor }, week) || buildAvatarDataUri(p.name, p.teamColor)
     }))
   };
 
@@ -516,7 +517,7 @@ function renderMotmSpotlightTemplate(week, gridEl) {
 
       <div class="relative z-10 flex flex-col items-center text-center my-auto py-4">
         <div onclick="openPlayerProfileModal('${player.id}')" class="relative cursor-pointer group" title="Lihat Kartu Profil &amp; Statistik Karier">
-          <img src="${player.photo || buildAvatarDataUri(player.name, team.color)}" alt="${escapeHtml(player.name)}" class="w-32 h-32 sm:w-36 sm:h-36 rounded-full object-cover border-4 border-amber-400 shadow-2xl group-hover:scale-105 transition" />
+          <img src="${getPlayerPhotoForTeam(player, team, week) || buildAvatarDataUri(player.name, team.color)}" alt="${escapeHtml(player.name)}" class="w-32 h-32 sm:w-36 sm:h-36 rounded-full object-cover border-4 border-amber-400 shadow-2xl group-hover:scale-105 transition" />
           <span class="absolute -bottom-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full text-base font-black text-white shadow-lg" style="background-color:${getRatingBadgeHex(motm.rating)};">
             ${formatRatingComma(motm.rating)}
           </span>
@@ -749,7 +750,7 @@ function renderStandingsPosterTemplate(week, gridEl) {
         <div class="grid ${store.infografisRatio === 'story' ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-5'} gap-2.5">
           ${leaderCards.map((c, idx) => {
             const p = c.rec ? c.rec.player : null;
-            const photoSrc = p ? (p.photo || buildAvatarDataUri(p.name)) : '';
+            const photoSrc = p ? (getPlayerPhotoForTeam(p, null, week) || buildAvatarDataUri(p.name)) : '';
             const spanLast = store.infografisRatio === 'story' && idx === 4 ? 'col-span-2' : (idx === 4 ? 'col-span-2 sm:col-span-1' : '');
             return `
               <div ${p ? `onclick="openPlayerProfileModal('${p.id}')"` : ''} class="${spanLast} ${p ? 'cursor-pointer hover:border-pink-500/50' : ''} rounded-2xl bg-white/[0.05] border border-white/10 p-3 flex flex-col items-center text-center gap-1.5 transition">
@@ -792,7 +793,7 @@ export function buildTeamCardsForInfografis(week, mode, activeMatchId, selectedT
           playerId: entry.playerId,
           name: master.name,
           number: master.number || '',
-          photo: master.photo || buildAvatarDataUri(master.name, s.team.color),
+          photo: getPlayerPhotoForTeam(master, s.team, week) || buildAvatarDataUri(master.name, s.team.color),
           pos: entry.pos || 'MID',
           goals: Number(entry.goals) || 0,
           assists: Number(entry.assists) || 0,
@@ -836,7 +837,7 @@ export function buildTeamCardsForInfografis(week, mode, activeMatchId, selectedT
               playerId: entry.playerId,
               name: master.name,
               number: master.number || '',
-              photo: master.photo || buildAvatarDataUri(master.name, team.color),
+              photo: getPlayerPhotoForTeam(master, team, week) || buildAvatarDataUri(master.name, team.color),
               pos: entry.pos || 'MID',
               goals: 0,
               assists: 0,

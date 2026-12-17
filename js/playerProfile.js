@@ -2,7 +2,7 @@
 // KARTU PROFIL DETAIL PEMAIN (CAREER STATS & TREND CHART)
 // =========================================================
 
-import { store } from './state.js';
+import { store, getActiveWeek, getPlayerTeamInWeek, getPlayerPhotoForTeam, JERSEY_COLOR_PRESETS } from './state.js';
 import { computePlayerCareerStats } from './rating.js';
 import {
   buildAvatarDataUri,
@@ -193,6 +193,11 @@ export function openPlayerProfileModal(playerId) {
   store.activeProfilePlayerId = String(playerId);
 
   const p = stats.player;
+  const activeWeek = getActiveWeek();
+  const activeTeam = getPlayerTeamInWeek(activeWeek, p.id);
+  const profilePhoto = getPlayerPhotoForTeam(p, activeTeam, activeWeek) || buildAvatarDataUri(p.name, activeTeam ? activeTeam.color : '#ec4899');
+  const jerseyEntries = Object.entries(p.jerseyPhotos || {}).filter(([, url]) => typeof url === 'string' && url.trim());
+  const presetByKey = new Map(JERSEY_COLOR_PRESETS.map((pr) => [pr.key, pr]));
   const ratingHex = getRatingBadgeHex(stats.avgRating || 6.0);
   const bodyEl = document.getElementById('player-profile-modal-body');
   if (!bodyEl) return;
@@ -209,7 +214,7 @@ export function openPlayerProfileModal(playerId) {
     <div class="fifa-card-bg rounded-2xl border border-pink-500/35 p-4 sm:p-5 relative overflow-hidden">
       <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4">
         <div class="relative shrink-0">
-          <img src="${p.photo || buildAvatarDataUri(p.name)}" alt="${escapeHtml(p.name)}" class="w-24 h-24 rounded-2xl object-cover border-2 border-pink-500/70 shadow-xl" />
+          <img src="${profilePhoto}" alt="${escapeHtml(p.name)}" class="w-24 h-24 rounded-2xl object-cover border-2 shadow-xl" style="border-color:${activeTeam && activeTeam.color ? activeTeam.color : 'rgba(236,72,153,0.7)'};" />
           <span class="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-full text-xs font-black text-white shadow-lg" style="background-color:${ratingHex};">
             ${stats.matches > 0 ? formatRatingComma(stats.avgRating) : '6,0'}
           </span>
@@ -221,10 +226,27 @@ export function openPlayerProfileModal(playerId) {
               <span class="px-2 py-0.5 rounded-md ${idx === 0 ? 'bg-pink-500/20 border border-pink-500/40 text-pink-300' : 'bg-white/[0.06] border border-white/15 text-zinc-200'} text-[10px] font-black uppercase">${escapeHtml(pos)}</span>
             `).join('')}
             ${p.number ? `<span class="px-2 py-0.5 rounded-md bg-zinc-900 border border-white/10 text-[10px] font-black text-zinc-200">#${escapeHtml(p.number)}</span>` : ''}
+            ${activeTeam ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/50 border border-white/15 text-[10px] font-black text-white"><span class="w-2 h-2 rounded-full" style="background-color:${activeTeam.color || '#ec4899'};"></span>${escapeHtml(activeTeam.name)}</span>` : ''}
             ${stats.motmCount > 0 ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-[10px] font-black text-amber-300"><i class="fa-solid fa-crown mr-1"></i>${stats.motmCount}x MOTM</span>` : ''}
           </div>
           <h4 class="text-xl font-black text-white truncate">${escapeHtml(p.name)}</h4>
           <p class="text-xs text-zinc-400 mt-0.5">Win Rate <strong class="text-emerald-400">${stats.winRate}%</strong> • Rating Tertinggi <strong class="text-amber-300">${stats.bestRating > 0 ? formatRatingComma(stats.bestRating) : '-'}</strong> • Total Poin <strong class="text-pink-400">${stats.points}</strong></p>
+          ${jerseyEntries.length > 0 ? `
+            <div class="mt-2 flex flex-wrap items-center justify-center sm:justify-start gap-1.5">
+              <span class="text-[9.5px] font-bold uppercase tracking-wider text-zinc-400">Koleksi Jersey:</span>
+              ${jerseyEntries.map(([k, url]) => {
+                const pr = presetByKey.get(k);
+                const label = pr ? pr.label : k;
+                const hex = pr ? pr.hex : '#ec4899';
+                return `
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-black/45 border border-white/10 text-[9.5px] font-bold text-zinc-200" title="Jersey ${escapeHtml(label)}">
+                    <img src="${url}" alt="${escapeHtml(label)}" class="w-4 h-4 rounded-full object-cover border" style="border-color:${hex};" />
+                    <span>${escapeHtml(label)}</span>
+                  </span>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
         </div>
       </div>
 

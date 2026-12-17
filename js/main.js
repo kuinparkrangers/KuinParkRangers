@@ -153,7 +153,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=2.47';
+} from './canvasExport.js?v=2.48';
 import {
   renderTransferTab,
   toggleTeamRosterBadgeMode,
@@ -182,6 +182,11 @@ import {
   handlePlayerPhotoSelect,
   clearPlayerPhotoPreview,
   updateInitialPreview,
+  renderPlayerJerseyUploadGrid,
+  triggerPlayerJerseyUpload,
+  handlePlayerJerseyPhotoSelect,
+  removePlayerJerseyPhoto,
+  addCustomJerseySlot,
   handleSavePlayer,
   editMasterPlayer,
   resetPlayerForm,
@@ -203,7 +208,7 @@ import {
   handleAddClubTransaction,
   deleteClubTransaction
 } from './tabs/finance.js';
-import { openPlayerProfileModal } from './playerProfile.js?v=2.20';
+import { openPlayerProfileModal } from './playerProfile.js?v=2.48';
 import {
   shareMatchWhatsApp,
   shareRecapWhatsApp,
@@ -738,6 +743,11 @@ Object.assign(window, {
   handlePlayerPhotoSelect,
   clearPlayerPhotoPreview,
   updateInitialPreview,
+  renderPlayerJerseyUploadGrid,
+  triggerPlayerJerseyUpload,
+  handlePlayerJerseyPhotoSelect,
+  removePlayerJerseyPhoto,
+  addCustomJerseySlot,
   handleSavePlayer,
   editMasterPlayer,
   resetPlayerForm,

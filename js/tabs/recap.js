@@ -2,7 +2,7 @@
 // TAB 5: REKAP AKUMULASI LINTAS PEKAN (+ EXTRA STATS & WA)
 // =========================================================
 
-import { store } from '../state.js';
+import { store, getActiveWeek, getPlayerPhotoForTeam } from '../state.js';
 import { computeStandings, computePlayersStats, computeGoalkeeperStats } from '../rating.js';
 import {
   buildAvatarDataUri,
@@ -82,9 +82,13 @@ export function renderRecapTab() {
     { title: 'Kolektor MOTM Terbanyak', icon: 'fa-crown', color: 'text-amber-400', item: topMotm, val: topMotm ? `${topMotm.motmCount}x MOTM` : '-' }
   ];
 
-  document.getElementById('recap-highlights-grid').innerHTML = highlightCards.map((c) => `
+  const photoWeek = scope !== 'ALL' ? targetWeeks[0] : getActiveWeek();
+
+  document.getElementById('recap-highlights-grid').innerHTML = highlightCards.map((c) => {
+    const resolvedPhoto = c.item ? (getPlayerPhotoForTeam(c.item.player, null, photoWeek) || buildAvatarDataUri(c.item.player.name)) : buildAvatarDataUri('KP');
+    return `
     <div ${c.item ? `onclick="openPlayerProfileModal('${c.item.player.id}')"` : ''} class="bg-kpr-card rounded-2xl border border-kpr-border hover:border-pink-500/40 p-4 flex items-center gap-3.5 ${c.item ? 'cursor-pointer' : ''} transition">
-      <img src="${c.item && c.item.player.photo ? c.item.player.photo : buildAvatarDataUri(c.item ? c.item.player.name : 'KP')}" alt="Leader" class="w-12 h-12 rounded-full object-cover border border-white/15 shrink-0" />
+      <img src="${resolvedPhoto}" alt="Leader" class="w-12 h-12 rounded-full object-cover border border-white/15 shrink-0" />
       <div class="min-w-0">
         <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1">
           <i class="fa-solid ${c.icon} ${c.color}"></i>
@@ -94,19 +98,21 @@ export function renderRecapTab() {
         <div class="text-xs font-black ${c.color}">${c.val}</div>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   document.getElementById('recap-players-tbody').innerHTML = statsList.length === 0
     ? `<tr><td colspan="13" class="py-6 text-center text-zinc-500">Belum ada pemain dengan catatan pertandingan selesai.</td></tr>`
     : statsList.map((rec, idx) => {
       const playedRoles = ['GK', 'DEF', 'MID', 'FWD'].filter((pos) => rec.posCounts && rec.posCounts[pos] > 0);
       const roleSummary = playedRoles.length > 1 ? playedRoles.join('/') : rec.primaryPos;
+      const pPhoto = getPlayerPhotoForTeam(rec.player, null, photoWeek) || buildAvatarDataUri(rec.player.name);
       return `
       <tr onclick="openPlayerProfileModal('${rec.player.id}')" class="hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil Pemain">
         <td class="py-3 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
         <td class="py-3 px-3 whitespace-nowrap">
           <div class="flex items-center gap-2.5">
-            <img src="${rec.player.photo || buildAvatarDataUri(rec.player.name)}" alt="${escapeHtml(rec.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
+            <img src="${pPhoto}" alt="${escapeHtml(rec.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0" />
             <div>
               <div class="font-extrabold text-white hover:text-pink-400 whitespace-nowrap">${escapeHtml(rec.player.name)}</div>
               <div class="text-[10px] text-zinc-400 whitespace-nowrap">${rec.player.number ? '#' + escapeHtml(rec.player.number) + ' • ' : ''}${escapeHtml(roleSummary)}</div>
@@ -144,7 +150,7 @@ export function renderRecapTab() {
           <td class="py-3 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
           <td class="py-3 px-3 whitespace-nowrap">
             <div class="flex items-center gap-2.5">
-              <img src="${gk.player.photo || buildAvatarDataUri(gk.player.name)}" alt="${escapeHtml(gk.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
+              <img src="${getPlayerPhotoForTeam(gk.player, null, photoWeek) || buildAvatarDataUri(gk.player.name)}" alt="${escapeHtml(gk.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
               <div>
                 <div class="font-extrabold text-white hover:text-cyan-300 whitespace-nowrap">${escapeHtml(gk.player.name)}</div>
                 <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 whitespace-nowrap">

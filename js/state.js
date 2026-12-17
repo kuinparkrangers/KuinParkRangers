@@ -29,6 +29,7 @@ export const store = {
   matchStatsTeamFilter: 'ALL_WEEK', // 'ALL_WEEK' | 'MATCH_TEAMS' | <teamId>
   matchStatsSortBy: 'points', // 'points' | 'avgRating' | 'goals' | 'assists' | 'cleanSheets' | 'motm'
   tempPlayerPhoto: '',
+  tempPlayerJerseyPhotos: {},
   tempTeamLogo: '',
   tempSponsorLogo: '',
   tempPartnerLogo: '',
@@ -385,6 +386,16 @@ export function normalizeState(rawState) {
     st.players.forEach((p) => {
       p.id = String(p.id);
       if (!p.preferredPos) p.preferredPos = 'MID';
+      const cleanJerseys = {};
+      if (p.jerseyPhotos && typeof p.jerseyPhotos === 'object') {
+        Object.entries(p.jerseyPhotos).forEach(([k, v]) => {
+          const cleanKey = String(k || '').trim().toLowerCase();
+          if (cleanKey && typeof v === 'string' && v.trim()) {
+            cleanJerseys[cleanKey] = v.trim();
+          }
+        });
+      }
+      p.jerseyPhotos = cleanJerseys;
     });
   } else {
     st.players = seed.players;
@@ -559,7 +570,184 @@ export function getActiveWeek() {
 export function getPlayerById(id) {
   const targetId = String(id);
   const found = (store.appState && store.appState.players || []).find((p) => String(p.id) === targetId);
-  return found || { id: targetId, name: 'Pemain', number: '', preferredPos: 'MID', photo: '' };
+  return found || { id: targetId, name: 'Pemain', number: '', preferredPos: 'MID', photo: '', jerseyPhotos: {} };
+}
+
+export const JERSEY_COLOR_PRESETS = [
+  { key: 'hijau', label: 'Hijau', hex: '#22c55e' },
+  { key: 'kuning', label: 'Kuning', hex: '#eab308' },
+  { key: 'biru', label: 'Biru', hex: '#3b82f6' },
+  { key: 'putih', label: 'Putih', hex: '#f4f4f5' },
+  { key: 'hitam', label: 'Hitam', hex: '#27272a' },
+  { key: 'merah', label: 'Merah', hex: '#ef4444' },
+  { key: 'pink', label: 'Pink', hex: '#ec4899' },
+  { key: 'ungu', label: 'Ungu', hex: '#8b5cf6' },
+  { key: 'oranye', label: 'Oranye', hex: '#f97316' }
+];
+
+function classifyHexToJerseyKey(hex) {
+  const raw = String(hex || '').trim().replace(/^#/, '');
+  let r = 0; let g = 0; let b = 0;
+  if (raw.length === 3) {
+    r = parseInt(raw[0] + raw[0], 16);
+    g = parseInt(raw[1] + raw[1], 16);
+    b = parseInt(raw[2] + raw[2], 16);
+  } else if (raw.length === 6) {
+    r = parseInt(raw.slice(0, 2), 16);
+    g = parseInt(raw.slice(2, 4), 16);
+    b = parseInt(raw.slice(4, 6), 16);
+  } else {
+    return '';
+  }
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return '';
+
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const d = max - min;
+  const l = (max + min) / 2;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+
+  if (l >= 0.82) return 'putih';
+  if (l <= 0.22 || (s <= 0.16 && l < 0.48)) return 'hitam';
+  if (s <= 0.16 && l >= 0.48) return 'putih';
+
+  let h = 0;
+  if (d !== 0) {
+    if (max === rn) h = ((gn - bn) / d) % 6;
+    else if (max === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    h = Math.round(h * 60);
+    if (h < 0) h += 360;
+  }
+
+  if (h >= 345 || h < 15) return 'merah';
+  if (h < 42) return 'oranye';
+  if (h < 72) return 'kuning';
+  if (h < 168) return 'hijau';
+  if (h < 252) return 'biru';
+  if (h < 295) return 'ungu';
+  return 'pink';
+}
+
+export function detectJerseyColorKey(teamOrColor, teamNameFallback = '') {
+  let name = String(teamNameFallback || '').trim().toLowerCase();
+  let color = '';
+
+  if (teamOrColor && typeof teamOrColor === 'object') {
+    name = String(teamOrColor.name || teamOrColor.teamName || name).trim().toLowerCase();
+    color = String(teamOrColor.color || teamOrColor.teamColor || '').trim().toLowerCase();
+  } else if (typeof teamOrColor === 'string') {
+    const str = teamOrColor.trim().toLowerCase();
+    if (JERSEY_COLOR_PRESETS.some((p) => p.key === str)) return str;
+    if (str.startsWith('#')) color = str;
+    else if (!name) name = str;
+  }
+
+  // 1. Cocokkan kata kunci warna pada nama tim (prioritas utama)
+  if (name) {
+    if (/\b(hijau|ijo|green|emerald|toska|tosca|teal|lime)\b/.test(name)) return 'hijau';
+    if (/\b(kuning|yellow|emas|gold|amber)\b/.test(name)) return 'kuning';
+    if (/\b(biru|blue|navy|sky|cyan|aqua)\b/.test(name)) return 'biru';
+    if (/\b(putih|white|silver|abu|grey|gray)\b/.test(name)) return 'putih';
+    if (/\b(hitam|black|dark|gelap)\b/.test(name)) return 'hitam';
+    if (/\b(merah|red|maroon|crimson|rose)\b/.test(name)) return 'merah';
+    if (/\b(pink|magenta|fuchsia)\b/.test(name)) return 'pink';
+    if (/\b(ungu|purple|violet|indigo)\b/.test(name)) return 'ungu';
+    if (/\b(oranye|orange|jingga)\b/.test(name)) return 'oranye';
+  }
+
+  // 2. Cocokkan dari warna HEX tim (analisis HSL)
+  if (color && color.startsWith('#')) {
+    return classifyHexToJerseyKey(color);
+  }
+
+  return '';
+}
+
+export function getPlayerTeamInWeek(week, playerId) {
+  if (!week || !playerId) return null;
+  const sPid = String(playerId);
+  const teams = Array.isArray(week.teams) ? week.teams : [];
+  const direct = teams.find((t) => Array.isArray(t.playerIds) && t.playerIds.some((id) => String(id) === sPid));
+  if (direct) return direct;
+
+  const matches = Array.isArray(week.matches) ? week.matches : [];
+  for (let i = matches.length - 1; i >= 0; i--) {
+    const m = matches[i];
+    if (m.lineups && Array.isArray(m.lineups.home) && m.lineups.home.some((e) => String(e.playerId) === sPid)) {
+      return getTeamById(week, m.homeTeamId);
+    }
+    if (m.lineups && Array.isArray(m.lineups.away) && m.lineups.away.some((e) => String(e.playerId) === sPid)) {
+      return getTeamById(week, m.awayTeamId);
+    }
+  }
+  return null;
+}
+
+export function getPlayerPhotoForTeam(playerOrId, teamOrColor = null, week = null) {
+  const player = (playerOrId && typeof playerOrId === 'object') ? playerOrId : getPlayerById(playerOrId);
+  if (!player) return '';
+
+  const jp = player.jerseyPhotos && typeof player.jerseyPhotos === 'object' ? player.jerseyPhotos : null;
+  if (jp && Object.keys(jp).length > 0) {
+    const resolvedTeam = teamOrColor || (week ? getPlayerTeamInWeek(week, player.id) : null);
+    if (resolvedTeam) {
+      const colorKey = detectJerseyColorKey(resolvedTeam);
+      if (colorKey && jp[colorKey]) return jp[colorKey];
+    }
+  }
+  return player.photo || '';
+}
+
+export function getLeagueJerseySlots(extraKeys = []) {
+  const slotMap = new Map();
+  const presetByKey = new Map(JERSEY_COLOR_PRESETS.map((p) => [p.key, p]));
+
+  const registerTeam = (team) => {
+    if (!team) return;
+    const key = detectJerseyColorKey(team);
+    if (!key) return;
+    const preset = presetByKey.get(key) || { key, label: key.toUpperCase(), hex: team.color || '#ec4899' };
+    if (!slotMap.has(key)) {
+      slotMap.set(key, {
+        key,
+        label: preset.label,
+        hex: team.color || preset.hex,
+        teamNames: []
+      });
+    }
+    const entry = slotMap.get(key);
+    const tName = String(team.name || '').trim();
+    if (tName && !entry.teamNames.includes(tName)) {
+      entry.teamNames.push(tName);
+    }
+  };
+
+  // Urutan prioritas: Master Teams -> Tim Pekan Aktif -> Semua Pekan
+  const activeWeek = getActiveWeek();
+  ((store.appState && store.appState.masterTeams) || []).forEach(registerTeam);
+  if (activeWeek && Array.isArray(activeWeek.teams)) activeWeek.teams.forEach(registerTeam);
+  ((store.appState && store.appState.weeks) || []).forEach((w) => {
+    (w.teams || []).forEach(registerTeam);
+  });
+
+  // Pastikan 4 warna populer liga (Hijau, Kuning, Biru, Putih) atau warna yang sudah pernah di-upload pemain selalu tersedia
+  (extraKeys || []).forEach((k) => {
+    const cleanKey = String(k || '').trim().toLowerCase();
+    if (!cleanKey || slotMap.has(cleanKey)) return;
+    const preset = presetByKey.get(cleanKey) || { key: cleanKey, label: cleanKey.charAt(0).toUpperCase() + cleanKey.slice(1), hex: '#ec4899' };
+    slotMap.set(cleanKey, {
+      key: cleanKey,
+      label: preset.label,
+      hex: preset.hex,
+      teamNames: []
+    });
+  });
+
+  return Array.from(slotMap.values());
 }
 
 export function getTeamById(week, teamId) {

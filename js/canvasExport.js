@@ -6,7 +6,8 @@ import {
   store,
   getActiveWeek,
   getPlayerById,
-  getTeamById
+  getTeamById,
+  getPlayerPhotoForTeam
 } from './state.js';
 import {
   isGoogleAppsScriptEnv,
@@ -1544,8 +1545,9 @@ async function renderMotmPosterCanvas() {
 
   const player = getPlayerById(motm.playerId);
   const team = motm.side === 'home' ? ht : at;
+  const playerPhoto = getPlayerPhotoForTeam(player, team, week);
   const sponsors = getActiveSponsors();
-  const preloaded = await preloadImagesForCanvas([player.photo, ...getSponsorLogoUrls()].filter(Boolean));
+  const preloaded = await preloadImagesForCanvas([playerPhoto, ...getSponsorLogoUrls()].filter(Boolean));
 
   const W = 1080;
   const baseH = store.infografisRatio === 'story' ? 1920 : 1080;
@@ -1582,7 +1584,7 @@ async function renderMotmPosterCanvas() {
   ctx.fill();
 
   const fb = buildAvatarDataUri(player.name, team.color);
-  const img = await loadImgSafe(player.photo || fb, fb);
+  const img = await loadImgSafe(playerPhoto || fb, fb);
   if (img) {
     ctx.save();
     ctx.beginPath();
@@ -1853,7 +1855,10 @@ async function renderStandingsPosterCanvas() {
   const urls = [...getSponsorLogoUrls()];
   if (clubLogo) urls.push(clubLogo);
   standings.forEach((s) => { if (s.logo) urls.push(s.logo); });
-  leaderDefs.forEach((l) => { if (l.rec && l.rec.player && l.rec.player.photo) urls.push(l.rec.player.photo); });
+  leaderDefs.forEach((l) => {
+    const lp = l.rec && l.rec.player ? getPlayerPhotoForTeam(l.rec.player, null, week) : '';
+    if (lp) urls.push(lp);
+  });
   const preloaded = await preloadImagesForCanvas(urls);
 
   const isStory = store.infografisRatio === 'story';
@@ -2026,7 +2031,7 @@ async function renderStandingsPosterCanvas() {
 
     if (p) {
       const fb = buildAvatarDataUri(p.name, l.color);
-      const im = await loadImgSafe(p.photo || fb, fb);
+      const im = await loadImgSafe(getPlayerPhotoForTeam(p, null, week) || fb, fb);
       if (im) {
         ctx.save();
         ctx.beginPath();
@@ -2093,8 +2098,10 @@ export async function downloadPlayerCardPNG() {
 
   showToast('Membuat Kartu Pemain PNG...', 'info');
   const p = stats.player;
+  const activeWeek = getActiveWeek();
+  const cardPhoto = getPlayerPhotoForTeam(p, null, activeWeek);
   const sponsors = getActiveSponsors();
-  const preloaded = await preloadImagesForCanvas([p.photo, ...getSponsorLogoUrls()].filter(Boolean));
+  const preloaded = await preloadImagesForCanvas([cardPhoto, ...getSponsorLogoUrls()].filter(Boolean));
 
   const W = 720;
   const spMetrics = getSponsorBarMetrics(sponsors, W - 96);
@@ -2145,7 +2152,7 @@ export async function downloadPlayerCardPNG() {
 
   // Avatar
   const fb = buildAvatarDataUri(p.name, '#ec4899');
-  const img = await loadImgSafe(p.photo || fb, fb);
+  const img = await loadImgSafe(cardPhoto || fb, fb);
   const cx = W / 2 + 65;
   const cy = 280;
   const ar = 135;
@@ -2263,15 +2270,18 @@ async function renderRecapPosterCanvas() {
   const clubLogo = store.appState.clubLogo || '';
   const sponsors = getActiveSponsors();
   const visiblePlayers = statsList.slice(0, 18);
+  const photoWeek = scope !== 'ALL' ? targetWeeks[0] : getActiveWeek();
 
   const urls = [...getSponsorLogoUrls()];
   if (clubLogo) urls.push(clubLogo);
   standings.forEach((s) => { if (s.logo) urls.push(s.logo); });
   [topPoints, topScorer, topAssist, topMotm].forEach((x) => {
-    if (x && x.player && x.player.photo) urls.push(x.player.photo);
+    const ph = x && x.player ? getPlayerPhotoForTeam(x.player, null, photoWeek) : '';
+    if (ph) urls.push(ph);
   });
   visiblePlayers.forEach((r) => {
-    if (r.player && r.player.photo) urls.push(r.player.photo);
+    const ph = r.player ? getPlayerPhotoForTeam(r.player, null, photoWeek) : '';
+    if (ph) urls.push(ph);
   });
 
   const preloaded = await preloadImagesForCanvas(urls);
@@ -2372,7 +2382,7 @@ async function renderRecapPosterCanvas() {
     ctx.fill();
     if (p) {
       const fb = buildAvatarDataUri(p.name, hc.color);
-      const im = await loadImgSafe(p.photo || fb, fb);
+      const im = await loadImgSafe(getPlayerPhotoForTeam(p, null, photoWeek) || fb, fb);
       if (im) {
         ctx.save();
         ctx.beginPath();
@@ -2533,7 +2543,7 @@ async function renderRecapPosterCanvas() {
     ctx.fillText(`${i + 1}`, pad + 22, midY);
 
     const fb = buildAvatarDataUri(rec.player.name, '#ec4899');
-    const pImg = await loadImgSafe(rec.player.photo || fb, fb);
+    const pImg = await loadImgSafe(getPlayerPhotoForTeam(rec.player, null, photoWeek) || fb, fb);
     if (pImg) {
       ctx.save();
       ctx.beginPath();
@@ -4223,13 +4233,22 @@ async function renderStandingsTablePosterCanvas(standings, title, subtitle, file
   };
 }
 
-async function renderPlayersTablePosterCanvas(players, title, subtitle, filenameSlug) {
+async function renderPlayersTablePosterCanvas(players, title, subtitle, filenameSlug, photoWeek = null) {
   const sponsors = getActiveSponsors();
   const clubLogo = (store.appState && store.appState.clubLogo) || './assets/kpr-logo.png?v=2.16';
   const list = (players || []).slice(0, 32);
+  const resolvedWeek = photoWeek || getActiveWeek();
+  const resolveRowPhoto = (r) =>
+    r && r.player
+      ? getPlayerPhotoForTeam(
+          r.player,
+          r.weekTeamName || r.weekTeamColor ? { name: r.weekTeamName, color: r.weekTeamColor } : null,
+          resolvedWeek
+        )
+      : '';
   const preloaded = await preloadImagesForCanvas([
     clubLogo,
-    ...list.map((r) => r.player && r.player.photo).filter(Boolean),
+    ...list.map(resolveRowPhoto).filter(Boolean),
     ...getSponsorLogoUrls()
   ]);
 
@@ -4329,7 +4348,7 @@ async function renderPlayersTablePosterCanvas(players, title, subtitle, filename
       ctx.fillText(String(i + 1), cols[0].x, ry + 31);
 
       const fb = buildAvatarDataUri(r.player.name, r.weekTeamColor || '#ec4899');
-      const av = await loadImgSafe(r.player.photo || fb, fb);
+      const av = await loadImgSafe(resolveRowPhoto(r) || fb, fb);
       if (av) {
         ctx.save();
         ctx.beginPath();
@@ -4410,13 +4429,22 @@ async function renderPlayersTablePosterCanvas(players, title, subtitle, filename
   };
 }
 
-async function renderGoalkeepersTablePosterCanvas(goalkeepers, title, subtitle, filenameSlug, showWeeksMeta = false) {
+async function renderGoalkeepersTablePosterCanvas(goalkeepers, title, subtitle, filenameSlug, showWeeksMeta = false, photoWeek = null) {
   const sponsors = getActiveSponsors();
   const clubLogo = (store.appState && store.appState.clubLogo) || './assets/kpr-logo.png?v=2.16';
   const list = (goalkeepers || []).slice(0, 24);
+  const resolvedWeek = photoWeek || getActiveWeek();
+  const resolveGkPhoto = (r) =>
+    r && r.player
+      ? getPlayerPhotoForTeam(
+          r.player,
+          r.weekTeamName || r.weekTeamColor ? { name: r.weekTeamName, color: r.weekTeamColor } : null,
+          resolvedWeek
+        )
+      : '';
   const preloaded = await preloadImagesForCanvas([
     clubLogo,
-    ...list.map((r) => r.player && r.player.photo).filter(Boolean),
+    ...list.map(resolveGkPhoto).filter(Boolean),
     ...getSponsorLogoUrls()
   ]);
 
@@ -4511,7 +4539,7 @@ async function renderGoalkeepersTablePosterCanvas(goalkeepers, title, subtitle, 
       ctx.fillText(String(i + 1), cols[0].x, ry + 34);
 
       const fb = buildAvatarDataUri(gk.player.name, gk.weekTeamColor || '#06b6d4');
-      const av = await loadImgSafe(gk.player.photo || fb, fb);
+      const av = await loadImgSafe(resolveGkPhoto(gk) || fb, fb);
       if (av) {
         ctx.save();
         ctx.beginPath();
@@ -4706,6 +4734,7 @@ async function buildRecapSectionCanvas(section) {
     ? 'Akumulasi Semua Pekan'
     : (targetWeeks[0] ? targetWeeks[0].name : 'Liga Pekanan');
   const slug = scope === 'ALL' ? 'SemuaPekan' : scope;
+  const photoWeek = scope !== 'ALL' ? targetWeeks[0] : getActiveWeek();
 
   if (section === 'standings') {
     let standings = computeStandings(targetWeeks);
@@ -4719,7 +4748,8 @@ async function buildRecapSectionCanvas(section) {
       `Tabel Kebobolan & Clean Sheet Kiper`,
       `${scopeTitle} • Khusus posisi GK sesuai formasi tiap pekan`,
       slug,
-      scope === 'ALL'
+      scope === 'ALL',
+      photoWeek
     );
   }
   let players = computePlayersStats(targetWeeks);
@@ -4736,7 +4766,8 @@ async function buildRecapSectionCanvas(section) {
     players,
     `Statistik Akumulasi Pemain`,
     `${scopeTitle} • Menang = 3 Poin, Imbang = 1 Poin`,
-    slug
+    slug,
+    photoWeek
   );
 }
 
@@ -4793,7 +4824,10 @@ async function renderLeadersOnlyPosterCanvas(week) {
   const sponsors = getActiveSponsors();
   const urls = [...getSponsorLogoUrls()];
   if (clubLogo) urls.push(clubLogo);
-  leaderDefs.forEach((l) => { if (l.rec && l.rec.player && l.rec.player.photo) urls.push(l.rec.player.photo); });
+  leaderDefs.forEach((l) => {
+    const lp = l.rec && l.rec.player ? getPlayerPhotoForTeam(l.rec.player, null, week) : '';
+    if (lp) urls.push(lp);
+  });
   const preloaded = await preloadImagesForCanvas(urls);
 
   const W = 1080;
@@ -4887,7 +4921,7 @@ async function renderLeadersOnlyPosterCanvas(week) {
 
     if (p) {
       const fb = buildAvatarDataUri(p.name, l.color);
-      const im = await loadImgSafe(p.photo || fb, fb);
+      const im = await loadImgSafe(getPlayerPhotoForTeam(p, null, week) || fb, fb);
       if (im) {
         ctx.save();
         ctx.beginPath();

@@ -155,6 +155,11 @@ function processStateImages_(state) {
   if (Array.isArray(state.players)) {
     state.players.forEach(function (p) {
       p.photo = uploadDataUrlIfNeeded_(p.photo, 'player_' + p.id);
+      if (p.jerseyPhotos && typeof p.jerseyPhotos === 'object') {
+        Object.keys(p.jerseyPhotos).forEach(function (k) {
+          p.jerseyPhotos[k] = uploadDataUrlIfNeeded_(p.jerseyPhotos[k], 'player_' + p.id + '_jersey_' + k);
+        });
+      }
     });
   }
   if (Array.isArray(state.sponsors)) {

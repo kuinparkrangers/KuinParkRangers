@@ -3,7 +3,7 @@
 // =========================================================
 
 import { DEFAULT_RATING_WEIGHTS } from './config.js';
-import { store, getPlayerById, getTeamById, getWeekRatingWeights } from './state.js';
+import { store, getPlayerById, getTeamById, getWeekRatingWeights, getPlayerPhotoForTeam } from './state.js';
 
 export function getMatchEffectiveScores(match) {
   const homeLineup = (match.lineups && match.lineups.home) || [];
@@ -382,7 +382,7 @@ export function computeTeamOfTheWeek(week, targetSize = 7) {
           playerId: pid,
           name: master.name,
           number: master.number || '',
-          photo: master.photo || '',
+          photo: getPlayerPhotoForTeam(master, team, week) || '',
           teamName: team.name,
           teamColor: team.color || '#ec4899',
           pos: entry.pos || 'MID',
