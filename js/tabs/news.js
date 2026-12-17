@@ -111,7 +111,7 @@ function computeWeekNewsDigest(week) {
       bottomTeamPlayers.push({
         id: sPid,
         name: master.name,
-        photo: getPlayerPhotoForTeam(master, matchedTeamObj || bottomTeam, week) || '',
+        photo: getPlayerPhotoForTeam(master, matchedTeamObj || bottomTeam, week, pos) || '',
         number: master.number || '',
         pos,
         goals: ps ? ps.goals : 0,
@@ -509,7 +509,7 @@ function getWeekPreMatchData(week) {
       return {
         id: sPid,
         name: p.name,
-        photo: getPlayerPhotoForTeam(p, t, week) || '',
+        photo: getPlayerPhotoForTeam(p, t, week, pos) || '',
         number: p.number ? String(p.number) : String(idx + 1),
         pos: PREMATCH_POS_ORDER[pos] !== undefined ? pos : 'MID'
       };
@@ -1153,7 +1153,7 @@ export function renderNewsTab() {
           ${player ? `
             <div ${clickAttr} class="cursor-pointer group flex items-center gap-3.5 p-3 rounded-2xl bg-kpr-elevated/80 border ${accentBorder} hover:bg-zinc-900 transition">
               <div class="relative shrink-0">
-                <img src="${getPlayerPhotoForTeam(player, team, displayWeek) || buildAvatarDataUri(player.name, team ? team.color : '#ec4899')}" alt="${escapeHtml(player.name)}" class="w-14 h-14 rounded-2xl object-cover border-2 border-white/15 group-hover:scale-105 transition shadow-md" />
+                <img src="${getPlayerPhotoForTeam(player, team, displayWeek, articleKey === 'best-keeper' ? 'GK' : (rec ? rec.primaryPos : null)) || buildAvatarDataUri(player.name, team ? team.color : '#ec4899')}" alt="${escapeHtml(player.name)}" class="w-14 h-14 rounded-2xl object-cover border-2 border-white/15 group-hover:scale-105 transition shadow-md" />
                 ${team ? `<span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-zinc-950" style="background-color:${team.color || '#ec4899'};" title="${escapeHtml(team.name)}"></span>` : ''}
               </div>
               <div class="min-w-0 flex-1">

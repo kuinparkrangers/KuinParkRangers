@@ -106,7 +106,7 @@ export function renderRecapTab() {
     : statsList.map((rec, idx) => {
       const playedRoles = ['GK', 'DEF', 'MID', 'FWD'].filter((pos) => rec.posCounts && rec.posCounts[pos] > 0);
       const roleSummary = playedRoles.length > 1 ? playedRoles.join('/') : rec.primaryPos;
-      const pPhoto = getPlayerPhotoForTeam(rec.player, null, photoWeek) || buildAvatarDataUri(rec.player.name);
+      const pPhoto = getPlayerPhotoForTeam(rec.player, null, photoWeek, rec.primaryPos) || buildAvatarDataUri(rec.player.name);
       return `
       <tr onclick="openPlayerProfileModal('${rec.player.id}')" class="hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil Pemain">
         <td class="py-3 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
@@ -150,7 +150,7 @@ export function renderRecapTab() {
           <td class="py-3 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
           <td class="py-3 px-3 whitespace-nowrap">
             <div class="flex items-center gap-2.5">
-              <img src="${getPlayerPhotoForTeam(gk.player, null, photoWeek) || buildAvatarDataUri(gk.player.name)}" alt="${escapeHtml(gk.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
+              <img src="${getPlayerPhotoForTeam(gk.player, null, photoWeek, 'GK') || buildAvatarDataUri(gk.player.name)}" alt="${escapeHtml(gk.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
               <div>
                 <div class="font-extrabold text-white hover:text-cyan-300 whitespace-nowrap">${escapeHtml(gk.player.name)}</div>
                 <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 whitespace-nowrap">

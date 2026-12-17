@@ -75,14 +75,20 @@ export function renderPlayerJerseyUploadGrid() {
   } else {
     grid.innerHTML = slots.map((slot) => {
       const photoUrl = tempMap[slot.key] || '';
+      const isGkSlot = Boolean(slot.isGoalkeeper || slot.key === 'kiper');
       const teamHint = slot.teamNames && slot.teamNames.length > 0 ? slot.teamNames[0] : `Jersey ${slot.label}`;
       const isLightHex = slot.key === 'putih' || slot.key === 'kuning';
+      const cardBorder = photoUrl
+        ? (isGkSlot ? 'border-cyan-400/50' : 'border-pink-500/40')
+        : (isGkSlot ? 'border-cyan-500/25' : 'border-white/10');
       return `
-        <div class="rounded-xl bg-zinc-950/80 border ${photoUrl ? 'border-pink-500/40' : 'border-white/10'} p-2 flex flex-col gap-2">
+        <div class="rounded-xl bg-zinc-950/80 border ${cardBorder} p-2 flex flex-col gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="w-3 h-3 rounded-full shrink-0 border ${isLightHex ? 'border-zinc-500' : 'border-white/30'}" style="background-color:${slot.hex};"></span>
+            ${isGkSlot
+              ? `<span class="w-4 h-4 rounded-full shrink-0 bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 flex items-center justify-center text-[8px]"><i class="fa-solid fa-hand"></i></span>`
+              : `<span class="w-3 h-3 rounded-full shrink-0 border ${isLightHex ? 'border-zinc-500' : 'border-white/30'}" style="background-color:${slot.hex};"></span>`}
             <div class="min-w-0 flex-1">
-              <div class="text-[11px] font-extrabold text-white leading-tight truncate">${escapeHtml(slot.label)}</div>
+              <div class="text-[11px] font-extrabold ${isGkSlot ? 'text-cyan-300' : 'text-white'} leading-tight truncate">${escapeHtml(slot.label)}</div>
               <div class="text-[9.5px] text-zinc-400 leading-tight truncate">${escapeHtml(teamHint)}</div>
             </div>
           </div>
@@ -90,10 +96,10 @@ export function renderPlayerJerseyUploadGrid() {
             <div onclick="triggerPlayerJerseyUpload('${escapeHtml(slot.key)}')" class="w-11 h-11 rounded-full overflow-hidden border-2 shrink-0 cursor-pointer flex items-center justify-center bg-zinc-900 hover:scale-105 transition" style="border-color:${slot.hex};" title="Upload Foto Jersey ${escapeHtml(slot.label)}">
               ${photoUrl
                 ? `<img src="${photoUrl}" alt="Jersey ${escapeHtml(slot.label)}" class="w-full h-full object-cover" />`
-                : `<i class="fa-solid fa-shirt text-base opacity-70" style="color:${slot.key === 'hitam' ? '#a1a1aa' : slot.hex};"></i>`}
+                : `<i class="fa-solid ${isGkSlot ? 'fa-hand' : 'fa-shirt'} text-base opacity-75" style="color:${slot.key === 'hitam' ? '#a1a1aa' : slot.hex};"></i>`}
             </div>
             <div class="flex items-center gap-1">
-              <button type="button" onclick="triggerPlayerJerseyUpload('${escapeHtml(slot.key)}')" class="w-7 h-7 rounded-lg bg-pink-600/20 hover:bg-pink-600/35 border border-pink-500/35 text-pink-300 text-[11px] flex items-center justify-center transition" title="Upload Foto Jersey ${escapeHtml(slot.label)}" aria-label="Upload Foto Jersey ${escapeHtml(slot.label)}">
+              <button type="button" onclick="triggerPlayerJerseyUpload('${escapeHtml(slot.key)}')" class="w-7 h-7 rounded-lg ${isGkSlot ? 'bg-cyan-500/20 hover:bg-cyan-500/35 border-cyan-400/40 text-cyan-300' : 'bg-pink-600/20 hover:bg-pink-600/35 border-pink-500/35 text-pink-300'} border text-[11px] flex items-center justify-center transition" title="Upload Foto Jersey ${escapeHtml(slot.label)}" aria-label="Upload Foto Jersey ${escapeHtml(slot.label)}">
                 <i class="fa-solid fa-camera"></i>
               </button>
               ${photoUrl ? `

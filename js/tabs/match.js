@@ -705,7 +705,7 @@ export function renderMatchTab() {
           <div onclick="openPlayerProfileModal('${motmPlayer.id}')" class="cursor-pointer max-w-2xl mx-auto rounded-2xl bg-gradient-to-r from-amber-500/15 via-yellow-500/20 to-amber-500/15 border border-amber-400/40 px-4 py-3 flex items-center justify-between gap-3 motm-glow hover:border-amber-300 transition">
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <div class="relative shrink-0">
-                <img src="${getPlayerPhotoForTeam(motmPlayer, motmTeam, week) || buildAvatarDataUri(motmPlayer.name, motmTeam.color)}" alt="${escapeHtml(motmPlayer.name)}" class="w-11 h-11 rounded-full object-cover border-2 border-amber-400" />
+                <img src="${getPlayerPhotoForTeam(motmPlayer, motmTeam, week, motm.pos) || buildAvatarDataUri(motmPlayer.name, motmTeam.color)}" alt="${escapeHtml(motmPlayer.name)}" class="w-11 h-11 rounded-full object-cover border-2 border-amber-400" />
                 <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-amber-400 text-black flex items-center justify-center text-[10px] font-black shadow">
                   <i class="fa-solid fa-crown"></i>
                 </span>
@@ -816,7 +816,7 @@ function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
                 <td class="py-2.5 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
                 <td class="py-2.5 px-3 whitespace-nowrap">
                   <div class="flex items-center gap-2.5">
-                    <img src="${getPlayerPhotoForTeam(rec.player, { name: rec.weekTeamName, color: rec.weekTeamColor }, week) || buildAvatarDataUri(rec.player.name, rec.weekTeamColor)}" alt="${escapeHtml(rec.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-white/10" />
+                    <img src="${getPlayerPhotoForTeam(rec.player, { name: rec.weekTeamName, color: rec.weekTeamColor }, week, rec.primaryPos) || buildAvatarDataUri(rec.player.name, rec.weekTeamColor)}" alt="${escapeHtml(rec.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-white/10" />
                     <div>
                       <div class="font-extrabold text-white hover:text-pink-400 whitespace-nowrap">${escapeHtml(rec.player.name)}</div>
                       <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 whitespace-nowrap">
@@ -894,7 +894,7 @@ function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
                 <td class="py-2.5 px-3 text-center font-black text-zinc-400">${idx + 1}</td>
                 <td class="py-2.5 px-3 whitespace-nowrap">
                   <div class="flex items-center gap-2.5">
-                    <img src="${getPlayerPhotoForTeam(gk.player, { name: gk.weekTeamName, color: gk.weekTeamColor }, week) || buildAvatarDataUri(gk.player.name, gk.weekTeamColor)}" alt="${escapeHtml(gk.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
+                    <img src="${getPlayerPhotoForTeam(gk.player, { name: gk.weekTeamName, color: gk.weekTeamColor }, week, 'GK') || buildAvatarDataUri(gk.player.name, gk.weekTeamColor)}" alt="${escapeHtml(gk.player.name)}" class="w-8 h-8 rounded-full object-cover shrink-0 border border-cyan-400/35" />
                     <div>
                       <div class="font-extrabold text-white hover:text-cyan-300 whitespace-nowrap">${escapeHtml(gk.player.name)}</div>
                       <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 whitespace-nowrap">

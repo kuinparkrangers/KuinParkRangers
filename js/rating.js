@@ -382,7 +382,7 @@ export function computeTeamOfTheWeek(week, targetSize = 7) {
           playerId: pid,
           name: master.name,
           number: master.number || '',
-          photo: getPlayerPhotoForTeam(master, team, week) || '',
+          photo: getPlayerPhotoForTeam(master, team, week, entry.pos || 'MID') || '',
           teamName: team.name,
           teamColor: team.color || '#ec4899',
           pos: entry.pos || 'MID',
@@ -396,6 +396,7 @@ export function computeTeamOfTheWeek(week, targetSize = 7) {
         };
       }
       agg[pid].pos = entry.pos || agg[pid].pos;
+      agg[pid].photo = getPlayerPhotoForTeam(pid, { name: agg[pid].teamName, color: agg[pid].teamColor }, week, agg[pid].pos) || agg[pid].photo;
       agg[pid].goals += Number(entry.goals) || 0;
       agg[pid].assists += Number(entry.assists) || 0;
       agg[pid].saves += Number(entry.saves) || 0;

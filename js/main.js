@@ -153,7 +153,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=2.48';
+} from './canvasExport.js?v=2.49';
 import {
   renderTransferTab,
   toggleTeamRosterBadgeMode,
@@ -208,7 +208,7 @@ import {
   handleAddClubTransaction,
   deleteClubTransaction
 } from './tabs/finance.js';
-import { openPlayerProfileModal } from './playerProfile.js?v=2.48';
+import { openPlayerProfileModal } from './playerProfile.js?v=2.49';
 import {
   shareMatchWhatsApp,
   shareRecapWhatsApp,

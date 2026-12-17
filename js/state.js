@@ -582,7 +582,8 @@ export const JERSEY_COLOR_PRESETS = [
   { key: 'merah', label: 'Merah', hex: '#ef4444' },
   { key: 'pink', label: 'Pink', hex: '#ec4899' },
   { key: 'ungu', label: 'Ungu', hex: '#8b5cf6' },
-  { key: 'oranye', label: 'Oranye', hex: '#f97316' }
+  { key: 'oranye', label: 'Oranye', hex: '#f97316' },
+  { key: 'kiper', label: 'Kiper (GK)', hex: '#06b6d4', isGoalkeeper: true }
 ];
 
 function classifyHexToJerseyKey(hex) {
@@ -687,13 +688,54 @@ export function getPlayerTeamInWeek(week, playerId) {
   return null;
 }
 
-export function getPlayerPhotoForTeam(playerOrId, teamOrColor = null, week = null) {
+export function getPlayerPosInWeek(week, playerId, teamHint = null) {
+  if (!week || !playerId) return '';
+  const sPid = String(playerId);
+  if (teamHint && teamHint.playerPositions && teamHint.playerPositions[sPid]) {
+    return String(teamHint.playerPositions[sPid]).toUpperCase();
+  }
+  const teams = Array.isArray(week.teams) ? week.teams : [];
+  for (const t of teams) {
+    if (t.playerPositions && t.playerPositions[sPid]) {
+      return String(t.playerPositions[sPid]).toUpperCase();
+    }
+  }
+  const matches = Array.isArray(week.matches) ? week.matches : [];
+  for (let i = matches.length - 1; i >= 0; i--) {
+    const m = matches[i];
+    const hEntry = m.lineups && Array.isArray(m.lineups.home)
+      ? m.lineups.home.find((e) => String(e.playerId) === sPid)
+      : null;
+    if (hEntry && hEntry.pos) return String(hEntry.pos).toUpperCase();
+    const aEntry = m.lineups && Array.isArray(m.lineups.away)
+      ? m.lineups.away.find((e) => String(e.playerId) === sPid)
+      : null;
+    if (aEntry && aEntry.pos) return String(aEntry.pos).toUpperCase();
+  }
+  return '';
+}
+
+export function getPlayerPhotoForTeam(playerOrId, teamOrColor = null, week = null, posOverride = null) {
   const player = (playerOrId && typeof playerOrId === 'object') ? playerOrId : getPlayerById(playerOrId);
   if (!player) return '';
 
   const jp = player.jerseyPhotos && typeof player.jerseyPhotos === 'object' ? player.jerseyPhotos : null;
   if (jp && Object.keys(jp).length > 0) {
     const resolvedTeam = teamOrColor || (week ? getPlayerTeamInWeek(week, player.id) : null);
+
+    // 1. Prioritas utama: jika posisinya Goalkeeper (GK) dan foto jersey kiper sudah di-upload
+    let effectivePos = posOverride ? String(posOverride).trim().toUpperCase() : '';
+    if (!effectivePos && week) {
+      effectivePos = getPlayerPosInWeek(week, player.id, resolvedTeam && typeof resolvedTeam === 'object' ? resolvedTeam : null);
+    }
+    if (!effectivePos) {
+      effectivePos = String(player.preferredPos || '').trim().toUpperCase();
+    }
+    if (effectivePos === 'GK' && jp.kiper) {
+      return jp.kiper;
+    }
+
+    // 2. Foto jersey sesuai warna tim
     if (resolvedTeam) {
       const colorKey = detectJerseyColorKey(resolvedTeam);
       if (colorKey && jp[colorKey]) return jp[colorKey];
@@ -734,10 +776,10 @@ export function getLeagueJerseySlots(extraKeys = []) {
     (w.teams || []).forEach(registerTeam);
   });
 
-  // Pastikan 4 warna populer liga (Hijau, Kuning, Biru, Putih) atau warna yang sudah pernah di-upload pemain selalu tersedia
+  // Slot tambahan yang pernah di-upload pemain atau ditambahkan manual
   (extraKeys || []).forEach((k) => {
     const cleanKey = String(k || '').trim().toLowerCase();
-    if (!cleanKey || slotMap.has(cleanKey)) return;
+    if (!cleanKey || cleanKey === 'kiper' || slotMap.has(cleanKey)) return;
     const preset = presetByKey.get(cleanKey) || { key: cleanKey, label: cleanKey.charAt(0).toUpperCase() + cleanKey.slice(1), hex: '#ec4899' };
     slotMap.set(cleanKey, {
       key: cleanKey,
@@ -745,6 +787,15 @@ export function getLeagueJerseySlots(extraKeys = []) {
       hex: preset.hex,
       teamNames: []
     });
+  });
+
+  // Slot khusus Jersey Kiper (GK) selalu tersedia otomatis
+  slotMap.set('kiper', {
+    key: 'kiper',
+    label: 'Kiper (GK)',
+    hex: '#06b6d4',
+    isGoalkeeper: true,
+    teamNames: ['Otomatis jika posisi GK']
   });
 
   return Array.from(slotMap.values());

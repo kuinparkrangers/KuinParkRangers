@@ -1545,7 +1545,7 @@ async function renderMotmPosterCanvas() {
 
   const player = getPlayerById(motm.playerId);
   const team = motm.side === 'home' ? ht : at;
-  const playerPhoto = getPlayerPhotoForTeam(player, team, week);
+  const playerPhoto = getPlayerPhotoForTeam(player, team, week, motm.pos);
   const sponsors = getActiveSponsors();
   const preloaded = await preloadImagesForCanvas([playerPhoto, ...getSponsorLogoUrls()].filter(Boolean));
 
@@ -1856,7 +1856,8 @@ async function renderStandingsPosterCanvas() {
   if (clubLogo) urls.push(clubLogo);
   standings.forEach((s) => { if (s.logo) urls.push(s.logo); });
   leaderDefs.forEach((l) => {
-    const lp = l.rec && l.rec.player ? getPlayerPhotoForTeam(l.rec.player, null, week) : '';
+    const lPos = l.title === 'BEST GK' ? 'GK' : (l.rec ? l.rec.primaryPos : null);
+    const lp = l.rec && l.rec.player ? getPlayerPhotoForTeam(l.rec.player, null, week, lPos) : '';
     if (lp) urls.push(lp);
   });
   const preloaded = await preloadImagesForCanvas(urls);
@@ -2031,7 +2032,8 @@ async function renderStandingsPosterCanvas() {
 
     if (p) {
       const fb = buildAvatarDataUri(p.name, l.color);
-      const im = await loadImgSafe(getPlayerPhotoForTeam(p, null, week) || fb, fb);
+      const lPos = l.title === 'BEST GK' ? 'GK' : (l.rec ? l.rec.primaryPos : null);
+      const im = await loadImgSafe(getPlayerPhotoForTeam(p, null, week, lPos) || fb, fb);
       if (im) {
         ctx.save();
         ctx.beginPath();
@@ -4243,7 +4245,8 @@ async function renderPlayersTablePosterCanvas(players, title, subtitle, filename
       ? getPlayerPhotoForTeam(
           r.player,
           r.weekTeamName || r.weekTeamColor ? { name: r.weekTeamName, color: r.weekTeamColor } : null,
-          resolvedWeek
+          resolvedWeek,
+          r.primaryPos
         )
       : '';
   const preloaded = await preloadImagesForCanvas([
@@ -4439,7 +4442,8 @@ async function renderGoalkeepersTablePosterCanvas(goalkeepers, title, subtitle, 
       ? getPlayerPhotoForTeam(
           r.player,
           r.weekTeamName || r.weekTeamColor ? { name: r.weekTeamName, color: r.weekTeamColor } : null,
-          resolvedWeek
+          resolvedWeek,
+          'GK'
         )
       : '';
   const preloaded = await preloadImagesForCanvas([
@@ -4825,7 +4829,8 @@ async function renderLeadersOnlyPosterCanvas(week) {
   const urls = [...getSponsorLogoUrls()];
   if (clubLogo) urls.push(clubLogo);
   leaderDefs.forEach((l) => {
-    const lp = l.rec && l.rec.player ? getPlayerPhotoForTeam(l.rec.player, null, week) : '';
+    const lPos = l.title === 'BEST GK' ? 'GK' : (l.rec ? l.rec.primaryPos : null);
+    const lp = l.rec && l.rec.player ? getPlayerPhotoForTeam(l.rec.player, null, week, lPos) : '';
     if (lp) urls.push(lp);
   });
   const preloaded = await preloadImagesForCanvas(urls);
@@ -4921,7 +4926,8 @@ async function renderLeadersOnlyPosterCanvas(week) {
 
     if (p) {
       const fb = buildAvatarDataUri(p.name, l.color);
-      const im = await loadImgSafe(getPlayerPhotoForTeam(p, null, week) || fb, fb);
+      const lPos = l.title === 'BEST GK' ? 'GK' : (l.rec ? l.rec.primaryPos : null);
+      const im = await loadImgSafe(getPlayerPhotoForTeam(p, null, week, lPos) || fb, fb);
       if (im) {
         ctx.save();
         ctx.beginPath();
