@@ -63,16 +63,18 @@ export function setMatchStatusFilter(status) {
 
 export function setMatchStatsTeamFilter(filterVal) {
   store.matchStatsTeamFilter = filterVal || 'ALL_WEEK';
+  store.matchStatsPage = 1;
   renderMatchTab();
 }
 
 export function setMatchStatsSortBy(sortVal) {
   store.matchStatsSortBy = sortVal || 'points';
+  store.matchStatsPage = 1;
   renderMatchTab();
 }
 
-export function setMatchStatsLimit(limitVal) {
-  store.matchStatsLimit = limitVal || 'ALL';
+export function stepMatchStatsPage(delta) {
+  store.matchStatsPage = Math.max(1, (Number(store.matchStatsPage) || 1) + delta);
   renderMatchTab();
 }
 
@@ -939,9 +941,15 @@ export function renderMatchTab() {
 function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
   const statsBundle = getMatchWeekFilteredStats(week, match);
   const { filterValue, filterLabel, sortBy, players, goalkeepers } = statsBundle;
-  const limitVal = String(store.matchStatsLimit || 'ALL');
-  const limitNum = limitVal === 'ALL' ? 0 : parseInt(limitVal, 10) || 0;
-  const visiblePlayers = limitNum > 0 ? players.slice(0, limitNum) : players;
+  const perPage = 7;
+  const totalPlayers = players.length;
+  const totalPages = Math.max(1, Math.ceil(totalPlayers / perPage));
+  const currentPage = Math.min(totalPages, Math.max(1, Number(store.matchStatsPage) || 1));
+  store.matchStatsPage = currentPage;
+  const startIdx = (currentPage - 1) * perPage;
+  const visiblePlayers = players.slice(startIdx, startIdx + perPage);
+  const showStart = totalPlayers === 0 ? 0 : startIdx + 1;
+  const showEnd = Math.min(totalPlayers, startIdx + visiblePlayers.length);
 
   const teamOptionsHtml = [
     `<option value="ALL_WEEK" ${filterValue === 'ALL_WEEK' ? 'selected' : ''}>Semua Pemain Pekan Ini</option>`,
@@ -974,12 +982,6 @@ function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
             <option value="assists" ${sortBy === 'assists' ? 'selected' : ''}>Urut: Top Assist</option>
             <option value="cleanSheets" ${sortBy === 'cleanSheets' ? 'selected' : ''}>Urut: Clean Sheet</option>
             <option value="motm" ${sortBy === 'motm' ? 'selected' : ''}>Urut: MOTM</option>
-          </select>
-          <select id="match-stats-limit" onchange="setMatchStatsLimit(this.value)" class="bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
-            <option value="5" ${limitVal === '5' ? 'selected' : ''}>Tampil: 5 Pemain</option>
-            <option value="10" ${limitVal === '10' ? 'selected' : ''}>Tampil: 10 Pemain</option>
-            <option value="15" ${limitVal === '15' ? 'selected' : ''}>Tampil: 15 Pemain</option>
-            <option value="ALL" ${limitVal === 'ALL' ? 'selected' : ''}>Tampil: Semua</option>
           </select>
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="btn-preview-match-players-png" type="button" onclick="previewMatchPlayersTablePNG()" class="w-9 h-9 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 text-xs flex items-center justify-center transition disabled:opacity-60" title="Preview PNG Statistik Pemain" aria-label="Preview PNG Statistik Pemain">
@@ -1057,6 +1059,26 @@ function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
           <span>Geser ke kiri</span>
         </button>
       </div>
+      ${totalPlayers > 0 ? `
+        <div class="px-4 py-3 border-t border-kpr-border bg-[#141418] flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-[11px] text-zinc-400 font-semibold">
+            Menampilkan <strong class="text-white tabular-nums">${showStart}–${showEnd}</strong> dari <strong class="text-white tabular-nums">${totalPlayers}</strong> pemain
+          </span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="stepMatchStatsPage(-1)" ${currentPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <i class="fa-solid fa-chevron-left text-[10px]"></i>
+              <span>Back</span>
+            </button>
+            <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-[11px] font-extrabold text-pink-300 tabular-nums">
+              ${currentPage} / ${totalPages}
+            </span>
+            <button type="button" onclick="stepMatchStatsPage(1)" ${currentPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <span>Next</span>
+              <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            </button>
+          </div>
+        </div>
+      ` : ''}
     </div>
 
     <!-- Bagian 2: Tabel Kebobolan & Clean Sheet Kiper Pekan Ini -->
