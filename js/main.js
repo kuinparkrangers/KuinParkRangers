@@ -321,6 +321,11 @@ function switchTab(tabName) {
   if (tabName === 'finance') renderFinanceTab();
   else if (!financeAllowed) renderFinanceTab();
 
+  const recapHeaderFilters = document.getElementById('header-recap-filters');
+  if (recapHeaderFilters) {
+    recapHeaderFilters.classList.toggle('hidden', tabName !== 'recap');
+  }
+
   closeStatisticMenu();
   syncAllCustomSelects();
   window.scrollTo({ top: 0, behavior: 'auto' });

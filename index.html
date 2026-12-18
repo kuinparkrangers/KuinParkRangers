@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.74" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.75" />
 
   <script>
     if (window.tailwind) {
@@ -222,6 +222,29 @@
             <span>Kas</span>
           </button>
         </nav>
+      </div>
+    </div>
+
+    <!-- Filter Khusus Menu Rekap (Muncul di Header hanya saat tab Rekap aktif) -->
+    <div id="header-recap-filters" class="hidden bg-kpr-card/90 border-t border-kpr-border/80">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-col sm:flex-row sm:items-center gap-2">
+        <span class="text-[11px] font-bold text-zinc-400 flex items-center gap-1.5 shrink-0">
+          <i class="fa-solid fa-filter text-pink-500"></i>
+          <span>Filter Rekap:</span>
+        </span>
+        <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 flex-1 min-w-0">
+          <select id="recap-week-filter" onchange="renderRecapTab()" class="w-full sm:w-auto min-w-0 bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
+            <option value="ALL">Semua Pekan (Akumulasi Total)</option>
+          </select>
+          <select id="recap-sort-by" onchange="renderRecapTab()" class="w-full sm:w-auto min-w-0 bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
+            <option value="points">Urutkan: Total Poin (M=3, S=1)</option>
+            <option value="avgRating">Urutkan: Rata-Rata Rating</option>
+            <option value="goals">Urutkan: Top Skor (Goal)</option>
+            <option value="assists">Urutkan: Top Assist</option>
+            <option value="cleanSheets">Urutkan: Clean Sheet</option>
+            <option value="motm">Urutkan: Terbanyak MOTM</option>
+          </select>
+        </div>
       </div>
     </div>
   </header>
@@ -716,17 +739,6 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <select id="recap-week-filter" onchange="renderRecapTab()" class="bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
-            <option value="ALL">Semua Pekan (Akumulasi Total)</option>
-          </select>
-          <select id="recap-sort-by" onchange="renderRecapTab()" class="bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
-            <option value="points">Urutkan: Total Poin (M=3, S=1)</option>
-            <option value="avgRating">Urutkan: Rata-Rata Rating</option>
-            <option value="goals">Urutkan: Top Skor (Goal)</option>
-            <option value="assists">Urutkan: Top Assist</option>
-            <option value="cleanSheets">Urutkan: Clean Sheet</option>
-            <option value="motm">Urutkan: Terbanyak MOTM</option>
-          </select>
           <div class="flex items-center gap-2">
             <button id="btn-preview-recap-png" onclick="previewRecapSectionPNG('full')" class="w-10 h-10 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 text-sm flex items-center justify-center transition disabled:opacity-60" title="Preview Rekap Lengkap (PNG)" aria-label="Preview Rekap PNG">
               <i class="fa-solid fa-eye"></i>
@@ -1780,6 +1792,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.74"></script>
+  <script type="module" src="./js/main.js?v=2.75"></script>
 </body>
 </html>
