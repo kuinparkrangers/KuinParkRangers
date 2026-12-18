@@ -13,6 +13,13 @@ import {
   bindTableScrollEndHints
 } from '../utils.js';
 
+let lastRecapFilterKey = '';
+
+export function stepRecapStatsPage(delta) {
+  store.recapStatsPage = Math.max(1, (Number(store.recapStatsPage) || 1) + delta);
+  renderRecapTab();
+}
+
 export function renderRecapTab() {
   const weekFilterSel = document.getElementById('recap-week-filter');
   const currentVal = weekFilterSel.value || 'ALL';
@@ -21,6 +28,11 @@ export function renderRecapTab() {
 
   const scope = weekFilterSel.value;
   const sortBy = document.getElementById('recap-sort-by').value;
+  const filterKey = `${scope}__${sortBy}`;
+  if (lastRecapFilterKey && lastRecapFilterKey !== filterKey) {
+    store.recapStatsPage = 1;
+  }
+  lastRecapFilterKey = filterKey;
   const targetWeeks = scope === 'ALL' ? store.appState.weeks : store.appState.weeks.filter((w) => w.id === scope);
 
   const scopeLabel = scope === 'ALL'
@@ -102,10 +114,43 @@ export function renderRecapTab() {
   `;
   }).join('');
 
-  const limitEl = document.getElementById('recap-stats-limit');
-  const limitVal = limitEl ? String(limitEl.value || 'ALL') : 'ALL';
-  const limitNum = limitVal === 'ALL' ? 0 : parseInt(limitVal, 10) || 0;
-  const visibleStatsList = limitNum > 0 ? statsList.slice(0, limitNum) : statsList;
+  const perPage = 7;
+  const totalPlayers = statsList.length;
+  const totalPages = Math.max(1, Math.ceil(totalPlayers / perPage));
+  const currentPage = Math.min(totalPages, Math.max(1, Number(store.recapStatsPage) || 1));
+  store.recapStatsPage = currentPage;
+  const startIdx = (currentPage - 1) * perPage;
+  const visibleStatsList = statsList.slice(startIdx, startIdx + perPage);
+  const showStart = totalPlayers === 0 ? 0 : startIdx + 1;
+  const showEnd = Math.min(totalPlayers, startIdx + visibleStatsList.length);
+
+  const pagEl = document.getElementById('recap-players-pagination');
+  if (pagEl) {
+    if (totalPlayers === 0) {
+      pagEl.className = 'hidden';
+      pagEl.innerHTML = '';
+    } else {
+      pagEl.className = 'px-4 py-3 border-t border-kpr-border bg-[#141418] flex flex-wrap items-center justify-between gap-2 text-xs';
+      pagEl.innerHTML = `
+        <span class="text-[11px] text-zinc-400 font-semibold">
+          Menampilkan <strong class="text-white tabular-nums">${showStart}–${showEnd}</strong> dari <strong class="text-white tabular-nums">${totalPlayers}</strong> pemain
+        </span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="stepRecapStatsPage(-1)" ${currentPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <i class="fa-solid fa-chevron-left text-[10px]"></i>
+            <span>Back</span>
+          </button>
+          <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-[11px] font-extrabold text-pink-300 tabular-nums">
+            ${currentPage} / ${totalPages}
+          </span>
+          <button type="button" onclick="stepRecapStatsPage(1)" ${currentPage >= totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed">
+            <span>Next</span>
+            <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          </button>
+        </div>
+      `;
+    }
+  }
 
   document.getElementById('recap-players-tbody').innerHTML = visibleStatsList.length === 0
     ? `<tr><td colspan="12" class="py-6 text-center text-zinc-500">Belum ada pemain dengan catatan pertandingan selesai.</td></tr>`

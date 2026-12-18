@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.72" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.73" />
 
   <script>
     if (window.tailwind) {
@@ -727,12 +727,6 @@
             <option value="cleanSheets">Urutkan: Clean Sheet</option>
             <option value="motm">Urutkan: Terbanyak MOTM</option>
           </select>
-          <select id="recap-stats-limit" onchange="renderRecapTab()" class="bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 cursor-pointer">
-            <option value="5">Tampil: 5 Pemain</option>
-            <option value="10">Tampil: 10 Pemain</option>
-            <option value="15">Tampil: 15 Pemain</option>
-            <option value="ALL" selected>Tampil: Semua</option>
-          </select>
           <div class="flex items-center gap-2">
             <button id="btn-preview-recap-png" onclick="previewRecapSectionPNG('full')" class="w-10 h-10 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-300 text-sm flex items-center justify-center transition disabled:opacity-60" title="Preview Rekap Lengkap (PNG)" aria-label="Preview Rekap PNG">
               <i class="fa-solid fa-eye"></i>
@@ -796,6 +790,7 @@
             <span>Geser ke kiri</span>
           </button>
         </div>
+        <div id="recap-players-pagination" class="hidden"></div>
       </div>
 
       <!-- Tabel Rekap Akumulasi Pemain -->
@@ -847,6 +842,7 @@
             <span>Geser ke kiri</span>
           </button>
         </div>
+        <div id="recap-players-pagination" class="hidden"></div>
       </div>
 
       <!-- Tabel Kebobolan & Clean Sheet Kiper -->
@@ -1785,6 +1781,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.72"></script>
+  <script type="module" src="./js/main.js?v=2.73"></script>
 </body>
 </html>
