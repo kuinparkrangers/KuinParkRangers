@@ -394,6 +394,50 @@ export async function downloadInfografisPNG() {
   }
 }
 
+function openSharePreviewFallback(canvas, blob, file, filename, caption) {
+  lastPreviewPoster = {
+    canvas,
+    blob,
+    file,
+    filename,
+    caption
+  };
+  const imgEl = document.getElementById('png-preview-modal-img');
+  const metaEl = document.getElementById('png-preview-modal-meta');
+  if (imgEl && canvas) imgEl.src = canvas.toDataURL('image/png', 1.0);
+  if (metaEl && canvas) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const orient = h >= w ? 'POTRAIT' : 'LANDSCAPE';
+    metaEl.textContent = `${orient} • ${w} × ${h} px`;
+  }
+  openModal('modal-png-preview');
+}
+
+async function copyImageAndCaptionFallback(blob, caption) {
+  let copiedImage = false;
+  let copiedCaption = false;
+  try {
+    if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
+      await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+      copiedImage = true;
+    }
+  } catch (err) {
+    copiedImage = false;
+  }
+  if (!copiedImage) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(caption);
+        copiedCaption = true;
+      }
+    } catch (err) {
+      copiedCaption = false;
+    }
+  }
+  return { copiedImage, copiedCaption };
+}
+
 async function shareCanvasPosterToWhatsApp(canvas, filename, caption) {
   const blob = await canvasToPngBlob(canvas);
   if (!blob) {
@@ -404,7 +448,7 @@ async function shareCanvasPosterToWhatsApp(canvas, filename, caption) {
   const finalCaption = (caption || 'KUIN PARK RANGERS — Update Terbaru').trim();
   const file = new File([blob], filename, { type: 'image/png' });
 
-  // 1. Mobile / Browser dengan Web Share API Level 2 (meneruskan langsung gambar + teks keterangan ke WhatsApp)
+  // 1. Mobile / Browser dengan Web Share API Level 2 (langsung share gambar + keterangan ke WhatsApp)
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({
@@ -416,29 +460,24 @@ async function shareCanvasPosterToWhatsApp(canvas, filename, caption) {
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
+      // Jika user gesture habis saat render (NotAllowedError di Safari), buka modal Preview agar 1-tap share langsung jalan
+      if (err && err.name === 'NotAllowedError') {
+        openSharePreviewFallback(canvas, blob, file, filename, finalCaption);
+        showToast('Poster siap! Ketuk ikon WhatsApp / Share pada preview untuk langsung membagikan.', 'info');
+        return;
+      }
     }
   }
 
-  // 2. Fallback Desktop (Mac/Windows): Salin PNG ke Clipboard + Unduh PNG + Buka WhatsApp Forward dengan teks keterangan
-  let copiedImage = false;
-  try {
-    if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
-      await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
-      copiedImage = true;
-    }
-  } catch (err) {
-    copiedImage = false;
-  }
-
-  triggerDownloadCanvas(canvas, filename);
-
+  // 2. Fallback Desktop (tanpa auto-download): Salin PNG ke Clipboard + Buka WhatsApp Forward dengan teks keterangan
+  const { copiedImage } = await copyImageAndCaptionFallback(blob, finalCaption);
   const waForwardUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(finalCaption)}`;
   window.open(waForwardUrl, '_blank', 'noopener');
 
   showToast(
     copiedImage
-      ? 'WhatsApp terbuka dengan teks keterangan! Gambar tersalin ke clipboard (tekan ⌘+V / Ctrl+V) & diunduh.'
-      : 'WhatsApp terbuka dengan teks keterangan! Lampirkan file gambar PNG yang baru diunduh.',
+      ? 'WhatsApp terbuka dengan keterangan! Gambar tersalin ke clipboard (tekan ⌘+V / Ctrl+V di chat).'
+      : 'WhatsApp terbuka dengan keterangan! Gunakan Preview jika ingin menyalin atau mengunduh gambar.',
     'success'
   );
 }
@@ -465,38 +504,23 @@ async function shareCanvasToSocialMedia(canvas, filename, caption) {
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
-    }
-  }
-
-  // 2. Fallback Desktop: Unduh PNG + Salin gambar (atau caption) ke Clipboard agar siap unggah ke Sosmed
-  let copiedImage = false;
-  let copiedCaption = false;
-  try {
-    if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
-      await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
-      copiedImage = true;
-    }
-  } catch (err) {
-    copiedImage = false;
-  }
-  if (!copiedImage) {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(finalCaption);
-        copiedCaption = true;
+      if (err && err.name === 'NotAllowedError') {
+        openSharePreviewFallback(canvas, blob, file, filename, finalCaption);
+        showToast('Poster siap! Ketuk ikon Share / WhatsApp pada preview untuk langsung membagikan.', 'info');
+        return;
       }
-    } catch (err) {
-      copiedCaption = false;
     }
   }
 
-  triggerDownloadCanvas(canvas, filename);
+  // 2. Fallback Desktop (tanpa auto-download): Salin PNG / caption ke Clipboard + tampilkan preview siap bagikan
+  const { copiedImage, copiedCaption } = await copyImageAndCaptionFallback(blob, finalCaption);
+  openSharePreviewFallback(canvas, blob, file, filename, finalCaption);
   showToast(
     copiedImage
-      ? 'PNG diunduh & tersalin ke clipboard! Siap di-paste / unggah ke IG, TikTok, FB, X, atau WA.'
+      ? 'Gambar tersalin ke clipboard! Siap di-paste ke IG, TikTok, FB, X, atau WA.'
       : copiedCaption
-      ? 'PNG diunduh & caption disalin! Siap diunggah ke Instagram, TikTok, FB, X, atau WA.'
-      : 'PNG siap bagikan telah diunduh! Unggah langsung ke sosial media favorit Anda.',
+      ? 'Caption disalin ke clipboard! Siap dibagikan beserta gambar dari preview.'
+      : 'Preview poster siap dibagikan beserta keterangannya.',
     'success'
   );
 }
@@ -591,6 +615,19 @@ export async function shareStatisticToSocial() {
 }
 
 export async function sharePreviewModalToWA() {
+  if (lastPreviewPoster && lastPreviewPoster.file && navigator.canShare && navigator.canShare({ files: [lastPreviewPoster.file] })) {
+    try {
+      await navigator.share({
+        files: [lastPreviewPoster.file],
+        title: 'KUIN PARK RANGERS',
+        text: lastPreviewPoster.caption || 'KUIN PARK RANGERS — Update Terbaru'
+      });
+      showToast('Gambar & teks keterangan diteruskan ke WhatsApp!');
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
   if (lastPreviewPoster && lastPreviewPoster.canvas) {
     await shareCanvasPosterToWhatsApp(
       lastPreviewPoster.canvas,
@@ -603,6 +640,19 @@ export async function sharePreviewModalToWA() {
 }
 
 export async function sharePreviewModalToSocial() {
+  if (lastPreviewPoster && lastPreviewPoster.file && navigator.canShare && navigator.canShare({ files: [lastPreviewPoster.file] })) {
+    try {
+      await navigator.share({
+        files: [lastPreviewPoster.file],
+        title: 'KUIN PARK RANGERS',
+        text: lastPreviewPoster.caption || 'KUIN PARK RANGERS — Statistic Terbaru'
+      });
+      showToast('Poster & caption berhasil dibagikan ke sosial media!');
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
   if (lastPreviewPoster && lastPreviewPoster.canvas) {
     await shareCanvasToSocialMedia(
       lastPreviewPoster.canvas,
