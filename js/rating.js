@@ -533,3 +533,77 @@ export function computeWeekLeaders(targetWeeks) {
 
   return { topScorer, topAssist, bestDefender, bestGoalkeeper, mvp };
 }
+
+/**
+ * Menghitung berapa kali setiap pemain finis di peringkat 1st, 2nd, 3rd, 4th+
+ * berdasarkan klasemen akhir tiap pekan pada daftar targetWeeks.
+ */
+export function computePlayerPlacements(targetWeeks) {
+  const map = {};
+  (targetWeeks || []).forEach((w) => {
+    const standings = computeStandings([w]).filter((s) => s.p > 0);
+    if (standings.length === 0) return;
+
+    const rankByTeamId = {};
+    standings.forEach((s, idx) => {
+      rankByTeamId[String(s.teamId)] = idx + 1;
+    });
+
+    // Hitung jumlah match tiap pemain per tim pada pekan ini agar 1 pemain = 1 peringkat utama per pekan
+    const playerTeamCounts = {};
+    (w.matches || []).forEach((m) => {
+      if (!m || !m.played) return;
+      [
+        { tid: String(m.homeTeamId || ''), lineup: (m.lineups && m.lineups.home) || [] },
+        { tid: String(m.awayTeamId || ''), lineup: (m.lineups && m.lineups.away) || [] }
+      ].forEach(({ tid, lineup }) => {
+        if (!rankByTeamId[tid]) return;
+        lineup.forEach((entry) => {
+          const pid = String(entry.playerId || '');
+          if (!pid) return;
+          if (!playerTeamCounts[pid]) playerTeamCounts[pid] = {};
+          playerTeamCounts[pid][tid] = (playerTeamCounts[pid][tid] || 0) + 1;
+        });
+      });
+    });
+
+    Object.entries(playerTeamCounts).forEach(([pid, counts]) => {
+      let bestTid = '';
+      let bestCnt = -1;
+      Object.entries(counts).forEach(([tid, cnt]) => {
+        if (cnt > bestCnt) {
+          bestCnt = cnt;
+          bestTid = tid;
+        }
+      });
+      const rank = rankByTeamId[bestTid];
+      if (!rank) return;
+
+      if (!map[pid]) {
+        const p = getPlayerById(pid) || { id: pid, name: pid, preferredPos: 'MID', photo: '' };
+        map[pid] = {
+          player: p,
+          first: 0,
+          second: 0,
+          third: 0,
+          fourth: 0,
+          total: 0
+        };
+      }
+      if (rank === 1) map[pid].first += 1;
+      else if (rank === 2) map[pid].second += 1;
+      else if (rank === 3) map[pid].third += 1;
+      else map[pid].fourth += 1;
+      map[pid].total += 1;
+    });
+  });
+
+  return Object.values(map).sort(
+    (a, b) =>
+      b.first - a.first ||
+      b.second - a.second ||
+      b.third - a.third ||
+      b.total - a.total ||
+      String(a.player.name || '').localeCompare(String(b.player.name || ''))
+  );
+}

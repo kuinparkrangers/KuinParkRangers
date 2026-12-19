@@ -198,7 +198,7 @@ import {
   resetPlayerForm,
   deleteMasterPlayer
 } from './tabs/players.js';
-import { renderRecapTab, stepRecapStatsPage } from './tabs/recap.js?v=2.73';
+import { renderRecapTab, stepRecapStatsPage, stepRecapPlacementsPage } from './tabs/recap.js?v=2.73';
 import {
   renderFinanceTab,
   handleQuickUpdateFee,
@@ -794,6 +794,7 @@ Object.assign(window, {
   // Recap & Finance
   renderRecapTab,
   stepRecapStatsPage,
+  stepRecapPlacementsPage,
   handleQuickUpdateFee,
   handleSaveWeekFinanceSettings,
   handleAddOtherIncome,

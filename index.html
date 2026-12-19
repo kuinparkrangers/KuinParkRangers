@@ -895,6 +895,41 @@
           </button>
         </div>
       </div>
+
+      <!-- Tabel Peringkat Juara Pemain (1st, 2nd, 3rd, 4th) -->
+      <div class="bg-kpr-card rounded-2xl border border-kpr-border overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-kpr-border flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-medal text-amber-400"></i>
+              <span>Rekor Peringkat Tim Pemain (<span id="recap-placements-scope">Semua Pekan</span>)</span>
+            </h3>
+            <span class="text-[11px] text-zinc-400">Berapa kali setiap pemain finis di posisi <strong>1st, 2nd, 3rd, 4th</strong> bersama timnya di akhir liga pekanan</span>
+          </div>
+        </div>
+        <div class="relative" data-scroll-hint-wrap>
+          <div class="overflow-x-auto" data-scroll-hint-scroller>
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-[#202024] text-zinc-300 uppercase text-[10px] sm:text-[10.5px] font-extrabold tracking-wider border-b border-kpr-border">
+                  <th class="sticky left-0 z-30 bg-[#202024] py-3 px-3 min-w-[148px] max-w-[175px] sm:max-w-none border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">Pemain</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap text-amber-300">🥇 1st</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap text-zinc-200">🥈 2nd</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap text-orange-300">🥉 3rd</th>
+                  <th class="py-3 px-3 text-center whitespace-nowrap text-zinc-400">4th</th>
+                  <th class="py-3 px-4 text-center whitespace-nowrap text-pink-400">Total Pekan</th>
+                </tr>
+              </thead>
+              <tbody id="recap-placements-tbody" class="divide-y divide-kpr-border/60"></tbody>
+            </table>
+          </div>
+          <button type="button" data-scroll-back-btn class="hidden absolute right-2.5 bottom-2.5 z-40 px-3 py-1.5 rounded-full bg-amber-600/95 hover:bg-amber-500 text-white text-[11px] font-extrabold shadow-lg border border-white/20 flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Geser ke kiri</span>
+          </button>
+        </div>
+        <div id="recap-placements-pagination" class="hidden"></div>
+      </div>
     </section>
 
     <!-- ========================================================= -->
