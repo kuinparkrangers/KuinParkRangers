@@ -159,7 +159,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=2.79';
+} from './canvasExport.js?v=2.80';
 import {
   renderTransferTab,
   toggleTeamRosterBadgeMode,
@@ -198,7 +198,7 @@ import {
   resetPlayerForm,
   deleteMasterPlayer
 } from './tabs/players.js';
-import { renderRecapTab, stepRecapStatsPage, stepRecapPlacementsPage } from './tabs/recap.js?v=2.73';
+import { renderRecapTab, stepRecapStatsPage, stepRecapPlacementsPage } from './tabs/recap.js?v=2.80';
 import {
   renderFinanceTab,
   handleQuickUpdateFee,
@@ -220,7 +220,7 @@ import {
   shareRecapWhatsApp,
   shareRsvpWhatsApp,
   shareFinanceWhatsApp
-} from './whatsappShare.js?v=2.62';
+} from './whatsappShare.js?v=2.80';
 import {
   escapeHtml,
   renderTeamCrestHTML,
@@ -229,7 +229,7 @@ import {
   openConfirmModal,
   showToast,
   getWeekLeagueGroup
-} from './utils.js?v=2.71';
+} from './utils.js?v=2.80';
 import {
   initCustomSelects,
   syncAllCustomSelects
