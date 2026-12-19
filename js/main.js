@@ -326,6 +326,11 @@ function switchTab(tabName) {
     recapHeaderFilters.classList.toggle('hidden', tabName !== 'recap');
   }
 
+  const statHeaderFilters = document.getElementById('header-statistic-filters');
+  if (statHeaderFilters) {
+    statHeaderFilters.classList.toggle('hidden', tabName !== 'infografis');
+  }
+
   closeStatisticMenu();
   syncAllCustomSelects();
   window.scrollTo({ top: 0, behavior: 'auto' });
