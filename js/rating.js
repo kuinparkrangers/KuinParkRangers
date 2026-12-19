@@ -91,15 +91,19 @@ export function evaluateMatchRatingsAndMOTM(match, weekOrWeights = null) {
     ? (weekOrWeights.ratingWeights || weekOrWeights.matches ? getWeekRatingWeights(weekOrWeights) : weekOrWeights)
     : null;
 
-  const ratedHome = homeLineup.map((entry) => {
-    const calc = calculatePlayerMatchRating(entry, scores.homeCS, homeWon, resolvedWeights);
-    return { ...entry, playerId: String(entry.playerId), side: 'home', ...calc };
-  });
+  const ratedHome = homeLineup
+    .filter((entry) => !entry.isGuest)
+    .map((entry) => {
+      const calc = calculatePlayerMatchRating(entry, scores.homeCS, homeWon, resolvedWeights);
+      return { ...entry, playerId: String(entry.playerId), side: 'home', ...calc };
+    });
 
-  const ratedAway = awayLineup.map((entry) => {
-    const calc = calculatePlayerMatchRating(entry, scores.awayCS, awayWon, resolvedWeights);
-    return { ...entry, playerId: String(entry.playerId), side: 'away', ...calc };
-  });
+  const ratedAway = awayLineup
+    .filter((entry) => !entry.isGuest)
+    .map((entry) => {
+      const calc = calculatePlayerMatchRating(entry, scores.awayCS, awayWon, resolvedWeights);
+      return { ...entry, playerId: String(entry.playerId), side: 'away', ...calc };
+    });
 
   const allRated = [...ratedHome, ...ratedAway];
   let motm = null;
@@ -324,11 +328,16 @@ export function computePlayersStats(targetWeeks, options = {}) {
       });
 
       if (Array.isArray(m.goalAssistLinks)) {
+        const guestIdsInMatch = new Set(
+          [...((m.lineups && m.lineups.home) || []), ...((m.lineups && m.lineups.away) || [])]
+            .filter((e) => e && e.isGuest)
+            .map((e) => String(e.playerId))
+        );
         m.goalAssistLinks.forEach((link) => {
           if (!link || !link.scorerId || !link.assistId) return;
           const scorerId = String(link.scorerId);
           const assistId = String(link.assistId);
-          if (scorerId === assistId) return;
+          if (scorerId === assistId || guestIdsInMatch.has(scorerId) || guestIdsInMatch.has(assistId)) return;
           if (!playerStatsMap[scorerId]) playerStatsMap[scorerId] = createEmptyRec(getPlayerById(scorerId));
           if (!playerStatsMap[assistId]) playerStatsMap[assistId] = createEmptyRec(getPlayerById(assistId));
 
@@ -561,6 +570,7 @@ export function computePlayerPlacements(targetWeeks) {
       ].forEach(({ tName, lineup }) => {
         if (!tName || !rankByTeamName[tName]) return;
         lineup.forEach((entry) => {
+          if (entry.isGuest) return;
           const pid = String(entry.playerId || '');
           if (!pid) return;
           if (!playerTeamCounts[pid]) playerTeamCounts[pid] = {};

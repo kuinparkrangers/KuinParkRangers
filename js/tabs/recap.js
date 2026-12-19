@@ -3,7 +3,7 @@
 // =========================================================
 
 import { store, getActiveWeek, getPlayerPhotoForTeam } from '../state.js';
-import { computeStandings, computePlayersStats, computeGoalkeeperStats, computePlayerPlacements } from '../rating.js?v=2.82';
+import { computeStandings, computePlayersStats, computeGoalkeeperStats, computePlayerPlacements } from '../rating.js?v=2.83';
 import {
   buildAvatarDataUri,
   renderTeamCrestHTML,
