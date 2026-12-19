@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="./css/styles.css?v=2.76" />
+  <link rel="stylesheet" href="./css/styles.css?v=2.77" />
 
   <script>
     if (window.tailwind) {
@@ -227,16 +227,16 @@
 
     <!-- Filter Khusus Menu Rekap (Muncul di Header hanya saat tab Rekap aktif) -->
     <div id="header-recap-filters" class="hidden bg-kpr-card/90 border-t border-kpr-border/80">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-col sm:flex-row sm:items-center gap-2">
-        <span class="text-[11px] font-bold text-zinc-400 flex items-center gap-1.5 shrink-0">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-2">
+        <span class="hidden sm:flex text-[11px] font-bold text-zinc-400 items-center gap-1.5 shrink-0">
           <i class="fa-solid fa-filter text-pink-500"></i>
           <span>Filter Rekap:</span>
         </span>
-        <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 flex-1 min-w-0">
-          <select id="recap-week-filter" onchange="renderRecapTab()" class="w-full sm:w-auto min-w-0 bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
+          <select id="recap-week-filter" onchange="renderRecapTab()" class="w-full sm:w-auto min-w-0 bg-kpr-elevated border border-kpr-border text-white text-[11px] sm:text-xs font-bold rounded-xl px-2.5 sm:px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
             <option value="ALL">Semua Pekan (Akumulasi Total)</option>
           </select>
-          <select id="recap-sort-by" onchange="renderRecapTab()" class="w-full sm:w-auto min-w-0 bg-kpr-elevated border border-kpr-border text-white text-xs font-bold rounded-xl px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
+          <select id="recap-sort-by" onchange="renderRecapTab()" class="w-full sm:w-auto min-w-0 bg-kpr-elevated border border-kpr-border text-white text-[11px] sm:text-xs font-bold rounded-xl px-2.5 sm:px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
             <option value="points">Urutkan: Total Poin (M=3, S=1)</option>
             <option value="avgRating">Urutkan: Rata-Rata Rating</option>
             <option value="goals">Urutkan: Top Skor (Goal)</option>
@@ -250,39 +250,24 @@
 
     <!-- Filter Khusus Menu Statistic (Muncul di Header hanya saat tab Statistic aktif) -->
     <div id="header-statistic-filters" class="hidden bg-kpr-card/90 border-t border-kpr-border/80">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 space-y-2">
-        <div class="relative flex flex-wrap items-center gap-2">
-          <button type="button" id="stat-menu-toggle-btn" onclick="toggleStatisticMenu()" aria-expanded="false" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-pink-500/35 hover:border-pink-400/60 transition shadow-sm group shrink-0">
-            <span class="w-6 h-6 rounded-lg bg-pink-500/15 border border-pink-500/30 text-pink-300 flex items-center justify-center text-xs shrink-0 group-hover:bg-pink-500/25 transition">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 space-y-1.5 sm:space-y-2">
+        <div class="relative flex items-center justify-between gap-2">
+          <button type="button" id="stat-menu-toggle-btn" onclick="toggleStatisticMenu()" aria-expanded="false" class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-zinc-900/90 hover:bg-zinc-800/90 border border-pink-500/35 hover:border-pink-400/60 transition shadow-sm group min-w-0">
+            <span class="w-6 h-6 rounded-lg bg-pink-500/15 border border-pink-500/30 text-pink-300 flex items-center justify-center text-[11px] shrink-0 group-hover:bg-pink-500/25 transition">
               <i id="stat-menu-burger-icon" class="fa-solid fa-bars"></i>
             </span>
-            <span class="text-left leading-tight">
-              <span class="flex items-center gap-1.5 text-xs font-black text-white">
-                <i id="stat-active-template-icon" class="fa-solid fa-shirt text-pink-400 text-[11px]"></i>
-                <span id="stat-active-template-label">Formasi Per Tim</span>
+            <span class="text-left leading-tight min-w-0">
+              <span class="flex items-center gap-1.5 text-[11px] sm:text-xs font-black text-white truncate">
+                <i id="stat-active-template-icon" class="fa-solid fa-shirt text-pink-400 text-[11px] shrink-0"></i>
+                <span id="stat-active-template-label" class="truncate">Formasi Per Tim</span>
               </span>
             </span>
-            <i id="stat-menu-chevron" class="fa-solid fa-chevron-down text-[10px] text-zinc-400 ml-0.5 transition-transform duration-200"></i>
+            <i id="stat-menu-chevron" class="fa-solid fa-chevron-down text-[10px] text-zinc-400 ml-0.5 transition-transform duration-200 shrink-0"></i>
           </button>
 
           <div id="info-mode-toggle-wrap" class="inline-flex rounded-xl bg-zinc-900/80 p-0.5 border border-white/[0.08] shrink-0">
-            <button id="info-mode-match-btn" onclick="setInfografisMode('match')" class="px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition">Akhir Match</button>
-            <button id="info-mode-week-btn" onclick="setInfografisMode('week')" class="px-2.5 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition">Akhir Liga Pekanan</button>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
-            <select id="info-match-select" onchange="handleInfografisMatchChange(this.value)" class="flex-1 sm:flex-initial min-w-[160px] bg-zinc-900/80 border border-white/[0.09] text-zinc-100 text-xs font-semibold rounded-xl px-2.5 py-1.5 cursor-pointer"></select>
-
-            <select id="info-team-filter" onchange="renderInfografisTab()" class="flex-1 sm:flex-initial min-w-[140px] bg-zinc-900/80 border border-white/[0.09] text-zinc-100 text-xs font-semibold rounded-xl px-2.5 py-1.5 cursor-pointer">
-              <option value="ALL">Semua Tim (Side-by-Side)</option>
-            </select>
-
-            <select id="info-ratio-select" onchange="setInfografisRatio(this.value)" class="flex-1 sm:flex-initial min-w-[150px] bg-zinc-900/80 border border-white/[0.09] text-zinc-200 text-xs font-semibold rounded-xl px-2.5 py-1.5 cursor-pointer">
-              <option value="standard">Ukuran: Standar / Auto</option>
-              <option value="ig_post">IG Post Portrait (4:5 • 1080×1350)</option>
-              <option value="square">IG Feed Square (1:1 • 1080×1080)</option>
-              <option value="story">IG Story / WA Status (9:16 • 1080×1920)</option>
-            </select>
+            <button id="info-mode-match-btn" onclick="setInfografisMode('match')" class="px-2.5 sm:px-3 py-1 rounded-lg text-[10.5px] sm:text-xs font-bold whitespace-nowrap transition">Akhir Match</button>
+            <button id="info-mode-week-btn" onclick="setInfografisMode('week')" class="px-2.5 sm:px-3 py-1 rounded-lg text-[10.5px] sm:text-xs font-bold whitespace-nowrap transition"><span class="sm:hidden">Akhir Liga</span><span class="hidden sm:inline">Akhir Liga Pekanan</span></button>
           </div>
 
           <!-- Backdrop Hamburger Menu -->
@@ -346,6 +331,21 @@
               </button>
             </div>
           </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-1.5 sm:gap-2">
+          <select id="info-match-select" onchange="handleInfografisMatchChange(this.value)" class="w-full sm:w-auto sm:min-w-[190px] bg-zinc-900/80 border border-white/[0.09] text-zinc-100 text-[11px] sm:text-xs font-semibold rounded-xl px-2.5 py-1.5 cursor-pointer"></select>
+
+          <select id="info-team-filter" onchange="renderInfografisTab()" class="w-full sm:w-auto sm:min-w-[160px] bg-zinc-900/80 border border-white/[0.09] text-zinc-100 text-[11px] sm:text-xs font-semibold rounded-xl px-2.5 py-1.5 cursor-pointer">
+            <option value="ALL">Semua Tim (Side-by-Side)</option>
+          </select>
+
+          <select id="info-ratio-select" onchange="setInfografisRatio(this.value)" class="w-full sm:w-auto sm:min-w-[170px] bg-zinc-900/80 border border-white/[0.09] text-zinc-200 text-[11px] sm:text-xs font-semibold rounded-xl px-2.5 py-1.5 cursor-pointer">
+            <option value="standard">Ukuran: Standar / Auto</option>
+            <option value="ig_post">IG Post Portrait (4:5 • 1080×1350)</option>
+            <option value="square">IG Feed Square (1:1 • 1080×1080)</option>
+            <option value="story">IG Story / WA Status (9:16 • 1080×1920)</option>
+          </select>
         </div>
       </div>
     </div>
@@ -1786,6 +1786,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.76"></script>
+  <script type="module" src="./js/main.js?v=2.77"></script>
 </body>
 </html>
