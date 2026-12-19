@@ -3,7 +3,7 @@
 // =========================================================
 
 import { store, getActiveWeek, getPlayerPhotoForTeam } from '../state.js';
-import { computeStandings, computePlayersStats, computeGoalkeeperStats, computePlayerPlacements } from '../rating.js?v=2.81';
+import { computeStandings, computePlayersStats, computeGoalkeeperStats, computePlayerPlacements } from '../rating.js?v=2.82';
 import {
   buildAvatarDataUri,
   renderTeamCrestHTML,
@@ -19,6 +19,11 @@ let lastRecapFilterKey = '';
 
 export function stepRecapStatsPage(delta) {
   store.recapStatsPage = Math.max(1, (Number(store.recapStatsPage) || 1) + delta);
+  renderRecapTab();
+}
+
+export function stepRecapGkPage(delta) {
+  store.recapGkPage = Math.max(1, (Number(store.recapGkPage) || 1) + delta);
   renderRecapTab();
 }
 
@@ -57,6 +62,7 @@ export function renderRecapTab() {
   const filterKey = `${scope}__${sortBy}`;
   if (lastRecapFilterKey && lastRecapFilterKey !== filterKey) {
     store.recapStatsPage = 1;
+    store.recapGkPage = 1;
     store.recapPlacementsPage = 1;
   }
   lastRecapFilterKey = filterKey;
@@ -219,9 +225,46 @@ export function renderRecapTab() {
   const gkTbody = document.getElementById('recap-gk-tbody');
   if (gkTbody) {
     const gkList = computeGoalkeeperStats(targetWeeks);
-    gkTbody.innerHTML = gkList.length === 0
+    const gkTotal = gkList.length;
+    const gkTotalPages = Math.max(1, Math.ceil(gkTotal / perPage));
+    const gkPage = Math.min(gkTotalPages, Math.max(1, Number(store.recapGkPage) || 1));
+    store.recapGkPage = gkPage;
+    const gkStart = (gkPage - 1) * perPage;
+    const visibleGkList = gkList.slice(gkStart, gkStart + perPage);
+    const gkShowStart = gkTotal === 0 ? 0 : gkStart + 1;
+    const gkShowEnd = Math.min(gkTotal, gkStart + visibleGkList.length);
+
+    const gkPagEl = document.getElementById('recap-gk-pagination');
+    if (gkPagEl) {
+      if (gkTotal === 0) {
+        gkPagEl.className = 'hidden';
+        gkPagEl.innerHTML = '';
+      } else {
+        gkPagEl.className = 'px-4 py-3 border-t border-kpr-border bg-[#141418] flex flex-wrap items-center justify-between gap-2 text-xs';
+        gkPagEl.innerHTML = `
+          <span class="text-[11px] text-zinc-400 font-semibold">
+            Menampilkan <strong class="text-white tabular-nums">${gkShowStart}–${gkShowEnd}</strong> dari <strong class="text-white tabular-nums">${gkTotal}</strong> kiper
+          </span>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="stepRecapGkPage(-1)" ${gkPage <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <i class="fa-solid fa-chevron-left text-[10px]"></i>
+              <span>Back</span>
+            </button>
+            <span class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/10 text-[11px] font-extrabold text-cyan-300 tabular-nums">
+              ${gkPage} / ${gkTotalPages}
+            </span>
+            <button type="button" onclick="stepRecapGkPage(1)" ${gkPage >= gkTotalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-white text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <span>Next</span>
+              <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    gkTbody.innerHTML = visibleGkList.length === 0
       ? `<tr><td colspan="7" class="py-6 text-center text-zinc-500">Belum ada pemain yang tercatat bermain sebagai Kiper (GK) pada cakupan ini.</td></tr>`
-      : gkList.map((gk) => `
+      : visibleGkList.map((gk) => `
         <tr onclick="openPlayerProfileModal('${gk.player.id}')" class="group hover:bg-white/[0.04] cursor-pointer transition" title="Klik untuk lihat Kartu Profil ${escapeHtml(gk.player.name)}">
           <td class="sticky left-0 z-20 bg-[#18181b] group-hover:bg-[#222226] py-3 px-3 border-r border-kpr-border/80 shadow-[4px_0_10px_rgba(0,0,0,0.35)]">
             <div class="flex items-center gap-2 min-w-0 max-w-[140px] sm:max-w-[220px]">
