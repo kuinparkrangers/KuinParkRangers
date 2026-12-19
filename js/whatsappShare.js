@@ -14,7 +14,8 @@ import {
   formatRatingComma,
   formatRupiah,
   copyTextToClipboard,
-  showToast
+  showToast,
+  resolveRecapScopeWeeks
 } from './utils.js';
 
 export function buildMatchWhatsAppText(matchId) {
@@ -68,20 +69,12 @@ export function buildMatchWhatsAppText(matchId) {
 }
 
 export function buildRecapWhatsAppText(scope = 'ALL') {
-  const targetWeeks =
-    scope === 'ALL'
-      ? store.appState.weeks || []
-      : (store.appState.weeks || []).filter((w) => w.id === scope);
-  const scopeTitle =
-    scope === 'ALL'
-      ? 'Akumulasi Semua Pekan'
-      : targetWeeks[0]
-      ? targetWeeks[0].name
-      : 'Liga Pekanan';
+  const { targetWeeks, scopeLabel, isMultiWeek } = resolveRecapScopeWeeks(store.appState.weeks || [], scope);
+  const scopeTitle = scope === 'ALL' ? 'Akumulasi Semua Pekan' : scopeLabel;
 
   let standings = computeStandings(targetWeeks);
   let players = computePlayersStats(targetWeeks);
-  if (scope === 'ALL') {
+  if (isMultiWeek) {
     standings = standings.filter((s) => s.p > 0);
     players = players.filter((p) => p.matches > 0);
   }

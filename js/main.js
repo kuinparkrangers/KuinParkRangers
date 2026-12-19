@@ -227,7 +227,8 @@ import {
   openModal,
   closeModal,
   openConfirmModal,
-  showToast
+  showToast,
+  getWeekLeagueGroup
 } from './utils.js?v=2.71';
 import {
   initCustomSelects,
@@ -237,25 +238,36 @@ import {
 // =========================================================
 // WEEK SELECTOR & TAB NAVIGATION
 // =========================================================
+function buildGroupedWeekOptionsHtml(weeks, activeWeekId, compact = false) {
+  const groups = new Map();
+  (weeks || []).forEach((w) => {
+    const g = getWeekLeagueGroup(w);
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(w);
+  });
+  return Array.from(groups.entries())
+    .map(([groupName, groupWeeks]) => {
+      const opts = groupWeeks
+        .map((w) => {
+          const cnt = (w.matches || []).length;
+          const label = compact ? `${escapeHtml(w.name)} • ${cnt} Match` : `${escapeHtml(w.name)} (${cnt} Match)`;
+          return `<option value="${w.id}" ${w.id === activeWeekId ? 'selected' : ''}>${label}</option>`;
+        })
+        .join('');
+      return `<optgroup label="${escapeHtml(groupName)}">${opts}</optgroup>`;
+    })
+    .join('');
+}
+
 function renderWeekSelector() {
   const sel = document.getElementById('week-selector');
   if (sel) {
-    sel.innerHTML = store.appState.weeks
-      .map(
-        (w) =>
-          `<option value="${w.id}" ${w.id === store.appState.activeWeekId ? 'selected' : ''}>${escapeHtml(w.name)} (${(w.matches || []).length} Match)</option>`
-      )
-      .join('');
+    sel.innerHTML = buildGroupedWeekOptionsHtml(store.appState.weeks, store.appState.activeWeekId, false);
   }
 
   const matchFilterSel = document.getElementById('match-tab-week-filter');
   if (matchFilterSel) {
-    matchFilterSel.innerHTML = store.appState.weeks
-      .map(
-        (w) =>
-          `<option value="${w.id}" ${w.id === store.appState.activeWeekId ? 'selected' : ''}>${escapeHtml(w.name)} • ${(w.matches || []).length} Match</option>`
-      )
-      .join('');
+    matchFilterSel.innerHTML = buildGroupedWeekOptionsHtml(store.appState.weeks, store.appState.activeWeekId, true);
   }
 }
 

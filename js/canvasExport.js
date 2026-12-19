@@ -46,7 +46,8 @@ import {
   getRatingBadgeHex,
   openModal,
   closeModal,
-  showToast
+  showToast,
+  resolveRecapScopeWeeks
 } from './utils.js';
 
 let cachedVectorIcons = null;
@@ -2438,20 +2439,12 @@ async function renderRecapPosterCanvas() {
   const sortSel = document.getElementById('recap-sort-by');
   const scope = scopeSel ? scopeSel.value : 'ALL';
   const sortBy = sortSel ? sortSel.value : 'points';
-  const targetWeeks =
-    scope === 'ALL'
-      ? store.appState.weeks || []
-      : (store.appState.weeks || []).filter((w) => w.id === scope);
-  const scopeTitle =
-    scope === 'ALL'
-      ? 'Akumulasi Semua Pekan'
-      : targetWeeks[0]
-      ? targetWeeks[0].name
-      : 'Liga Pekanan';
+  const { targetWeeks, scopeLabel, isMultiWeek } = resolveRecapScopeWeeks(store.appState.weeks || [], scope);
+  const scopeTitle = scope === 'ALL' ? 'Akumulasi Semua Pekan' : scopeLabel;
 
   let standings = computeStandings(targetWeeks);
   let statsList = computePlayersStats(targetWeeks);
-  if (scope === 'ALL') {
+  if (isMultiWeek) {
     standings = standings.filter((s) => s.p > 0);
     statsList = statsList.filter((r) => r.matches > 0);
   }
@@ -4931,18 +4924,14 @@ async function buildRecapSectionCanvas(section) {
   const sortSel = document.getElementById('recap-sort-by');
   const scope = sel ? sel.value : 'ALL';
   const sortBy = sortSel ? sortSel.value : 'points';
-  const targetWeeks = scope === 'ALL'
-    ? (store.appState.weeks || [])
-    : (store.appState.weeks || []).filter((w) => w.id === scope);
-  const scopeTitle = scope === 'ALL'
-    ? 'Akumulasi Semua Pekan'
-    : (targetWeeks[0] ? targetWeeks[0].name : 'Liga Pekanan');
-  const slug = scope === 'ALL' ? 'SemuaPekan' : scope;
-  const photoWeek = scope !== 'ALL' ? targetWeeks[0] : getActiveWeek();
+  const { targetWeeks, scopeLabel, isMultiWeek } = resolveRecapScopeWeeks(store.appState.weeks || [], scope);
+  const scopeTitle = scope === 'ALL' ? 'Akumulasi Semua Pekan' : scopeLabel;
+  const slug = scope === 'ALL' ? 'SemuaPekan' : scope.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const photoWeek = !isMultiWeek && targetWeeks[0] ? targetWeeks[0] : getActiveWeek();
 
   if (section === 'standings') {
     let standings = computeStandings(targetWeeks);
-    if (scope === 'ALL') standings = standings.filter((s) => s.p > 0);
+    if (isMultiWeek) standings = standings.filter((s) => s.p > 0);
     return renderStandingsTablePosterCanvas(standings, `Klasemen Tim`, scopeTitle, slug);
   }
   if (section === 'goalkeepers') {
@@ -4952,12 +4941,12 @@ async function buildRecapSectionCanvas(section) {
       `Tabel Kebobolan & Clean Sheet Kiper`,
       `${scopeTitle} • Khusus posisi GK sesuai formasi tiap pekan`,
       slug,
-      scope === 'ALL',
+      isMultiWeek,
       photoWeek
     );
   }
   let players = computePlayersStats(targetWeeks);
-  if (scope === 'ALL') players = players.filter((p) => p.matches > 0);
+  if (isMultiWeek) players = players.filter((p) => p.matches > 0);
   players.sort((a, b) => {
     if (sortBy === 'avgRating') return b.avgRating - a.avgRating || b.points - a.points;
     if (sortBy === 'goals') return b.goals - a.goals || b.assists - a.assists;

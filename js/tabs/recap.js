@@ -10,7 +10,9 @@ import {
   formatRatingComma,
   getRatingBadgeHex,
   escapeHtml,
-  bindTableScrollEndHints
+  bindTableScrollEndHints,
+  getWeekLeagueGroup,
+  resolveRecapScopeWeeks
 } from '../utils.js';
 
 let lastRecapFilterKey = '';
@@ -23,8 +25,27 @@ export function stepRecapStatsPage(delta) {
 export function renderRecapTab() {
   const weekFilterSel = document.getElementById('recap-week-filter');
   const currentVal = weekFilterSel.value || 'ALL';
+  const weeks = store.appState.weeks || [];
+  const groupCounts = new Map();
+  weeks.forEach((w) => {
+    const g = getWeekLeagueGroup(w);
+    groupCounts.set(g, (groupCounts.get(g) || 0) + 1);
+  });
+
+  const groupOptionsHtml = Array.from(groupCounts.entries())
+    .map(([g, cnt]) => {
+      const val = `GROUP:${g}`;
+      return `<option value="${escapeHtml(val)}" ${val === currentVal ? 'selected' : ''}>Liga ${escapeHtml(g)} (${cnt} Pekan)</option>`;
+    })
+    .join('');
+
+  const weekOptionsHtml = weeks
+    .map((w) => `<option value="${w.id}" ${w.id === currentVal ? 'selected' : ''}>Hanya ${escapeHtml(w.name)}</option>`)
+    .join('');
+
   weekFilterSel.innerHTML = `<option value="ALL" ${currentVal === 'ALL' ? 'selected' : ''}>Semua Pekan (Akumulasi Total)</option>` +
-    store.appState.weeks.map((w) => `<option value="${w.id}" ${w.id === currentVal ? 'selected' : ''}>Hanya ${escapeHtml(w.name)}</option>`).join('');
+    (groupOptionsHtml ? `<optgroup label="Filter per Bulan / Event">${groupOptionsHtml}</optgroup>` : '') +
+    (weekOptionsHtml ? `<optgroup label="Filter per Pekan">${weekOptionsHtml}</optgroup>` : '');
 
   const scope = weekFilterSel.value;
   const sortBy = document.getElementById('recap-sort-by').value;
@@ -33,17 +54,14 @@ export function renderRecapTab() {
     store.recapStatsPage = 1;
   }
   lastRecapFilterKey = filterKey;
-  const targetWeeks = scope === 'ALL' ? store.appState.weeks : store.appState.weeks.filter((w) => w.id === scope);
+  const { targetWeeks, scopeLabel, isMultiWeek } = resolveRecapScopeWeeks(weeks, scope);
 
-  const scopeLabel = scope === 'ALL'
-    ? 'Semua Pekan'
-    : (targetWeeks[0] ? targetWeeks[0].name : '');
   document.getElementById('recap-standings-scope').textContent = scopeLabel;
   const gkScopeEl = document.getElementById('recap-gk-scope');
   if (gkScopeEl) gkScopeEl.textContent = scopeLabel;
 
   let standingsList = computeStandings(targetWeeks);
-  if (scope === 'ALL') {
+  if (isMultiWeek) {
     standingsList = standingsList.filter((s) => s.p > 0);
   }
 
@@ -70,7 +88,7 @@ export function renderRecapTab() {
     `).join('');
 
   let statsList = computePlayersStats(targetWeeks);
-  if (scope === 'ALL') {
+  if (isMultiWeek) {
     statsList = statsList.filter((rec) => rec.matches > 0);
   }
 

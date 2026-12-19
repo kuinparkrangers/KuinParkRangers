@@ -218,12 +218,23 @@ function renderOptionsList(select, filterQuery = '') {
     return;
   }
 
+  let lastGroupLabel = null;
   listEl.innerHTML = filtered
     .map((opt) => {
       const isSelected = opt.value === currentVal;
       const isDisabled = opt.disabled;
       const origIdx = options.indexOf(opt);
-      return `
+      const grpLabel = opt.parentElement && opt.parentElement.tagName === 'OPTGROUP'
+        ? (opt.parentElement.getAttribute('label') || '')
+        : '';
+      let grpHeader = '';
+      if (grpLabel && grpLabel !== lastGroupLabel) {
+        lastGroupLabel = grpLabel;
+        grpHeader = `<div class="px-2.5 pt-2.5 pb-1 text-[10px] font-black uppercase tracking-wider text-pink-400/90">${escapeHtml(grpLabel)}</div>`;
+      } else if (!grpLabel) {
+        lastGroupLabel = null;
+      }
+      return `${grpHeader}
         <button
           type="button"
           data-opt-idx="${origIdx}"

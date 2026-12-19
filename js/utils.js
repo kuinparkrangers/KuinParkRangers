@@ -229,3 +229,65 @@ export function bindTableScrollEndHints(rootEl = document) {
     updateHint();
   });
 }
+
+const ID_MONTHS = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember'
+];
+
+export function getWeekLeagueGroup(week) {
+  const name = String((week && week.name) || '').trim();
+  const dateStr = String((week && week.date) || '').trim();
+  const lower = name.toLowerCase();
+
+  const yearMatch = name.match(/\b(20\d{2})\b/) || dateStr.match(/^(20\d{2})-/);
+  const year = yearMatch ? yearMatch[1] : '2026';
+
+  if (lower.includes('world cup')) {
+    return `World Cup KPR (${year})`;
+  }
+
+  for (const m of ID_MONTHS) {
+    if (lower.includes(m.toLowerCase())) {
+      return `${m} ${year}`;
+    }
+  }
+
+  const dm = dateStr.match(/^(\d{4})-(\d{2})/);
+  if (dm) {
+    const mIdx = parseInt(dm[2], 10) - 1;
+    if (mIdx >= 0 && mIdx < 12) {
+      return `${ID_MONTHS[mIdx]} ${dm[1]}`;
+    }
+  }
+
+  return 'Liga Lainnya';
+}
+
+export function resolveRecapScopeWeeks(weeks, scope = 'ALL') {
+  const list = Array.isArray(weeks) ? weeks : [];
+  if (!scope || scope === 'ALL') {
+    return { targetWeeks: list, scopeLabel: 'Semua Pekan', isMultiWeek: true };
+  }
+  if (scope.startsWith('GROUP:')) {
+    const groupName = scope.slice(6);
+    const targetWeeks = list.filter((w) => getWeekLeagueGroup(w) === groupName);
+    return { targetWeeks, scopeLabel: groupName, isMultiWeek: true };
+  }
+  const targetWeeks = list.filter((w) => w.id === scope);
+  return {
+    targetWeeks,
+    scopeLabel: targetWeeks[0] ? targetWeeks[0].name : 'Liga Pekanan',
+    isMultiWeek: false
+  };
+}
