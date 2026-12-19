@@ -198,7 +198,7 @@ import {
   resetPlayerForm,
   deleteMasterPlayer
 } from './tabs/players.js';
-import { renderRecapTab, stepRecapStatsPage, stepRecapPlacementsPage } from './tabs/recap.js?v=2.80';
+import { renderRecapTab, stepRecapStatsPage, stepRecapPlacementsPage } from './tabs/recap.js?v=2.81';
 import {
   renderFinanceTab,
   handleQuickUpdateFee,

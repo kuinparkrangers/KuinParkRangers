@@ -544,39 +544,41 @@ export function computePlayerPlacements(targetWeeks) {
     const standings = computeStandings([w]).filter((s) => s.p > 0);
     if (standings.length === 0) return;
 
-    const rankByTeamId = {};
+    const rankByTeamName = {};
     standings.forEach((s, idx) => {
-      rankByTeamId[String(s.teamId)] = idx + 1;
+      rankByTeamName[String(s.name || '')] = idx + 1;
     });
 
     // Hitung jumlah match tiap pemain per tim pada pekan ini agar 1 pemain = 1 peringkat utama per pekan
     const playerTeamCounts = {};
     (w.matches || []).forEach((m) => {
       if (!m || !m.played) return;
+      const ht = getTeamById(w, m.homeTeamId);
+      const at = getTeamById(w, m.awayTeamId);
       [
-        { tid: String(m.homeTeamId || ''), lineup: (m.lineups && m.lineups.home) || [] },
-        { tid: String(m.awayTeamId || ''), lineup: (m.lineups && m.lineups.away) || [] }
-      ].forEach(({ tid, lineup }) => {
-        if (!rankByTeamId[tid]) return;
+        { tName: ht ? String(ht.name || '') : '', lineup: (m.lineups && m.lineups.home) || [] },
+        { tName: at ? String(at.name || '') : '', lineup: (m.lineups && m.lineups.away) || [] }
+      ].forEach(({ tName, lineup }) => {
+        if (!tName || !rankByTeamName[tName]) return;
         lineup.forEach((entry) => {
           const pid = String(entry.playerId || '');
           if (!pid) return;
           if (!playerTeamCounts[pid]) playerTeamCounts[pid] = {};
-          playerTeamCounts[pid][tid] = (playerTeamCounts[pid][tid] || 0) + 1;
+          playerTeamCounts[pid][tName] = (playerTeamCounts[pid][tName] || 0) + 1;
         });
       });
     });
 
     Object.entries(playerTeamCounts).forEach(([pid, counts]) => {
-      let bestTid = '';
+      let bestTName = '';
       let bestCnt = -1;
-      Object.entries(counts).forEach(([tid, cnt]) => {
+      Object.entries(counts).forEach(([tName, cnt]) => {
         if (cnt > bestCnt) {
           bestCnt = cnt;
-          bestTid = tid;
+          bestTName = tName;
         }
       });
-      const rank = rankByTeamId[bestTid];
+      const rank = rankByTeamName[bestTName];
       if (!rank) return;
 
       if (!map[pid]) {
