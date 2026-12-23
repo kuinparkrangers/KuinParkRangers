@@ -25,7 +25,7 @@ import {
   switchEnvironmentMode,
   pullProductionSnapshotToStaging,
   clearStagingLocalCache
-} from './backend.js?v=2.62';
+} from './backend.js?v=2.85';
 import {
   initCurrentRole,
   isSuperAdmin,
@@ -852,6 +852,13 @@ async function initApp() {
   const isProdFirstLoad = store.envMode === 'production' && !hasProductionCache();
   store.appState = loadInitialState();
   applyDefaultLandingWeek(store.appState);
+  if (!store.userSelectedWeekId && !store.newsWeekId && store.appState && Array.isArray(store.appState.weeks) && store.appState.weeks.length > 0) {
+    const latest = store.appState.weeks[store.appState.weeks.length - 1];
+    if (latest) {
+      store.appState.activeWeekId = latest.id;
+      store.appState.activeMatchId = latest.matches && latest.matches.length > 0 ? latest.matches[0].id : '';
+    }
+  }
 
   // Jika sudah ada cache data Production atau di Staging, langsung render di belakang splash.
   // Jika kunjungan pertama Production (belum ada cache), tunggu data asli Google Sheets dulu agar tidak tampil data simulasi awal!
