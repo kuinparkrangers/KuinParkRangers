@@ -617,8 +617,8 @@ export function applyDefaultLandingWeek(stateObj) {
     }
   }
 
-  // Default saat membuka link website: pekan terbaru yang matchnya sudah selesai semua
-  const target = getDefaultCompletedWeek(stateObj.weeks);
+  // Default saat membuka link website: event / liga pekanan terakhir yang dibuat
+  const target = stateObj.weeks[stateObj.weeks.length - 1];
   if (target) {
     stateObj.activeWeekId = target.id;
     stateObj.activeMatchId = target.matches && target.matches.length > 0 ? target.matches[0].id : '';
