@@ -225,6 +225,20 @@
       </div>
     </div>
 
+    <!-- Filter Khusus Menu Match (Muncul di Header hanya saat tab Match aktif) -->
+    <div id="header-match-filters" class="hidden bg-kpr-card/90 border-t border-kpr-border/80">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5" id="match-subview-bar">
+          <button type="button" onclick="setMatchSubView('ALL')" data-msubview="ALL" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Semua</button>
+          <button type="button" onclick="setMatchSubView('LIGA')" data-msubview="LIGA" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Pilih Liga Pekan</button>
+          <button type="button" onclick="setMatchSubView('INFO')" data-msubview="INFO" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Info Liga</button>
+          <button type="button" onclick="setMatchSubView('MATCHES')" data-msubview="MATCHES" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Daftar Match</button>
+          <button type="button" onclick="setMatchSubView('SCORE')" data-msubview="SCORE" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Input Score</button>
+          <button type="button" onclick="setMatchSubView('STATS')" data-msubview="STATS" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Statistik Pemain</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Filter Khusus Menu Rekap (Muncul di Header hanya saat tab Rekap aktif) -->
     <div id="header-recap-filters" class="hidden bg-kpr-card/90 border-t border-kpr-border/80">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-2">
@@ -368,8 +382,8 @@
     <!-- TAB 1: MATCH & PAPAN FORMASI                              -->
     <!-- ========================================================= -->
     <section id="tab-match" class="tab-section hidden space-y-5">
-      <div class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+      <div id="match-liga-meta-card" class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-4">
+        <div id="match-week-picker-panel" class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto min-w-0">
             <label for="match-tab-week-filter" class="text-xs font-extrabold text-zinc-300 flex items-center gap-1.5 shrink-0">
               <i class="fa-solid fa-filter text-pink-500"></i>
@@ -407,17 +421,10 @@
           </div>
         </div>
 
-        <div class="pt-2 border-t border-kpr-border/60 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 max-w-full" id="match-subview-bar">
-            <button type="button" onclick="setMatchSubView('ALL')" data-msubview="ALL" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Semua</button>
-            <button type="button" onclick="setMatchSubView('INFO')" data-msubview="INFO" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Info Liga</button>
-            <button type="button" onclick="setMatchSubView('MATCHES')" data-msubview="MATCHES" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Daftar Match</button>
-            <button type="button" onclick="setMatchSubView('SCORE')" data-msubview="SCORE" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Input Score</button>
-            <button type="button" onclick="setMatchSubView('STATS')" data-msubview="STATS" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Statistik Pemain</button>
-          </div>
+        <div id="match-week-summary-row" class="pt-2 border-t border-kpr-border/60 flex flex-wrap items-center justify-between gap-2">
+          <span id="match-role-hint" class="text-[11px] text-zinc-400"></span>
           <div id="match-week-summary-badges" class="flex items-center gap-2 flex-wrap text-xs"></div>
         </div>
-        <div id="match-role-hint" class="text-[11px] text-zinc-400"></div>
 
         <div id="match-liga-meta-collapse" class="hidden pt-3 border-t border-kpr-border">
           <form onsubmit="handleUpdateCurrentWeekMeta(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
@@ -1831,6 +1838,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.88"></script>
+  <script type="module" src="./js/main.js?v=2.89"></script>
 </body>
 </html>

@@ -1205,12 +1205,19 @@ export function setMatchSubView(view) {
 
 function applyMatchSubViewVisibility() {
   const view = store.matchSubView || 'ALL';
+  const cardEl = document.getElementById('match-liga-meta-card');
+  const pickerEl = document.getElementById('match-week-picker-panel');
+  const summaryEl = document.getElementById('match-week-summary-row');
   const infoEl = document.getElementById('match-liga-meta-collapse');
   const navEl = document.getElementById('match-navigator-panel');
   const boardWrapEl = document.getElementById('active-match-board-container');
   const scoreEl = document.getElementById('match-score-section');
   const statsEl = document.getElementById('match-stats-section');
 
+  const showCard = view === 'ALL' || view === 'LIGA' || view === 'INFO';
+  if (cardEl) cardEl.classList.toggle('hidden', !showCard);
+  if (pickerEl) pickerEl.classList.toggle('hidden', !(view === 'ALL' || view === 'LIGA'));
+  if (summaryEl) summaryEl.classList.toggle('hidden', !(view === 'ALL' || view === 'LIGA'));
   if (infoEl) infoEl.classList.toggle('hidden', view !== 'INFO');
   if (navEl) navEl.classList.toggle('hidden', !(view === 'ALL' || view === 'MATCHES'));
   if (boardWrapEl) boardWrapEl.classList.toggle('hidden', !(view === 'ALL' || view === 'SCORE' || view === 'STATS'));

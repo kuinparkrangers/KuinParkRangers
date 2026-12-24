@@ -118,7 +118,7 @@ import {
   addGoalAssistPair,
   removeGoalAssistPair,
   toggleWeekMatchesLock
-} from './tabs/match.js?v=2.88';
+} from './tabs/match.js?v=2.89';
 import {
   renderInfografisTab,
   toggleStatisticMenu,
@@ -336,6 +336,11 @@ function switchTab(tabName) {
   if (tabName === 'recap') renderRecapTab();
   if (tabName === 'finance') renderFinanceTab();
   else if (!financeAllowed) renderFinanceTab();
+
+  const matchHeaderFilters = document.getElementById('header-match-filters');
+  if (matchHeaderFilters) {
+    matchHeaderFilters.classList.toggle('hidden', tabName !== 'match');
+  }
 
   const recapHeaderFilters = document.getElementById('header-recap-filters');
   if (recapHeaderFilters) {
