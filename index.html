@@ -408,16 +408,16 @@
         </div>
 
         <div class="pt-2 border-t border-kpr-border/60 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <button type="button" id="btn-toggle-liga-meta" onclick="toggleMatchLigaMetaPanel()" class="px-2.5 py-1 rounded-lg bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-[11px] font-bold text-zinc-300 hover:text-white flex items-center gap-1.5 transition">
-              <i class="fa-solid fa-pen-to-square text-pink-400"></i>
-              <span>Info Liga</span>
-              <i id="match-liga-meta-chevron" class="fa-solid fa-chevron-down text-[9px] text-zinc-400 transition-transform duration-200"></i>
-            </button>
-            <span id="match-role-hint" class="text-[11px] text-zinc-400"></span>
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 max-w-full" id="match-subview-bar">
+            <button type="button" onclick="setMatchSubView('ALL')" data-msubview="ALL" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Semua</button>
+            <button type="button" onclick="setMatchSubView('INFO')" data-msubview="INFO" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Info Liga</button>
+            <button type="button" onclick="setMatchSubView('MATCHES')" data-msubview="MATCHES" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Daftar Match</button>
+            <button type="button" onclick="setMatchSubView('SCORE')" data-msubview="SCORE" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Input Score</button>
+            <button type="button" onclick="setMatchSubView('STATS')" data-msubview="STATS" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Statistik Pemain</button>
           </div>
           <div id="match-week-summary-badges" class="flex items-center gap-2 flex-wrap text-xs"></div>
         </div>
+        <div id="match-role-hint" class="text-[11px] text-zinc-400"></div>
 
         <div id="match-liga-meta-collapse" class="hidden pt-3 border-t border-kpr-border">
           <form onsubmit="handleUpdateCurrentWeekMeta(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
@@ -1831,6 +1831,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.87"></script>
+  <script type="module" src="./js/main.js?v=2.88"></script>
 </body>
 </html>

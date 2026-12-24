@@ -844,7 +844,7 @@ export function renderMatchTab() {
   boardContainer.innerHTML = `
     <div class="bg-kpr-card rounded-2xl border border-kpr-border overflow-hidden shadow-xl">
       <!-- Scoreboard Header -->
-      <div class="bg-gradient-to-r from-zinc-900 via-kpr-elevated to-zinc-900 p-4 sm:p-6 border-b border-kpr-border space-y-4">
+      <div id="match-score-section" class="bg-gradient-to-r from-zinc-900 via-kpr-elevated to-zinc-900 p-4 sm:p-6 border-b border-kpr-border space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
             <div class="inline-flex items-center bg-zinc-900 border border-kpr-border rounded-xl p-0.5">
@@ -969,11 +969,12 @@ export function renderMatchTab() {
       </div>
 
       <!-- Pengganti Board Formasi: Tabel Statistik Pemain Pekan Ini + Tabel Kebobolan Kiper -->
-      <div class="p-3 sm:p-5 space-y-5 bg-zinc-950/40">
+      <div id="match-stats-section" class="p-3 sm:p-5 space-y-5 bg-zinc-950/40">
         ${renderMatchWeekStatsSections(week, match, homeTeam, awayTeam)}
       </div>
     </div>
   `;
+  applyMatchSubViewVisibility();
   bindTableScrollEndHints(boardContainer);
   document.dispatchEvent(new CustomEvent('kpr:sync-selects'));
 }
@@ -1197,8 +1198,40 @@ function renderMatchWeekStatsSections(week, match, homeTeam, awayTeam) {
   `;
 }
 
+export function setMatchSubView(view) {
+  store.matchSubView = view || 'ALL';
+  applyMatchSubViewVisibility();
+}
+
+function applyMatchSubViewVisibility() {
+  const view = store.matchSubView || 'ALL';
+  const infoEl = document.getElementById('match-liga-meta-collapse');
+  const navEl = document.getElementById('match-navigator-panel');
+  const boardWrapEl = document.getElementById('active-match-board-container');
+  const scoreEl = document.getElementById('match-score-section');
+  const statsEl = document.getElementById('match-stats-section');
+
+  if (infoEl) infoEl.classList.toggle('hidden', view !== 'INFO');
+  if (navEl) navEl.classList.toggle('hidden', !(view === 'ALL' || view === 'MATCHES'));
+  if (boardWrapEl) boardWrapEl.classList.toggle('hidden', !(view === 'ALL' || view === 'SCORE' || view === 'STATS'));
+  if (scoreEl) scoreEl.classList.toggle('hidden', !(view === 'ALL' || view === 'SCORE'));
+  if (statsEl) statsEl.classList.toggle('hidden', !(view === 'ALL' || view === 'STATS'));
+
+  document.querySelectorAll('.match-subview-btn').forEach((btn) => {
+    const active = btn.dataset.msubview === view;
+    btn.className = `match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${
+      active
+        ? 'bg-pink-600 text-white border-pink-400 shadow-md shadow-pink-600/25'
+        : 'bg-kpr-elevated text-zinc-300 border-kpr-border hover:bg-zinc-800 hover:text-white'
+    }`;
+  });
+}
+
 export function selectMatch(matchId) {
   store.appState.activeMatchId = matchId;
+  if (store.matchSubView === 'MATCHES') {
+    store.matchSubView = 'SCORE';
+  }
   saveState();
   renderMatchTab();
   const board = document.getElementById('active-match-board-container');

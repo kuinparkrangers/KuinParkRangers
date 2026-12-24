@@ -86,6 +86,7 @@ import {
   setMatchStatsSortBy,
   stepMatchStatsPage,
   stepActiveMatch,
+  setMatchSubView,
   toggleMatchLigaMetaPanel,
   finishAndNextMatch,
   selectMatch,
@@ -117,7 +118,7 @@ import {
   addGoalAssistPair,
   removeGoalAssistPair,
   toggleWeekMatchesLock
-} from './tabs/match.js?v=2.87';
+} from './tabs/match.js?v=2.88';
 import {
   renderInfografisTab,
   toggleStatisticMenu,
@@ -687,6 +688,7 @@ Object.assign(window, {
   setMatchStatsSortBy,
   stepMatchStatsPage,
   stepActiveMatch,
+  setMatchSubView,
   toggleMatchLigaMetaPanel,
   finishAndNextMatch,
   selectMatch,
