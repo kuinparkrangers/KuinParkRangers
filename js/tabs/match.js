@@ -485,7 +485,7 @@ function renderQuickMatchEventsSummary(match, homeTeam, awayTeam, ratedHome, rat
   `;
 }
 
-function renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedAway) {
+function renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedAway, matchIdx = 0, totalMatches = 0) {
   if (quickEventState.matchId !== match.id) {
     quickEventState.matchId = match.id;
   }
@@ -519,16 +519,37 @@ function renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedA
     return `<option value="${entry.playerId}">${escapeHtml(p.name)} (${entry.pos})</option>`;
   }).join('');
 
+  const matchNumLabel = totalMatches > 0 ? `Match #${matchIdx + 1} / ${totalMatches}` : `Match #${matchIdx + 1}`;
   return `
-    <form onsubmit="submitQuickMatchEvent(event, '${match.id}')" class="rounded-2xl bg-gradient-to-br from-pink-500/[0.08] via-zinc-950/90 to-zinc-950/90 border border-pink-500/30 p-3.5 sm:p-4 space-y-3 shadow-lg">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="text-xs font-black text-white flex items-center gap-2">
-          <span class="w-6 h-6 rounded-lg bg-pink-600/25 border border-pink-500/40 text-pink-300 flex items-center justify-center text-[11px]">
-            <i class="fa-solid fa-bolt"></i>
+    <form onsubmit="submitQuickMatchEvent(event, '${match.id}')" class="rounded-2xl bg-gradient-to-br from-pink-500/[0.08] via-zinc-950/90 to-zinc-950/90 border border-pink-500/35 p-3.5 sm:p-4 space-y-3 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-2.5 py-1 rounded-lg bg-pink-600 text-white text-xs font-black tracking-wide shrink-0 shadow shadow-pink-600/30">
+            ${matchNumLabel}
           </span>
-          <span>Input Cepat Kejadian Match</span>
+          <div class="min-w-0">
+            <div class="text-xs font-black text-white truncate flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${homeTeam.color || '#ec4899'};"></span>
+              <span class="truncate">${escapeHtml(homeTeam.name)}</span>
+              <span class="text-zinc-500 text-[10px]">vs</span>
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${awayTeam.color || '#3f3f46'};"></span>
+              <span class="truncate">${escapeHtml(awayTeam.name)}</span>
+            </div>
+            <div class="text-[10px] text-zinc-400 font-semibold">Input Cepat Kejadian Match</div>
+          </div>
         </div>
-        <span class="text-[10.5px] text-zinc-400 font-semibold">Tanpa perlu scroll cari nama pemain di bawah</span>
+        ${totalMatches > 1 ? `
+        <div class="inline-flex items-center gap-1 bg-zinc-900 border border-white/10 rounded-xl p-0.5 shrink-0">
+          <button type="button" onclick="stepActiveMatch(-1)" class="px-2 py-1 rounded-lg hover:bg-zinc-800 text-zinc-300 hover:text-white text-[11px] font-bold flex items-center gap-1 transition" title="Match Sebelumnya">
+            <i class="fa-solid fa-chevron-left text-[9px]"></i>
+            <span>#${matchIdx === 0 ? totalMatches : matchIdx}</span>
+          </button>
+          <span class="text-[10px] text-zinc-600">|</span>
+          <button type="button" onclick="stepActiveMatch(1)" class="px-2 py-1 rounded-lg hover:bg-zinc-800 text-zinc-300 hover:text-white text-[11px] font-bold flex items-center gap-1 transition" title="Match Berikutnya">
+            <span>#${matchIdx + 2 > totalMatches ? 1 : matchIdx + 2}</span>
+            <i class="fa-solid fa-chevron-right text-[9px]"></i>
+          </button>
+        </div>` : ''}
       </div>
 
       <!-- Baris 1: Pilih Tim & Jenis Kejadian -->
@@ -767,12 +788,13 @@ export function renderMatchTab() {
         }">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 mb-1">
-              <span class="text-[10px] font-black uppercase tracking-wider ${isSelected ? 'text-pink-400' : 'text-zinc-500'}">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider ${isSelected ? 'bg-pink-600 text-white' : 'bg-zinc-800 text-zinc-300'}">
                 #${originalIdx + 1}
               </span>
               <span class="px-1.5 py-0.2 rounded text-[9px] font-extrabold ${m.played ? 'bg-emerald-500/20 text-emerald-300' : 'bg-zinc-800 text-zinc-400'}">
                 ${m.played ? 'FT' : 'JADWAL'}
               </span>
+              ${isSelected ? '<span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-pink-500/25 text-pink-300">AKTIF</span>' : ''}
             </div>
             <div class="text-xs font-extrabold truncate flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full shrink-0" style="background-color:${ht.color};"></span>
@@ -924,7 +946,7 @@ export function renderMatchTab() {
         ` : ''}
 
         <!-- Input Cepat Kejadian Match (Tanpa Scroll) & Ringkasan Kejadian -->
-        ${allowScoreEdit ? renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedAway) : ''}
+        ${allowScoreEdit ? renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedAway, activeMatchIdx, totalMatches) : ''}
         ${renderQuickMatchEventsSummary(match, homeTeam, awayTeam, ratedHome, ratedAway, allowScoreEdit)}
       </div>
 
