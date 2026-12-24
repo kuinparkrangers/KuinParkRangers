@@ -297,7 +297,9 @@ function applyLatestWeekOnLanding(stateObj) {
     const latest = stateObj.weeks[stateObj.weeks.length - 1];
     if (latest) {
       stateObj.activeWeekId = latest.id;
-      stateObj.activeMatchId = latest.matches && latest.matches.length > 0 ? latest.matches[0].id : '';
+      const ms = Array.isArray(latest.matches) ? latest.matches : [];
+      const firstUnplayed = ms.find((m) => m && !m.played);
+      stateObj.activeMatchId = ms.length > 0 ? (firstUnplayed || ms[0]).id : '';
     }
   }
 }

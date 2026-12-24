@@ -592,6 +592,13 @@ export function getDefaultCompletedWeek(weeks) {
   return list[list.length - 1];
 }
 
+export function pickDefaultMatchIdForWeek(week) {
+  const matches = (week && Array.isArray(week.matches)) ? week.matches : [];
+  if (matches.length === 0) return '';
+  const firstUnplayed = matches.find((m) => m && !m.played);
+  return (firstUnplayed || matches[0]).id;
+}
+
 export function applyDefaultLandingWeek(stateObj) {
   if (!stateObj || !Array.isArray(stateObj.weeks) || stateObj.weeks.length === 0) return;
 
@@ -601,7 +608,7 @@ export function applyDefaultLandingWeek(stateObj) {
     if (manual) {
       stateObj.activeWeekId = manual.id;
       if (!manual.matches || !manual.matches.some((m) => String(m.id) === String(stateObj.activeMatchId))) {
-        stateObj.activeMatchId = manual.matches && manual.matches.length > 0 ? manual.matches[0].id : '';
+        stateObj.activeMatchId = pickDefaultMatchIdForWeek(manual);
       }
       return;
     }
@@ -612,7 +619,7 @@ export function applyDefaultLandingWeek(stateObj) {
     const deep = stateObj.weeks.find((w) => String(w.id) === String(store.newsWeekId));
     if (deep) {
       stateObj.activeWeekId = deep.id;
-      stateObj.activeMatchId = deep.matches && deep.matches.length > 0 ? deep.matches[0].id : '';
+      stateObj.activeMatchId = pickDefaultMatchIdForWeek(deep);
       return;
     }
   }
@@ -621,7 +628,7 @@ export function applyDefaultLandingWeek(stateObj) {
   const target = stateObj.weeks[stateObj.weeks.length - 1];
   if (target) {
     stateObj.activeWeekId = target.id;
-    stateObj.activeMatchId = target.matches && target.matches.length > 0 ? target.matches[0].id : '';
+    stateObj.activeMatchId = pickDefaultMatchIdForWeek(target);
   }
 }
 

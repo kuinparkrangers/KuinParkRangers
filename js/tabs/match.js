@@ -622,6 +622,20 @@ function renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedA
           </div>
         </div>
       `}
+      ${(totalMatches > 1 || !match.played) ? `
+      <div class="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[10.5px] text-zinc-400">
+          ${match.played ? 'Match ini sudah ditandai Selesai (FT).' : 'Sudah selesai input skor match ini?'}
+        </span>
+        <button type="button" onclick="finishAndNextMatch('${match.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold flex items-center gap-1.5 shadow shadow-emerald-600/25 transition ml-auto">
+          <i class="fa-solid ${match.played ? 'fa-forward-step' : 'fa-circle-check'}"></i>
+          <span>${
+            !match.played
+              ? (totalMatches > 1 ? `Selesai (FT) &amp; Lanjut #${matchIdx + 2 > totalMatches ? 1 : matchIdx + 2} →` : 'Tandai Match Selesai (FT)')
+              : `Lanjut ke Match #${matchIdx + 2 > totalMatches ? 1 : matchIdx + 2} →`
+          }</span>
+        </button>
+      </div>` : ''}
     </form>
   `;
 }
@@ -781,7 +795,7 @@ export function renderMatchTab() {
       const { scores } = evaluateMatchRatingsAndMOTM(m, week);
       const isSelected = m.id === store.appState.activeMatchId;
       return `
-        <button onclick="selectMatch('${m.id}')" class="text-left px-3 py-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
+        <button data-match-pill="${m.id}" onclick="selectMatch('${m.id}')" class="shrink-0 w-[190px] sm:w-auto snap-start text-left px-3 py-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
           isSelected
             ? 'bg-pink-600/20 border-pink-500 text-white shadow-md shadow-pink-600/15'
             : 'bg-kpr-elevated/70 border-kpr-border text-zinc-300 hover:border-zinc-600'
@@ -814,6 +828,10 @@ export function renderMatchTab() {
 
   const activeMatchIdx = week.matches.findIndex((m) => m.id === store.appState.activeMatchId);
   const match = week.matches[activeMatchIdx >= 0 ? activeMatchIdx : 0];
+  const activePillEl = pillsContainer.querySelector(`[data-match-pill="${match.id}"]`);
+  if (activePillEl && typeof activePillEl.scrollIntoView === 'function') {
+    activePillEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
   const homeTeam = getTeamById(week, match.homeTeamId);
   const awayTeam = getTeamById(week, match.awayTeamId);
   const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match, week);
@@ -1183,6 +1201,47 @@ export function selectMatch(matchId) {
   store.appState.activeMatchId = matchId;
   saveState();
   renderMatchTab();
+  const board = document.getElementById('active-match-board-container');
+  if (board && typeof board.scrollIntoView === 'function') {
+    board.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+export function toggleMatchLigaMetaPanel() {
+  const panel = document.getElementById('match-liga-meta-collapse');
+  const chev = document.getElementById('match-liga-meta-chevron');
+  if (!panel) return;
+  const isHidden = panel.classList.toggle('hidden');
+  if (chev) chev.style.transform = isHidden ? '' : 'rotate(180deg)';
+}
+
+export function finishAndNextMatch(matchId) {
+  const week = getActiveWeek();
+  const matches = (week && Array.isArray(week.matches)) ? week.matches : [];
+  const idx = matches.findIndex((m) => m.id === matchId);
+  const match = idx >= 0 ? matches[idx] : null;
+  if (!match) return;
+  if (!canEditMatch(match, week)) {
+    if ((week.locked || match.locked) && !isSuperAdmin()) showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    return;
+  }
+  const wasPlayed = Boolean(match.played);
+  if (!wasPlayed) {
+    match.played = true;
+  }
+  let nextMatch = null;
+  if (matches.length > 1) {
+    nextMatch = matches.slice(idx + 1).find((m) => m && !m.played) || matches[(idx + 1) % matches.length];
+    if (nextMatch) store.appState.activeMatchId = nextMatch.id;
+  }
+  saveState();
+  renderMatchTab();
+  if (nextMatch && nextMatch.id !== match.id) {
+    const nextIdx = matches.findIndex((m) => m.id === nextMatch.id);
+    showToast(`${wasPlayed ? 'Pindah' : `Match #${idx + 1} FT! Lanjut`} ke Match #${nextIdx + 1}`);
+  } else if (!wasPlayed) {
+    showToast(`Match #${idx + 1} ditandai Selesai (FT)!`);
+  }
 }
 
 export function viewMatchInfografis(matchId) {

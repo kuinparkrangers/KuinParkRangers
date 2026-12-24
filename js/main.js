@@ -8,6 +8,7 @@ import {
   normalizeState,
   getActiveWeek,
   applyDefaultLandingWeek,
+  pickDefaultMatchIdForWeek,
   getWeekRatingWeights,
   registerRenderAll
 } from './state.js';
@@ -25,7 +26,7 @@ import {
   switchEnvironmentMode,
   pullProductionSnapshotToStaging,
   clearStagingLocalCache
-} from './backend.js?v=2.85';
+} from './backend.js?v=2.87';
 import {
   initCurrentRole,
   isSuperAdmin,
@@ -85,6 +86,8 @@ import {
   setMatchStatsSortBy,
   stepMatchStatsPage,
   stepActiveMatch,
+  toggleMatchLigaMetaPanel,
+  finishAndNextMatch,
   selectMatch,
   viewMatchInfografis,
   updatePlayerMatchStat,
@@ -114,7 +117,7 @@ import {
   addGoalAssistPair,
   removeGoalAssistPair,
   toggleWeekMatchesLock
-} from './tabs/match.js?v=2.86';
+} from './tabs/match.js?v=2.87';
 import {
   renderInfografisTab,
   toggleStatisticMenu,
@@ -276,7 +279,7 @@ function handleWeekChange(weekId) {
   store.appState.activeWeekId = weekId;
   store.newsWeekId = '';
   const week = getActiveWeek();
-  store.appState.activeMatchId = week && week.matches.length > 0 ? week.matches[0].id : '';
+  store.appState.activeMatchId = pickDefaultMatchIdForWeek(week);
   saveState();
   renderAll();
 }
@@ -684,6 +687,8 @@ Object.assign(window, {
   setMatchStatsSortBy,
   stepMatchStatsPage,
   stepActiveMatch,
+  toggleMatchLigaMetaPanel,
+  finishAndNextMatch,
   selectMatch,
   viewMatchInfografis,
   updatePlayerMatchStat,
@@ -856,7 +861,7 @@ async function initApp() {
     const latest = store.appState.weeks[store.appState.weeks.length - 1];
     if (latest) {
       store.appState.activeWeekId = latest.id;
-      store.appState.activeMatchId = latest.matches && latest.matches.length > 0 ? latest.matches[0].id : '';
+      store.appState.activeMatchId = pickDefaultMatchIdForWeek(latest);
     }
   }
 
