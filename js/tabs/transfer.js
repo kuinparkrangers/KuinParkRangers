@@ -499,6 +499,42 @@ export function renderTransferTab() {
       </div>
     `;
   }).join('');
+
+  applyTransferSubViewVisibility();
+}
+
+export function setTransferSubView(view) {
+  store.transferSubView = view || 'ALL';
+  applyTransferSubViewVisibility();
+}
+
+function applyTransferSubViewVisibility() {
+  const view = store.transferSubView || 'ALL';
+  const actionsEl = document.getElementById('transfer-actions-panel');
+  const rsvpEl = document.getElementById('transfer-rsvp-panel');
+  const unassignedEl = document.getElementById('unassigned-players-panel');
+  const teamsEl = document.getElementById('teams-roster-grid');
+
+  if (actionsEl) actionsEl.classList.toggle('hidden', !(view === 'ALL' || view === 'ACTIONS'));
+  if (rsvpEl) rsvpEl.classList.toggle('hidden', !(view === 'ALL' || view === 'RSVP'));
+  if (teamsEl) teamsEl.classList.toggle('hidden', !(view === 'ALL' || view === 'TEAMS'));
+
+  if (unassignedEl) {
+    if (view === 'UNASSIGNED') {
+      unassignedEl.classList.remove('hidden');
+    } else if (view !== 'ALL') {
+      unassignedEl.classList.add('hidden');
+    }
+  }
+
+  document.querySelectorAll('.transfer-subview-btn').forEach((btn) => {
+    const active = btn.dataset.tsubview === view;
+    btn.className = `transfer-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${
+      active
+        ? 'bg-pink-600 text-white border-pink-400 shadow-md shadow-pink-600/25'
+        : 'bg-kpr-elevated text-zinc-300 border-kpr-border hover:bg-zinc-800 hover:text-white'
+    }`;
+  });
 }
 
 export function toggleTeamRosterBadgeMode(teamId) {

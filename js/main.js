@@ -166,6 +166,7 @@ import {
 } from './canvasExport.js?v=2.80';
 import {
   renderTransferTab,
+  setTransferSubView,
   toggleTeamRosterBadgeMode,
   filterRsvpPlayers,
   togglePlayerAttendance,
@@ -186,7 +187,7 @@ import {
   transferPlayerInWeek,
   removePlayerFromTeam,
   deleteTeam
-} from './tabs/transfer.js';
+} from './tabs/transfer.js?v=2.91';
 import {
   renderMasterPlayers,
   handlePlayerPhotoSelect,
@@ -340,6 +341,11 @@ function switchTab(tabName) {
   const matchHeaderFilters = document.getElementById('header-match-filters');
   if (matchHeaderFilters) {
     matchHeaderFilters.classList.toggle('hidden', tabName !== 'match');
+  }
+
+  const transferHeaderFilters = document.getElementById('header-transfer-filters');
+  if (transferHeaderFilters) {
+    transferHeaderFilters.classList.toggle('hidden', tabName !== 'transfer');
   }
 
   const recapHeaderFilters = document.getElementById('header-recap-filters');
@@ -768,6 +774,7 @@ Object.assign(window, {
   downloadRecapSectionPNG,
   shareRecapSectionToWA,
   // Transfer, RSVP & Auto-Balance
+  setTransferSubView,
   toggleTeamRosterBadgeMode,
   filterRsvpPlayers,
   togglePlayerAttendance,
