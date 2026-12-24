@@ -118,7 +118,7 @@ import {
   addGoalAssistPair,
   removeGoalAssistPair,
   toggleWeekMatchesLock
-} from './tabs/match.js?v=2.89';
+} from './tabs/match.js?v=2.90';
 import {
   renderInfografisTab,
   toggleStatisticMenu,

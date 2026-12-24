@@ -230,8 +230,7 @@
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2">
         <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5" id="match-subview-bar">
           <button type="button" onclick="setMatchSubView('ALL')" data-msubview="ALL" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Semua</button>
-          <button type="button" onclick="setMatchSubView('LIGA')" data-msubview="LIGA" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Pilih Liga Pekan</button>
-          <button type="button" onclick="setMatchSubView('INFO')" data-msubview="INFO" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Info Liga</button>
+          <button type="button" onclick="setMatchSubView('INFO')" data-msubview="INFO" class="admin-or-super-only hidden match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Info Liga</button>
           <button type="button" onclick="setMatchSubView('MATCHES')" data-msubview="MATCHES" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Daftar Match</button>
           <button type="button" onclick="setMatchSubView('SCORE')" data-msubview="SCORE" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Input Score</button>
           <button type="button" onclick="setMatchSubView('STATS')" data-msubview="STATS" class="match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition">Statistik Pemain</button>
@@ -383,29 +382,13 @@
     <!-- ========================================================= -->
     <section id="tab-match" class="tab-section hidden space-y-5">
       <div id="match-liga-meta-card" class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-4">
-        <div id="match-week-picker-panel" class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto min-w-0">
-            <label for="match-tab-week-filter" class="text-xs font-extrabold text-zinc-300 flex items-center gap-1.5 shrink-0">
-              <i class="fa-solid fa-filter text-pink-500"></i>
-              <span>Pilih Liga Pekan:</span>
-            </label>
-            <div class="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
-              <button type="button" onclick="stepActiveWeek(-1)" class="w-8 h-8 shrink-0 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-zinc-300 hover:text-white flex items-center justify-center text-xs transition" title="Pekan Sebelumnya">
-                <i class="fa-solid fa-chevron-left"></i>
-              </button>
-              <select id="match-tab-week-filter" onchange="handleWeekChange(this.value)" class="flex-1 sm:flex-initial min-w-0 bg-kpr-elevated border border-pink-500/40 text-white text-xs sm:text-sm font-extrabold rounded-xl px-2.5 sm:px-3 py-1.5 focus:outline-none focus:border-pink-500 cursor-pointer">
-              </select>
-              <button type="button" onclick="stepActiveWeek(1)" class="w-8 h-8 shrink-0 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-zinc-300 hover:text-white flex items-center justify-center text-xs transition" title="Pekan Berikutnya">
-                <i class="fa-solid fa-chevron-right"></i>
-              </button>
-            </div>
-            <button type="button" onclick="openNewWeekModal()" class="admin-or-super-only hidden px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-kpr-border text-pink-400 text-xs font-extrabold flex items-center gap-1.5 transition">
-              <i class="fa-solid fa-plus"></i>
-              <span>Liga Baru</span>
-            </button>
-          </div>
+        <div id="match-week-picker-panel" class="admin-or-super-only hidden flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="openNewWeekModal()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-kpr-border text-pink-400 text-xs font-extrabold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-plus"></i>
+            <span>Liga Baru</span>
+          </button>
 
-          <div class="admin-or-super-only hidden flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button onclick="openRatingWeightsModal()" class="px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-xs font-bold text-amber-400 flex items-center gap-1.5 transition">
               <i class="fa-solid fa-sliders"></i>
               <span>Bobot Rating</span>
@@ -475,7 +458,7 @@
         </div>
         <div id="match-schedule-poster-bar" class="admin-or-super-only hidden"></div>
         <input type="file" id="week-schedule-poster-input" accept="image/*" class="hidden" onchange="handleWeekSchedulePosterUpload(event)" />
-        <div id="match-pills-container" class="flex sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 overflow-x-auto sm:overflow-x-visible sm:max-h-56 sm:overflow-y-auto pb-1.5 sm:pb-0 sm:pr-1 snap-x"></div>
+        <div id="match-pills-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2"></div>
       </div>
 
       <div id="active-match-board-container"></div>
@@ -1838,6 +1821,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.89"></script>
+  <script type="module" src="./js/main.js?v=2.90"></script>
 </body>
 </html>

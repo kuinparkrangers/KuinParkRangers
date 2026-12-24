@@ -12,7 +12,7 @@ import {
   getPlayerPhotoForTeam,
   triggerRenderAll
 } from '../state.js';
-import { canManageLeague, canInputScore, isSuperAdmin } from '../auth.js';
+import { canManageLeague, canInputScore, isSuperAdmin, canAccessFinance } from '../auth.js';
 import { saveState } from '../backend.js';
 import {
   getMatchEffectiveScores,
@@ -795,7 +795,7 @@ export function renderMatchTab() {
       const { scores } = evaluateMatchRatingsAndMOTM(m, week);
       const isSelected = m.id === store.appState.activeMatchId;
       return `
-        <button data-match-pill="${m.id}" onclick="selectMatch('${m.id}')" class="shrink-0 w-[190px] sm:w-auto snap-start text-left px-3 py-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
+        <button data-match-pill="${m.id}" onclick="selectMatch('${m.id}')" class="text-left px-3 py-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${
           isSelected
             ? 'bg-pink-600/20 border-pink-500 text-white shadow-md shadow-pink-600/15'
             : 'bg-kpr-elevated/70 border-kpr-border text-zinc-300 hover:border-zinc-600'
@@ -828,10 +828,6 @@ export function renderMatchTab() {
 
   const activeMatchIdx = week.matches.findIndex((m) => m.id === store.appState.activeMatchId);
   const match = week.matches[activeMatchIdx >= 0 ? activeMatchIdx : 0];
-  const activePillEl = pillsContainer.querySelector(`[data-match-pill="${match.id}"]`);
-  if (activePillEl && typeof activePillEl.scrollIntoView === 'function') {
-    activePillEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  }
   const homeTeam = getTeamById(week, match.homeTeamId);
   const awayTeam = getTeamById(week, match.awayTeamId);
   const { scores, ratedHome, ratedAway, motm } = evaluateMatchRatingsAndMOTM(match, week);
@@ -1204,7 +1200,12 @@ export function setMatchSubView(view) {
 }
 
 function applyMatchSubViewVisibility() {
-  const view = store.matchSubView || 'ALL';
+  const canSeeInfo = typeof canAccessFinance === 'function' ? canAccessFinance() : false;
+  let view = store.matchSubView || 'ALL';
+  if (view === 'LIGA' || (view === 'INFO' && !canSeeInfo)) {
+    view = 'ALL';
+    store.matchSubView = 'ALL';
+  }
   const cardEl = document.getElementById('match-liga-meta-card');
   const pickerEl = document.getElementById('match-week-picker-panel');
   const summaryEl = document.getElementById('match-week-summary-row');
@@ -1214,11 +1215,11 @@ function applyMatchSubViewVisibility() {
   const scoreEl = document.getElementById('match-score-section');
   const statsEl = document.getElementById('match-stats-section');
 
-  const showCard = view === 'ALL' || view === 'LIGA' || view === 'INFO';
+  const showCard = view === 'ALL' || (view === 'INFO' && canSeeInfo);
   if (cardEl) cardEl.classList.toggle('hidden', !showCard);
-  if (pickerEl) pickerEl.classList.toggle('hidden', !(view === 'ALL' || view === 'LIGA'));
-  if (summaryEl) summaryEl.classList.toggle('hidden', !(view === 'ALL' || view === 'LIGA'));
-  if (infoEl) infoEl.classList.toggle('hidden', view !== 'INFO');
+  if (pickerEl) pickerEl.classList.toggle('hidden', !(view === 'ALL' && canSeeInfo));
+  if (summaryEl) summaryEl.classList.toggle('hidden', view !== 'ALL');
+  if (infoEl) infoEl.classList.toggle('hidden', !(view === 'INFO' && canSeeInfo));
   if (navEl) navEl.classList.toggle('hidden', !(view === 'ALL' || view === 'MATCHES'));
   if (boardWrapEl) boardWrapEl.classList.toggle('hidden', !(view === 'ALL' || view === 'SCORE' || view === 'STATS'));
   if (scoreEl) scoreEl.classList.toggle('hidden', !(view === 'ALL' || view === 'SCORE'));
@@ -1226,7 +1227,9 @@ function applyMatchSubViewVisibility() {
 
   document.querySelectorAll('.match-subview-btn').forEach((btn) => {
     const active = btn.dataset.msubview === view;
-    btn.className = `match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition ${
+    const isRestricted = btn.dataset.msubview === 'INFO';
+    const restrictedCls = isRestricted ? (canSeeInfo ? ' admin-or-super-only' : ' admin-or-super-only hidden') : '';
+    btn.className = `match-subview-btn shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition${restrictedCls} ${
       active
         ? 'bg-pink-600 text-white border-pink-400 shadow-md shadow-pink-600/25'
         : 'bg-kpr-elevated text-zinc-300 border-kpr-border hover:bg-zinc-800 hover:text-white'
