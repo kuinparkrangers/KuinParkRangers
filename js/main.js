@@ -63,6 +63,7 @@ import {
 import {
   renderNewsTab,
   selectNewsWeek,
+  toggleNewsArchiveExpand,
   shareNewsWhatsApp,
   shareNewsArticleLink,
   copyJuruKunciArticleWA,
@@ -77,7 +78,7 @@ import {
   handleSubmitArticleComment,
   handleDeleteArticleComment,
   initNewsDeepLinkFromUrl
-} from './tabs/news.js';
+} from './tabs/news.js?v=2.92';
 import {
   renderMatchTab,
   handleUpdateCurrentWeekMeta,
@@ -829,6 +830,7 @@ Object.assign(window, {
   deleteClubTransaction,
   // News & WhatsApp Share
   selectNewsWeek,
+  toggleNewsArchiveExpand,
   shareNewsWhatsApp,
   shareNewsArticleLink,
   copyJuruKunciArticleWA,

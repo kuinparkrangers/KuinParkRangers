@@ -896,6 +896,11 @@ function resolveTargetNewsWeek() {
   return { displayWeek: active || weeks[weeks.length - 1], latestPlayedWeek };
 }
 
+export function toggleNewsArchiveExpand() {
+  store.newsArchiveExpanded = !store.newsArchiveExpanded;
+  renderNewsTab();
+}
+
 export function selectNewsWeek(weekId) {
   const weeks = (store.appState && store.appState.weeks) || [];
   const picked = weeks.find((w) => String(w.id) === String(weekId));
@@ -1200,72 +1205,57 @@ export function renderNewsTab() {
     `;
   };
 
-  // Arsip edisi semua pekan (terbaru di atas)
+  // Arsip edisi semua pekan (terbaru di atas, compact & ringkas)
   const archiveWeeks = [...weeks].reverse();
-  const archiveHtml = archiveWeeks.map((w) => {
+  const archiveExpanded = Boolean(store.newsArchiveExpanded);
+  const visibleArchiveWeeks = archiveExpanded ? archiveWeeks : archiveWeeks.slice(0, 4);
+  const archiveHtml = visibleArchiveWeeks.map((w) => {
     const d = computeWeekNewsDigest(w);
     const isSelected = String(w.id) === String(displayWeek.id);
     const isPreMatch = d.playedCount === 0;
-    const preInfo = isPreMatch ? getWeekPreMatchData(w) : null;
+    const statusBadge = isSelected
+      ? `<span class="px-2 py-0.5 rounded-full bg-pink-500 text-white text-[9px] font-black shrink-0">DIBACA</span>`
+      : isPreMatch
+        ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/35 text-sky-300 text-[9px] font-black shrink-0">JADWAL</span>`
+        : `<span class="text-[10.5px] font-extrabold text-amber-300 truncate max-w-[115px] shrink-0">🏆 ${d.champion ? escapeHtml(d.champion.name) : `${d.playedCount} Match`}</span>`;
     return `
-      <button type="button" onclick="selectNewsWeek('${w.id}')" class="text-left rounded-2xl p-3.5 border transition flex flex-col gap-2 ${
+      <button type="button" onclick="selectNewsWeek('${w.id}')" class="text-left rounded-xl px-3 py-2.5 border transition flex items-center justify-between gap-2 ${
         isSelected
-          ? 'bg-pink-500/15 border-pink-500/50 shadow-lg shadow-pink-500/10'
+          ? 'bg-pink-500/15 border-pink-500/50 shadow-md shadow-pink-500/10'
           : 'bg-kpr-elevated/70 border-kpr-border hover:border-white/20 hover:bg-zinc-900'
       }">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-black text-white truncate">${escapeHtml(w.name)}</span>
-          ${isSelected
-            ? `<span class="px-2 py-0.5 rounded-full bg-pink-500 text-white text-[9px] font-black shrink-0">DIBACA</span>`
-            : isPreMatch
-              ? `<span class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/35 text-sky-300 text-[9px] font-black shrink-0">JADWAL</span>`
-              : `<span class="text-[10px] font-semibold text-zinc-400 shrink-0">${d.playedCount} Match</span>`
-          }
+        <div class="min-w-0">
+          <div class="text-xs font-black text-white truncate">${escapeHtml(w.name)}</div>
+          <div class="text-[10px] text-zinc-400 flex items-center gap-1 mt-0.5">
+            <i class="fa-regular fa-calendar text-pink-400"></i>
+            <span class="truncate">${escapeHtml(formatDateIndo(w.date))}</span>
+          </div>
         </div>
-        <div class="text-[10.5px] text-zinc-400 flex items-center gap-1.5">
-          <i class="fa-regular fa-calendar text-pink-400"></i>
-          <span>${escapeHtml(formatDateIndo(w.date))}</span>
-        </div>
-        <div class="pt-1.5 border-t border-white/[0.06] space-y-1 text-[11px]">
-          ${isPreMatch ? `
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-zinc-400">📅 Jadwal</span>
-              <span class="font-extrabold text-sky-300 truncate">${preInfo.scheduledMatches.length} Match</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-zinc-400">🛡️ Tim</span>
-              <span class="font-bold text-white truncate">${preInfo.displayTeams.length} Tim</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-zinc-400">👥 Skuad</span>
-              <span class="font-bold text-emerald-300 truncate">${preInfo.totalAssigned} Pemain</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-zinc-400">🖼️ Poster</span>
-              <span class="font-bold ${w.schedulePoster ? 'text-pink-300' : 'text-zinc-500'} truncate">${w.schedulePoster ? 'Terpasang' : 'Belum'}</span>
-            </div>
-          ` : `
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-zinc-400">🏆 Champions</span>
-              <span class="font-extrabold text-amber-300 truncate">${d.champion ? escapeHtml(d.champion.name) : 'Belum ada'}</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-zinc-400">👑 MOTM</span>
-              <span class="font-bold text-white truncate">${d.motm ? `${escapeHtml(d.motm.player.name)} (${formatRatingComma(d.motm.avgRating)})` : '-'}</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-zinc-400">⚽ Top Score</span>
-              <span class="font-bold text-emerald-300 truncate">${d.topScorer && d.topScorer.goals > 0 ? `${escapeHtml(d.topScorer.player.name)} (${d.topScorer.goals}G)` : '-'}</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-zinc-400">😅 Juru Kunci</span>
-              <span class="font-bold text-rose-300 truncate">${d.bottomTeam ? escapeHtml(d.bottomTeam.name) : '-'}</span>
-            </div>
-          `}
-        </div>
+        ${statusBadge}
       </button>
     `;
   }).join('');
+
+  const archiveSectionHtml = `
+    <!-- ARSIP BERITA PEKAN LAINNYA -->
+    <section class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
+          <i class="fa-solid fa-clock-rotate-left text-pink-500"></i>
+          <span>Arsip Berita KPR (${weeks.length} Edisi)</span>
+        </h3>
+        ${archiveWeeks.length > 4 ? `
+          <button type="button" onclick="toggleNewsArchiveExpand()" class="px-3 py-1 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-kpr-border text-[11px] font-extrabold text-pink-300 hover:text-white flex items-center gap-1.5 transition">
+            <i class="fa-solid ${archiveExpanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-[10px]"></i>
+            <span>${archiveExpanded ? 'Tampilkan Ringkas (4)' : `Lihat Semua (${archiveWeeks.length})`}</span>
+          </button>
+        ` : `<span class="text-[11px] text-zinc-400">Ketuk pekan untuk baca berita</span>`}
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        ${archiveHtml}
+      </div>
+    </section>
+  `;
 
   // MODE 1: PRE-MATCH / JADWAL (Saat pekan yang dipilih belum ada klasemen / 0 match selesai)
   if (digest.playedCount === 0) {
@@ -1539,19 +1529,7 @@ export function renderNewsTab() {
         </div>
       </article>
 
-      <!-- ARSIP BERITA PEKAN LAINNYA -->
-      <section class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
-            <i class="fa-solid fa-clock-rotate-left text-pink-500"></i>
-            <span>Arsip Berita KPR Setiap Pekan (${weeks.length} Edisi)</span>
-          </h3>
-          <span class="text-[11px] text-zinc-400">Ketuk pekan mana saja untuk baca berita lengkapnya</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          ${archiveHtml}
-        </div>
-      </section>
+      ${archiveSectionHtml}
     `;
 
     document.dispatchEvent(new CustomEvent('kpr:sync-selects'));
@@ -1992,19 +1970,7 @@ export function renderNewsTab() {
       </div>
     </article>
 
-    <!-- ARSIP BERITA PEKAN LAINNYA -->
-    <section class="bg-kpr-card rounded-2xl border border-kpr-border p-4 sm:p-5 space-y-3.5">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
-          <i class="fa-solid fa-clock-rotate-left text-pink-500"></i>
-          <span>Arsip Berita KPR Setiap Pekan (${weeks.length} Edisi)</span>
-        </h3>
-        <span class="text-[11px] text-zinc-400">Ketuk pekan mana saja untuk baca berita lengkapnya</span>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        ${archiveHtml}
-      </div>
-    </section>
+    ${archiveSectionHtml}
   `;
 
   document.dispatchEvent(new CustomEvent('kpr:sync-selects'));
