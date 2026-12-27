@@ -142,6 +142,7 @@ import {
   downloadStatPartPNG,
   previewSponsorsPNG,
   downloadSponsorsPNG,
+  previewAutoChampionsPosterPNG,
   shareStatPartToSocial,
   downloadPlayerCardPNG,
   downloadRecapPNG,
@@ -170,7 +171,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=3.17';
+} from './canvasExport.js?v=3.18';
 import {
   renderTransferTab,
   setTransferSubView,
@@ -761,6 +762,7 @@ Object.assign(window, {
   downloadStatPartPNG,
   previewSponsorsPNG,
   downloadSponsorsPNG,
+  previewAutoChampionsPosterPNG,
   shareStatPartToSocial,
   downloadPlayerCardPNG,
   downloadRecapPNG,

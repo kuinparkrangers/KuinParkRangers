@@ -6305,3 +6305,19 @@ export async function renderAutoChampionsPosterDataUrl(week) {
   if (!res || !res.canvas) return '';
   return res.canvas.toDataURL('image/jpeg', 0.92);
 }
+
+export async function previewAutoChampionsPosterPNG(weekId = '') {
+  const weeks = (store.appState && store.appState.weeks) || [];
+  const week = (weekId ? weeks.find((w) => String(w.id) === String(weekId)) : null) || getActiveWeek();
+  if (!week) return;
+  showToast('Merender preview Poster Champions otomatis...', 'info');
+  const res = await renderAutoChampionsPosterCanvas(week);
+  if (!res || !res.canvas) {
+    showToast('Semua match pada pekan ini harus berstatus Selesai (FT) untuk membuat Poster Champions otomatis.', 'error');
+    return;
+  }
+  showCanvasInPreviewModal({
+    ...res,
+    title: `Review Poster Champions Otomatis — ${week.name}`
+  });
+}

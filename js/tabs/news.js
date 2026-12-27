@@ -1583,6 +1583,12 @@ export function renderNewsTab() {
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            ${allWeekMatchesFinished ? `
+              <button type="button" onclick="previewAutoChampionsPosterPNG('${escapeHtml(displayWeek.id)}')" class="px-3 py-2 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/30 border border-fuchsia-400/45 text-fuchsia-200 text-xs font-extrabold flex items-center gap-1.5 transition" title="Review hasil Poster Champions otomatis dari sistem">
+                <i class="fa-solid fa-eye"></i>
+                <span>Review Poster Otomatis</span>
+              </button>
+            ` : ''}
             ${allowEdit ? `
               <button type="button" onclick="triggerWeekChampionsPosterUpload()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-extrabold flex items-center gap-1.5 transition" title="Upload poster Champions untuk tampil di samping artikel Champions">
                 <i class="fa-solid fa-cloud-arrow-up"></i>
