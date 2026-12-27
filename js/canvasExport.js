@@ -5405,22 +5405,45 @@ export function openInstagramAutoPostModal() {
 }
 
 async function renderUrlImageToRatioDataUrl(imgUrl, ratioKey) {
-  const preloaded = await preloadImagesForCanvas([imgUrl]);
+  if (!imgUrl || typeof imgUrl !== 'string') return null;
   const preset = INSTAGRAM_RATIO_PRESETS[ratioKey] || INSTAGRAM_RATIO_PRESETS.ig_post;
   const c = document.createElement('canvas');
   c.width = preset.width;
   c.height = preset.height;
   const ctx = c.getContext('2d');
-  const { loadImgSafe } = makeCanvasHelpers(ctx, preloaded);
-  const img = await loadImgSafe(imgUrl, null);
+
+  let srcToLoad = imgUrl.startsWith('data:image/') ? imgUrl : null;
+  if (!srcToLoad) {
+    const preloaded = await preloadImagesForCanvas([imgUrl]);
+    srcToLoad = (preloaded && preloaded[imgUrl]) || null;
+  }
+
+  const loadViaImage = (src, useCors = false) =>
+    new Promise((resolve) => {
+      const im = new Image();
+      if (useCors) im.crossOrigin = 'anonymous';
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(null);
+      im.src = src;
+    });
+
+  let img = srcToLoad ? await loadViaImage(srcToLoad, false) : null;
+  if (!img && !imgUrl.startsWith('data:image/')) {
+    img = await loadViaImage(imgUrl, true);
+  }
   if (!img) return null;
+
   ctx.fillStyle = '#09090b';
   ctx.fillRect(0, 0, c.width, c.height);
   const scale = Math.min(c.width / img.width, c.height / img.height);
   const dw = img.width * scale;
   const dh = img.height * scale;
   ctx.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
-  return c.toDataURL('image/jpeg', 0.9);
+  try {
+    return c.toDataURL('image/jpeg', 0.9);
+  } catch (e) {
+    return null;
+  }
 }
 
 export async function submitInstagramAutoPost(event) {
