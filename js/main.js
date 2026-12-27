@@ -146,6 +146,8 @@ import {
   shareRecapImageToWA,
   downloadFinancePNG,
   shareFinanceImageToWA,
+  downloadFinanceUnpaidPNG,
+  shareFinanceUnpaidImageToWA,
   downloadSingleTeamSquadPNG,
   shareSingleTeamSquadToWA,
   downloadAllTeamsSquadPNG,
@@ -164,7 +166,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=2.80';
+} from './canvasExport.js?v=2.94';
 import {
   renderTransferTab,
   setTransferSubView,
@@ -226,7 +228,7 @@ import {
   shareRecapWhatsApp,
   shareRsvpWhatsApp,
   shareFinanceWhatsApp
-} from './whatsappShare.js?v=2.80';
+} from './whatsappShare.js?v=2.94';
 import {
   escapeHtml,
   renderTeamCrestHTML,
@@ -756,6 +758,8 @@ Object.assign(window, {
   shareRecapImageToWA,
   downloadFinancePNG,
   shareFinanceImageToWA,
+  downloadFinanceUnpaidPNG,
+  shareFinanceUnpaidImageToWA,
   downloadSingleTeamSquadPNG,
   shareSingleTeamSquadToWA,
   downloadAllTeamsSquadPNG,

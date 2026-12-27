@@ -8,7 +8,7 @@ import {
   computeStandings,
   computePlayersStats
 } from './rating.js';
-import { calcWeekFinanceSummary } from './tabs/finance.js';
+import { calcWeekFinanceSummary, calcTotalClubBalance } from './tabs/finance.js';
 import { canAccessFinance } from './auth.js';
 import {
   formatRatingComma,
@@ -181,7 +181,7 @@ export function buildRsvpLineupWhatsAppText() {
   return lines.join('\n');
 }
 
-export function buildFinanceWhatsAppText() {
+export function buildFinanceWhatsAppText(onlyUnpaid = false) {
   if (!canAccessFinance()) return '';
   const week = getActiveWeek();
   if (!week) return '';
@@ -200,12 +200,16 @@ export function buildFinanceWhatsAppText() {
   });
 
   const lines = [
-    `💰 *REKAP IURAN & KAS — KUIN PARK RANGERS*`,
+    `💰 *REKAP IURAN & KAS — KUIN PARK RANGERS*${onlyUnpaid ? ' *(BELUM BAYAR)*' : ''}`,
     `📅 ${week.name}${week.date ? ` (${week.date})` : ''}`,
     `💵 Iuran per pemain: *${formatRupiah(summary.fin.feePerPlayer)}* *(Kiper = FREE)*`,
-    ``,
-    `✅ *Sudah Lunas / Free (${lunas.length}):*`,
-    ...(lunas.length > 0 ? lunas.map((x, i) => `${i + 1}. ${x.name}${x.amount > 0 ? ` — ${formatRupiah(x.amount)}` : ''}`) : ['-']),
+    ...(!onlyUnpaid
+      ? [
+          ``,
+          `✅ *Sudah Lunas / Free (${lunas.length}):*`,
+          ...(lunas.length > 0 ? lunas.map((x, i) => `${i + 1}. ${x.name}${x.amount > 0 ? ` — ${formatRupiah(x.amount)}` : ''}`) : ['-'])
+        ]
+      : []),
     ``,
     `⏳ *Belum Bayar (${belum.length}):*`,
     ...(belum.length > 0 ? belum.map((x, i) => `${i + 1}. ${x.name} — ${formatRupiah(x.amount)}`) : ['Semua lunas! 🎉']),
@@ -231,6 +235,29 @@ export function buildFinanceWhatsAppText() {
     `• Total Pengeluaran: *${formatRupiah(summary.totalExpense)}*`,
     `• Selisih Masuk Kas: *${summary.netBalance >= 0 ? '+' : ''}${formatRupiah(summary.netBalance)}*`
   ];
+
+  const weeklyRows = (store.appState.weeks || [])
+    .map((w) => ({ w, s: calcWeekFinanceSummary(w) }))
+    .filter(({ s }) => s.totalIncome > 0 || s.totalExpense > 0 || s.paidCount > 0);
+
+  if (weeklyRows.length > 0) {
+    lines.push(``, `📅 *Rekap Transaksi Setiap Pekan:*`);
+    weeklyRows.forEach(({ w, s }) => {
+      const sign = s.netBalance >= 0 ? '+' : '';
+      lines.push(`• ${w.name}: Masuk *${formatRupiah(s.totalIncome)}* | Keluar *${formatRupiah(s.totalExpense)}* | Kas *${sign}${formatRupiah(s.netBalance)}*`);
+    });
+  }
+
+  const clubTxs = store.appState.clubTransactions || [];
+  if (clubTxs.length > 0) {
+    lines.push(``, `💼 *Transaksi Kas Tambahan Klub:*`);
+    clubTxs.forEach((tx) => {
+      const sign = tx.type === 'IN' ? '+' : '-';
+      lines.push(`• ${tx.title}${tx.date ? ` (${tx.date})` : ''}: *${sign}${formatRupiah(tx.amount)}*`);
+    });
+  }
+
+  lines.push(``, `🏦 *Total Saldo Kas Klub:* *${formatRupiah(calcTotalClubBalance())}*`);
 
   return lines.join('\n');
 }
@@ -268,12 +295,12 @@ export async function shareRsvpWhatsApp(openDirect = false) {
   showToast(ok ? 'Daftar hadir & pembagian tim disalin untuk WhatsApp!' : 'Gagal menyalin.', ok ? 'success' : 'error');
 }
 
-export async function shareFinanceWhatsApp(openDirect = false) {
+export async function shareFinanceWhatsApp(openDirect = false, onlyUnpaid = false) {
   if (!canAccessFinance()) {
     showToast('Tab Kas hanya dapat diakses oleh Dr Doom & Avengers.', 'error');
     return;
   }
-  const text = buildFinanceWhatsAppText();
+  const text = buildFinanceWhatsAppText(onlyUnpaid);
   if (openDirect) {
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
     return;

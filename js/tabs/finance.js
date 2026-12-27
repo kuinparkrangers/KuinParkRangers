@@ -153,6 +153,26 @@ export function calcTotalClubBalance() {
   return clubBalance;
 }
 
+export function getAllWeeklyFinanceRows() {
+  const rows = [];
+  (store.appState.weeks || []).forEach((w) => {
+    const s = calcWeekFinanceSummary(w);
+    if (s.totalIncome > 0 || s.totalExpense > 0 || s.paidCount > 0) {
+      rows.push({
+        weekId: w.id,
+        weekName: w.name,
+        date: w.date || '',
+        totalIncome: s.totalIncome,
+        totalExpense: s.totalExpense,
+        netBalance: s.netBalance,
+        paidCount: s.paidCount,
+        unpaidCount: s.unpaidCount
+      });
+    }
+  });
+  return rows;
+}
+
 export function renderFinanceTab() {
   if (!canAccessFinance()) {
     ['finance-kpi-grid', 'finance-players-tbody', 'finance-other-incomes-list', 'finance-other-expenses-list', 'finance-club-tx-list'].forEach((id) => {

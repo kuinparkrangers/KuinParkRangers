@@ -31,7 +31,8 @@ import {
 import { getMatchWeekFilteredStats } from './tabs/match.js';
 import {
   calcWeekFinanceSummary,
-  calcTotalClubBalance
+  calcTotalClubBalance,
+  getAllWeeklyFinanceRows
 } from './tabs/finance.js';
 import { canAccessFinance } from './auth.js';
 import {
@@ -2846,7 +2847,7 @@ export async function shareRecapImageToWA() {
 // =========================================================
 // KAS & IURAN LAPANGAN PNG EXPORTER & WHATSAPP IMAGE SHARE
 // =========================================================
-async function renderFinancePosterCanvas() {
+async function renderFinancePosterCanvas({ onlyUnpaid = false } = {}) {
   const week = getActiveWeek();
   if (!week) return null;
   const summary = calcWeekFinanceSummary(week);
@@ -2854,6 +2855,9 @@ async function renderFinancePosterCanvas() {
   const clubLogo = store.appState.clubLogo || '';
   const sponsors = getActiveSponsors();
   const preloaded = await preloadImagesForCanvas([clubLogo, ...getSponsorLogoUrls()].filter(Boolean));
+  const displayRows = onlyUnpaid
+    ? summary.rows.filter((r) => r.status !== 'LUNAS' && r.status !== 'GRATIS')
+    : summary.rows;
 
   const incomeRows = [
     { label: `Iuran Pemain (${summary.paidCount} lunas/gratis)`, amount: summary.totalCollected },
@@ -2881,12 +2885,16 @@ async function renderFinancePosterCanvas() {
   const cashFlowBoxH = 54 + maxCashRows * 38 + 16;
   const payCols = 2;
   const payRowH = 48;
-  const payRowsCount = Math.max(1, Math.ceil(summary.rows.length / payCols));
+  const payRowsCount = Math.max(1, Math.ceil(displayRows.length / payCols));
   const payBoxH = 54 + payRowsCount * payRowH + 16;
+  const weeklyFinanceRows = getAllWeeklyFinanceRows();
+  const clubTxs = store.appState.clubTransactions || [];
+  const totalTxRows = weeklyFinanceRows.length + clubTxs.length;
+  const txBoxH = totalTxRows > 0 ? 54 + totalTxRows * 38 + 18 : 0;
   const spMetrics = getSponsorBarMetrics(sponsors, W - pad * 2);
   const spExtra = spMetrics.height > 0 ? spMetrics.height + 24 : 0;
   const footerH = 58;
-  const H = pad + headerH + 20 + kpiH + 22 + cashFlowBoxH + 22 + payBoxH + spExtra + footerH;
+  const H = pad + headerH + 20 + kpiH + 22 + cashFlowBoxH + 22 + payBoxH + (txBoxH > 0 ? 22 + txBoxH : 0) + spExtra + footerH;
 
   const canvas = document.createElement('canvas');
   canvas.width = W * 2;
@@ -3060,13 +3068,25 @@ async function renderFinancePosterCanvas() {
   ctx.stroke();
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#34d399';
+  ctx.fillStyle = onlyUnpaid ? '#fbbf24' : '#34d399';
   ctx.font = '900 13px Inter, Arial, sans-serif';
-  ctx.fillText(`DAFTAR PEMBAYARAN IURAN PEMAIN (${summary.rows.length} PEMAIN)`, pad + 20, y + 32);
+  ctx.fillText(
+    onlyUnpaid
+      ? `DAFTAR PEMAIN BELUM BAYAR (${displayRows.length} PEMAIN)`
+      : `DAFTAR PEMBAYARAN IURAN PEMAIN (${displayRows.length} PEMAIN)`,
+    pad + 20,
+    y + 32
+  );
 
   const cellGap = 14;
   const cellW = (W - pad * 2 - 40 - cellGap) / 2;
-  summary.rows.forEach((r, idx) => {
+  if (displayRows.length === 0) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#34d399';
+    ctx.font = '800 14px Inter, Arial, sans-serif';
+    ctx.fillText('Semua pemain sudah lunas! 🎉', W / 2, y + 78);
+  }
+  displayRows.forEach((r, idx) => {
     const row = Math.floor(idx / 2);
     const col = idx % 2;
     const cx = pad + 20 + col * (cellW + cellGap);
@@ -3100,10 +3120,80 @@ async function renderFinancePosterCanvas() {
     ctx.fillText(badgeLabel, cx + cellW - 44, cy + 23.5);
   });
 
+  y += payBoxH + 22;
+
+  if (txBoxH > 0) {
+    roundRect(pad, y, W - pad * 2, txBoxH, 18);
+    ctx.fillStyle = 'rgba(20,20,26,0.92)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(236,72,153,0.25)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f472b6';
+    ctx.font = '900 13px Inter, Arial, sans-serif';
+    ctx.fillText(`REKAP TRANSAKSI KAS SETIAP PEKAN (${weeklyFinanceRows.length} PEKAN${clubTxs.length > 0 ? ` + ${clubTxs.length} TRANSAKSI KLUB` : ''})`, pad + 20, y + 32);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = clubBalance >= 0 ? '#34d399' : '#fda4af';
+    ctx.font = '900 13px Inter, Arial, sans-serif';
+    ctx.fillText(`Total Saldo: ${formatRupiah(clubBalance)}`, W - pad - 20, y + 32);
+
+    let txIdx = 0;
+    weeklyFinanceRows.forEach((wr) => {
+      const ry = y + 54 + txIdx * 38;
+      txIdx += 1;
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+      ctx.beginPath();
+      ctx.moveTo(pad + 18, ry);
+      ctx.lineTo(W - pad - 18, ry);
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 13px Inter, Arial, sans-serif';
+      ctx.fillText(`• ${String(wr.weekName || '').slice(0, 34)}`, pad + 20, ry + 24);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#a1a1aa';
+      ctx.font = '600 12px Inter, Arial, sans-serif';
+      ctx.fillText(`Masuk ${formatRupiah(wr.totalIncome)}  •  Keluar ${formatRupiah(wr.totalExpense)}`, W - pad - 180, ry + 24);
+
+      const sign = wr.netBalance >= 0 ? '+' : '';
+      ctx.fillStyle = wr.netBalance >= 0 ? '#6ee7b7' : '#fda4af';
+      ctx.font = '900 13px Inter, Arial, sans-serif';
+      ctx.fillText(`${sign}${formatRupiah(wr.netBalance)}`, W - pad - 20, ry + 24);
+    });
+
+    clubTxs.forEach((tx) => {
+      const ry = y + 54 + txIdx * 38;
+      txIdx += 1;
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+      ctx.beginPath();
+      ctx.moveTo(pad + 18, ry);
+      ctx.lineTo(W - pad - 18, ry);
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#e4e4e7';
+      ctx.font = '700 13px Inter, Arial, sans-serif';
+      ctx.fillText(`• [Kas Klub] ${String(tx.title || '').slice(0, 36)}${tx.date ? ` (${tx.date})` : ''}`, pad + 20, ry + 24);
+
+      ctx.textAlign = 'right';
+      const isIn = tx.type === 'IN';
+      ctx.fillStyle = isIn ? '#6ee7b7' : '#fda4af';
+      ctx.font = '900 13px Inter, Arial, sans-serif';
+      ctx.fillText(`${isIn ? '+' : '-'}${formatRupiah(tx.amount)}`, W - pad - 20, ry + 24);
+    });
+
+    y += txBoxH + 22;
+  }
+
   if (hasFooterBrandItems(sponsors)) {
     await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
       x: pad,
-      y: y + payBoxH + 22,
+      y,
       width: W - pad * 2
     });
   }
@@ -3115,56 +3205,64 @@ async function renderFinancePosterCanvas() {
 
   return {
     canvas,
-    filename: `KPR_Kas_${week.id}_${Date.now()}.png`,
-    caption: buildFinanceWhatsAppText() || `💰 *LAPORAN IURAN & KAS — KUIN PARK RANGERS*\n📅 ${week.name}\n📥 Total Masuk: ${formatRupiah(summary.totalIncome)} • 📤 Biaya: ${formatRupiah(summary.totalExpense)} • Saldo Kas: ${formatRupiah(clubBalance)}`
+    filename: `KPR_Kas_${onlyUnpaid ? 'BelumBayar_' : ''}${week.id}_${Date.now()}.png`,
+    caption: buildFinanceWhatsAppText(onlyUnpaid) || `💰 *LAPORAN IURAN & KAS — KUIN PARK RANGERS*\n📅 ${week.name}\n📥 Total Masuk: ${formatRupiah(summary.totalIncome)} • 📤 Biaya: ${formatRupiah(summary.totalExpense)} • Saldo Kas: ${formatRupiah(clubBalance)}`
   };
 }
 
-export async function downloadFinancePNG() {
+async function runFinanceButtonAction(btnId, task) {
   if (!canAccessFinance()) {
     showToast('Tab Kas hanya dapat diakses oleh Dr Doom & Avengers.', 'error');
     return;
   }
-  const btn = document.getElementById('btn-download-finance-png');
+  const btn = document.getElementById(btnId);
   const orig = btn ? btn.innerHTML : '';
   if (btn) {
     btn.disabled = true;
     btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
   }
   try {
+    await task();
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
+}
+
+export async function downloadFinancePNG() {
+  return runFinanceButtonAction('btn-download-finance-png', async () => {
     const res = await renderFinancePosterCanvas();
     if (!res || !res.canvas) return;
     triggerDownloadCanvas(res.canvas, res.filename);
     showToast('Gambar Laporan Kas (PNG) berhasil diunduh!');
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = orig;
-    }
-  }
+  });
 }
 
 export async function shareFinanceImageToWA() {
-  if (!canAccessFinance()) {
-    showToast('Tab Kas hanya dapat diakses oleh Dr Doom & Avengers.', 'error');
-    return;
-  }
-  const btn = document.getElementById('btn-share-finance-wa');
-  const orig = btn ? btn.innerHTML : '';
-  if (btn) {
-    btn.disabled = true;
-    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i>`;
-  }
-  try {
+  return runFinanceButtonAction('btn-share-finance-wa', async () => {
     const res = await renderFinancePosterCanvas();
     if (!res || !res.canvas) return;
     await shareCanvasPosterToWhatsApp(res.canvas, res.filename, res.caption);
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = orig;
-    }
-  }
+  });
+}
+
+export async function downloadFinanceUnpaidPNG() {
+  return runFinanceButtonAction('btn-download-finance-unpaid-png', async () => {
+    const res = await renderFinancePosterCanvas({ onlyUnpaid: true });
+    if (!res || !res.canvas) return;
+    triggerDownloadCanvas(res.canvas, res.filename);
+    showToast('Gambar Laporan Kas (Belum Bayar) berhasil diunduh!');
+  });
+}
+
+export async function shareFinanceUnpaidImageToWA() {
+  return runFinanceButtonAction('btn-share-finance-unpaid-wa', async () => {
+    const res = await renderFinancePosterCanvas({ onlyUnpaid: true });
+    if (!res || !res.canvas) return;
+    await shareCanvasPosterToWhatsApp(res.canvas, res.filename, res.caption);
+  });
 }
 
 // =========================================================
