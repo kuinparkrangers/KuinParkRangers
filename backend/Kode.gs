@@ -80,20 +80,40 @@ function getStateSheet_() {
 function readRawStateFromSheet_() {
   var sheet = getStateSheet_();
   var lastRow = sheet.getLastRow();
-  if (lastRow < 2) return null;
-  var values = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
-  var chunks = [];
-  for (var i = 0; i < values.length; i++) {
-    if (String(values[i][0]).indexOf('STATE_CHUNK_') === 0) {
-      chunks.push(String(values[i][1] || ''));
+  if (lastRow >= 2) {
+    var values = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+    var chunks = [];
+    for (var i = 0; i < values.length; i++) {
+      if (String(values[i][0]).indexOf('STATE_CHUNK_') === 0) {
+        chunks.push(String(values[i][1] || ''));
+      }
+    }
+    if (chunks.length > 0) {
+      try {
+        return JSON.parse(chunks.join(''));
+      } catch (e) {}
     }
   }
-  if (chunks.length === 0) return null;
-  try {
-    return JSON.parse(chunks.join(''));
-  } catch (e) {
-    return null;
+
+  // Fallback: baca dari sheet legacy "DB_STATE_JSON" (kolom B baris 2..akhir)
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var legacySheet = ss.getSheetByName('DB_STATE_JSON');
+  if (legacySheet && legacySheet.getLastRow() >= 2) {
+    var legacyVals = legacySheet.getRange(2, 1, legacySheet.getLastRow() - 1, 2).getValues();
+    var legacyChunks = [];
+    for (var j = 0; j < legacyVals.length; j++) {
+      var cellVal = legacyVals[j][1];
+      if (cellVal !== '' && cellVal !== null && cellVal !== undefined) {
+        legacyChunks.push(String(cellVal));
+      }
+    }
+    if (legacyChunks.length > 0) {
+      try {
+        return JSON.parse(legacyChunks.join(''));
+      } catch (e2) {}
+    }
   }
+  return null;
 }
 
 function writeRawStateToSheet_(stateObj) {
