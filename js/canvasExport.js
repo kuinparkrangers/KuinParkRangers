@@ -1060,7 +1060,8 @@ async function renderPitchOrTotwCanvas(opts = {}) {
   const cardWidth = 540;
   const gap = 28;
   const padding = 32;
-  const headerHeight = 0;
+  const hidePitchHeader = !bannerOnly && (Boolean(onlyTeamId) || store.infografisTemplate !== 'totw');
+  const headerHeight = hidePitchHeader ? 0 : 114;
   const cardHeight = 760;
 
   // Potrait 2 kolom per baris (mis. 4 tim = 2x2 baris potrait, bukan 4 kolom melebar)
@@ -1212,7 +1213,7 @@ async function renderPitchOrTotwCanvas(opts = {}) {
   }
 
   let cursorY = bannerOnly && activePreset
-    ? Math.max(padding + headerHeight, Math.round((totalHeight - scoreBannerBoxHeight) / 2))
+    ? Math.max(padding + headerHeight, Math.round(padding + headerHeight + (totalHeight - padding * 2 - headerHeight - scoreBannerBoxHeight) / 2))
     : (padding + headerHeight);
   if (showBanner) {
     const bannerW = totalWidth - padding * 2;

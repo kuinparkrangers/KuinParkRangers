@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kpr-match-hub-v3.06';
+const CACHE_NAME = 'kpr-match-hub-v3.07';
 const STATIC_ASSETS = [
   './',
   './index.html',
