@@ -5831,7 +5831,7 @@ export async function submitInstagramAutoPost(event) {
 }
 
 export function isWeekAllMatchesFinished(week) {
-  return Boolean(week && Array.isArray(week.matches) && week.matches.length > 0 && week.matches.every((m) => Boolean(m.isFinished)));
+  return Boolean(week && Array.isArray(week.matches) && week.matches.length > 0 && week.matches.every((m) => Boolean(m && (m.played || m.isFinished))));
 }
 
 function getChampionSplashPalette(team) {

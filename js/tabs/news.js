@@ -673,7 +673,7 @@ export async function downloadNewsPoster(weekId, posterType = 'champions') {
 
   const isSchedule = posterType === 'schedule';
   let posterSrc = isSchedule ? week.schedulePoster : week.championsPoster;
-  if (!posterSrc && !isSchedule && Array.isArray(week.matches) && week.matches.length > 0 && week.matches.every((m) => m.isFinished)) {
+  if (!posterSrc && !isSchedule && Array.isArray(week.matches) && week.matches.length > 0 && week.matches.every((m) => Boolean(m && (m.played || m.isFinished)))) {
     posterSrc = await renderAutoChampionsPosterDataUrl(week);
   }
   if (!posterSrc) {
@@ -1555,7 +1555,7 @@ export function renderNewsTab() {
 
   const allowEdit = canManageLeague();
   const hasManualChampPoster = Boolean(displayWeek.championsPoster);
-  const allWeekMatchesFinished = Array.isArray(displayWeek.matches) && displayWeek.matches.length > 0 && displayWeek.matches.every((m) => Boolean(m.isFinished));
+  const allWeekMatchesFinished = Array.isArray(displayWeek.matches) && displayWeek.matches.length > 0 && displayWeek.matches.every((m) => Boolean(m && (m.played || m.isFinished)));
   const hasChampionsPoster = hasManualChampPoster || allWeekMatchesFinished;
   const champTeamObj = digest.champion
     ? (displayWeek.teams || []).find((t) => t.name === digest.champion.name) || { name: digest.champion.name, color: digest.champion.color, logo: digest.champion.logo }

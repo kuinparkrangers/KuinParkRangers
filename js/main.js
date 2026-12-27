@@ -78,7 +78,7 @@ import {
   handleSubmitArticleComment,
   handleDeleteArticleComment,
   initNewsDeepLinkFromUrl
-} from './tabs/news.js?v=2.92';
+} from './tabs/news.js?v=3.19';
 import {
   renderMatchTab,
   handleUpdateCurrentWeekMeta,
@@ -171,7 +171,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=3.18';
+} from './canvasExport.js?v=3.19';
 import {
   renderTransferTab,
   setTransferSubView,
