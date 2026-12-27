@@ -912,11 +912,32 @@ export function renderMatchTab() {
 
           <div class="flex flex-col items-center justify-center shrink-0">
             <div class="px-3.5 sm:px-6 py-2 sm:py-2.5 rounded-2xl bg-black/70 border border-white/10 flex items-center gap-2.5 sm:gap-4 shadow-inner whitespace-nowrap tabular-nums">
-              <span class="text-2xl sm:text-4xl font-black text-white">${scores.homeScore}</span>
+              <div class="flex flex-col items-center gap-1">
+                <span class="text-2xl sm:text-4xl font-black text-white">${scores.homeScore}</span>
+                ${allowMatchManage ? `
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="adjustManualMatchScore('${match.id}', 'home', -1)" class="w-5 h-5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[10px] font-black flex items-center justify-center transition" title="Kurangi Skor Manual Home">-</button>
+                    <button type="button" onclick="adjustManualMatchScore('${match.id}', 'home', 1)" class="w-5 h-5 rounded bg-zinc-800 hover:bg-pink-600 text-zinc-200 text-[10px] font-black flex items-center justify-center transition" title="Tambah Skor Manual Home">+</button>
+                  </div>
+                ` : ''}
+              </div>
               <span class="text-sm sm:text-lg font-bold text-zinc-500">:</span>
-              <span class="text-2xl sm:text-4xl font-black text-white">${scores.awayScore}</span>
+              <div class="flex flex-col items-center gap-1">
+                <span class="text-2xl sm:text-4xl font-black text-white">${scores.awayScore}</span>
+                ${allowMatchManage ? `
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="adjustManualMatchScore('${match.id}', 'away', -1)" class="w-5 h-5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[10px] font-black flex items-center justify-center transition" title="Kurangi Skor Manual Away">-</button>
+                    <button type="button" onclick="adjustManualMatchScore('${match.id}', 'away', 1)" class="w-5 h-5 rounded bg-zinc-800 hover:bg-pink-600 text-zinc-200 text-[10px] font-black flex items-center justify-center transition" title="Tambah Skor Manual Away">+</button>
+                  </div>
+                ` : ''}
+              </div>
             </div>
-            <span class="text-[9.5px] sm:text-[10px] text-zinc-500 mt-1.5 font-semibold text-center whitespace-nowrap">Otomatis dari Goal &amp; OG</span>
+            <div class="text-[9.5px] sm:text-[10px] text-zinc-500 mt-1.5 font-semibold text-center whitespace-nowrap flex items-center gap-1.5">
+              ${(scores.isManualHome || scores.isManualAway)
+                ? `<span class="text-amber-300 font-bold">Skor Manual Aktif</span>${allowMatchManage ? `<button type="button" onclick="resetManualMatchScore('${match.id}')" class="text-zinc-400 hover:text-white underline" title="Kembalikan ke hitungan otomatis Goal &amp; OG">Reset Otomatis</button>` : ''}`
+                : `<span>Otomatis dari Goal &amp; OG</span>`
+              }
+            </div>
           </div>
 
           <div class="flex flex-col-reverse sm:flex-row items-center justify-start gap-1.5 sm:gap-2.5 text-center sm:text-left min-w-0">
@@ -1405,6 +1426,43 @@ export function addPlayerToMatchLineup(matchId, side) {
   }
   saveState();
   renderMatchTab();
+}
+
+export function adjustManualMatchScore(matchId, side, delta) {
+  if (!canManageMatch()) return;
+  const week = getActiveWeek();
+  const match = week && week.matches.find((m) => m.id === matchId);
+  if (!match) return;
+  if (week.matchesLocked) {
+    showToast('Pekan ini sedang dikunci. Buka kunci terlebih dahulu untuk mengubah skor.', 'error');
+    return;
+  }
+  const scores = getMatchEffectiveScores(match);
+  if (side === 'home') {
+    const cur = match.manualHomeScore !== null && match.manualHomeScore !== undefined ? Number(match.manualHomeScore) : scores.homeScore;
+    match.manualHomeScore = Math.max(0, (Number(cur) || 0) + delta);
+  } else {
+    const cur = match.manualAwayScore !== null && match.manualAwayScore !== undefined ? Number(match.manualAwayScore) : scores.awayScore;
+    match.manualAwayScore = Math.max(0, (Number(cur) || 0) + delta);
+  }
+  saveState();
+  triggerRenderAll();
+}
+
+export function resetManualMatchScore(matchId) {
+  if (!canManageMatch()) return;
+  const week = getActiveWeek();
+  const match = week && week.matches.find((m) => m.id === matchId);
+  if (!match) return;
+  if (week.matchesLocked) {
+    showToast('Pekan ini sedang dikunci.', 'error');
+    return;
+  }
+  match.manualHomeScore = null;
+  match.manualAwayScore = null;
+  saveState();
+  triggerRenderAll();
+  showToast('Skor dikembalikan ke hitungan otomatis Goal & OG.');
 }
 
 export function toggleCleanSheetOverride(matchId, side) {

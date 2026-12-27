@@ -14,9 +14,13 @@ export function getMatchEffectiveScores(match) {
   const homeOG = homeLineup.reduce((sum, p) => sum + (Number(p.ownGoals) || 0), 0);
   const awayOG = awayLineup.reduce((sum, p) => sum + (Number(p.ownGoals) || 0), 0);
 
-  // Own goal tim lawan menambah skor tim ini
-  const homeScore = homeGoals + awayOG;
-  const awayScore = awayGoals + homeOG;
+  // Own goal tim lawan menambah skor tim ini, kecuali jika admin mengatur Skor Manual (mis. tim sparing tanpa pemain)
+  const autoHomeScore = homeGoals + awayOG;
+  const autoAwayScore = awayGoals + homeOG;
+  const isManualHome = match.manualHomeScore !== null && match.manualHomeScore !== undefined;
+  const isManualAway = match.manualAwayScore !== null && match.manualAwayScore !== undefined;
+  const homeScore = isManualHome ? Math.max(0, Number(match.manualHomeScore) || 0) : autoHomeScore;
+  const awayScore = isManualAway ? Math.max(0, Number(match.manualAwayScore) || 0) : autoAwayScore;
 
   const homeCS = match.homeCleanSheetOverride !== null && match.homeCleanSheetOverride !== undefined
     ? Boolean(match.homeCleanSheetOverride)
@@ -26,7 +30,7 @@ export function getMatchEffectiveScores(match) {
     ? Boolean(match.awayCleanSheetOverride)
     : (homeScore === 0);
 
-  return { homeScore, awayScore, homeCS, awayCS, homeOG, awayOG };
+  return { homeScore, awayScore, homeCS, awayCS, homeOG, awayOG, isManualHome, isManualAway };
 }
 
 export function calculatePlayerMatchRating(entry, teamCleanSheet, teamWon = false, weights = null) {

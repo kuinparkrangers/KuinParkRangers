@@ -97,6 +97,8 @@ import {
   removePlayerFromMatchLineup,
   addPlayerToMatchLineup,
   toggleCleanSheetOverride,
+  adjustManualMatchScore,
+  resetManualMatchScore,
   toggleMatchPlayed,
   openAddMatchModal,
   handleCreateMatch,
@@ -119,7 +121,7 @@ import {
   addGoalAssistPair,
   removeGoalAssistPair,
   toggleWeekMatchesLock
-} from './tabs/match.js?v=2.90';
+} from './tabs/match.js?v=3.22';
 import {
   renderInfografisTab,
   toggleStatisticMenu,
@@ -720,6 +722,8 @@ Object.assign(window, {
   removePlayerFromMatchLineup,
   addPlayerToMatchLineup,
   toggleCleanSheetOverride,
+  adjustManualMatchScore,
+  resetManualMatchScore,
   toggleMatchPlayed,
   openAddMatchModal,
   handleCreateMatch,
