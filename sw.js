@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kpr-match-hub-v2.99';
+const CACHE_NAME = 'kpr-match-hub-v3.00';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -81,7 +81,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Aset statis same-origin (JS/CSS/ikon): Stale-While-Revalidate agar buka instan dari cache sambil update di background
+  // Aset JS/CSS same-origin: Network-First agar update kode langsung aktif tanpa bentrok versi modul lama
+  if (url.pathname.endsWith('.js') || url.pathname.endsWith('.css')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const cloned = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, cloned)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((cached) => cached || Response.error()))
+    );
+    return;
+  }
+
+  // Aset statis lainnya (gambar/ikon/manifest): Stale-While-Revalidate agar buka instan dari cache sambil update di background
   event.respondWith(
     caches.match(req).then((cached) => {
       const networkFetch = fetch(req)

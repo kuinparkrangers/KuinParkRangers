@@ -5481,9 +5481,14 @@ export async function submitInstagramAutoPost(event) {
   try {
     store.infografisRatio = ratioKey;
     const slides = [];
+    const skippedSlides = [];
 
     for (const key of checkedKeys.slice(0, 10)) {
-      if (key === 'champions' && week.championsPoster) {
+      if (key === 'champions') {
+        if (!week.championsPoster) {
+          skippedSlides.push('Champions (poster kosong)');
+          continue;
+        }
         let dataUrl = await renderUrlImageToRatioDataUrl(week.championsPoster, ratioKey);
         if (!dataUrl && String(week.championsPoster).startsWith('data:image/')) {
           dataUrl = week.championsPoster;
@@ -5491,6 +5496,7 @@ export async function submitInstagramAutoPost(event) {
         if (dataUrl) {
           slides.push({ label: 'Champions', dataUrl });
         } else {
+          skippedSlides.push('Champions');
           showToast('Poster Champions gagal dimuat, slide Champions dilewati.', 'error');
         }
         continue;
@@ -5511,6 +5517,8 @@ export async function submitInstagramAutoPost(event) {
       if (res && res.canvas) {
         const fitted = fitCanvasToPresetRatio(res.canvas, ratioKey);
         slides.push({ label: key, dataUrl: fitted.toDataURL('image/jpeg', 0.9) });
+      } else {
+        skippedSlides.push(key);
       }
     }
 
@@ -5519,7 +5527,7 @@ export async function submitInstagramAutoPost(event) {
     }
 
     if (btn) {
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Mengirim ke Make.com...</span>`;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Mengirim ${slides.length} Slide ke Make.com...</span>`;
     }
 
     const resp = await publishSlidesToMakeWebhook({
@@ -5531,7 +5539,18 @@ export async function submitInstagramAutoPost(event) {
 
     if (resp && resp.ok) {
       closeModal('modal-ig-autopost');
-      showToast(`Berhasil mengirim ${resp.count || slides.length} slide ke Make.com untuk diposting ke Instagram!`);
+      const sentCount = Number(resp.count || slides.length);
+      const sentLabels = Array.isArray(resp.images) && resp.images.length
+        ? resp.images.map((im) => im.label).join(', ')
+        : slides.map((s) => s.label).join(', ');
+      if (skippedSlides.length > 0 || sentCount < slides.length) {
+        showToast(
+          `Terkirim ${sentCount} dari ${checkedKeys.length} slide (${sentLabels}). Dilewati/gagal: ${skippedSlides.join(', ') || 'upload Drive gagal'}.`,
+          'error'
+        );
+      } else {
+        showToast(`Berhasil mengirim ${sentCount} slide (${sentLabels}) ke Make.com!`);
+      }
     } else {
       throw new Error((resp && resp.error) || 'Gagal mengirim ke Make.com');
     }
