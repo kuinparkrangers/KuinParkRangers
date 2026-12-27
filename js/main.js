@@ -168,7 +168,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=3.03';
+} from './canvasExport.js?v=3.04';
 import {
   renderTransferTab,
   setTransferSubView,

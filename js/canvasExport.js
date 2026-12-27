@@ -692,81 +692,31 @@ function getSponsorLogoUrls() {
 }
 
 function getSponsorBarMetrics(sponsors, canvasW) {
-  const mainList = Array.isArray(sponsors) ? sponsors : [];
-  const partners = getActivePartners();
-  if (mainList.length === 0 && partners.length === 0) {
-    return {
-      height: 0,
-      rows: 0,
-      cols: 0,
-      itemH: 0,
-      rowGap: 12,
-      sponsorsBlockH: 0,
-      partnersCount: 0,
-      partnerCols: 0,
-      partnerRows: 0,
-      partnerLogoSize: 48,
-      partnerTileW: 64,
-      partnerTileH: 64,
-      partnerGapX: 12,
-      partnerRowGap: 10,
-      hasPartnerNames: false
-    };
-  }
-
-  let cols = 0;
-  let rows = 0;
-  const itemH = canvasW < 760 ? 84 : 94;
-  const rowGap = 12;
-  let sponsorsBlockH = 0;
-
-  if (mainList.length > 0) {
-    const maxPerRow = canvasW < 620 ? 1 : (canvasW < 920 || mainList.length === 4 ? 2 : 3);
-    cols = Math.min(maxPerRow, mainList.length);
-    rows = Math.ceil(mainList.length / cols);
-    sponsorsBlockH = 42 + rows * itemH + (rows - 1) * rowGap;
-  }
-
-  let partnerCols = 0;
-  let partnerRows = 0;
-  const partnerLogoSize = canvasW < 700 ? 44 : 52;
-  const hasPartnerNames = partners.some((p) => Boolean(p && String(p.name || '').trim()));
-  const partnerTileW = hasPartnerNames ? (canvasW < 700 ? 78 : 92) : (partnerLogoSize + 14);
-  const partnerTileH = hasPartnerNames ? (partnerLogoSize + 28) : (partnerLogoSize + 14);
-  const partnerGapX = 12;
-  const partnerRowGap = 10;
-  let partnersBlockH = 0;
-
-  if (partners.length > 0) {
-    const availW = Math.max(200, canvasW - 32);
-    const maxPCols = Math.max(2, Math.floor((availW + partnerGapX) / (partnerTileW + partnerGapX)));
-    partnerCols = Math.min(maxPCols, partners.length);
-    partnerRows = Math.ceil(partners.length / partnerCols);
-    const headerGap = mainList.length > 0 ? 38 : 36;
-    partnersBlockH = headerGap + partnerRows * partnerTileH + (partnerRows - 1) * partnerRowGap;
-  }
-
-  const height = sponsorsBlockH + partnersBlockH + 16;
+  // Hilangkan sponsor pada bagian bawah saat unduh / export gambar
   return {
-    height,
-    rows,
-    cols,
-    itemH,
-    rowGap,
-    sponsorsBlockH,
-    partnersCount: partners.length,
-    partnerCols,
-    partnerRows,
-    partnerLogoSize,
-    partnerTileW,
-    partnerTileH,
-    partnerGapX,
-    partnerRowGap,
-    hasPartnerNames
+    height: 0,
+    rows: 0,
+    cols: 0,
+    itemH: 0,
+    rowGap: 12,
+    sponsorsBlockH: 0,
+    partnersCount: 0,
+    partnerCols: 0,
+    partnerRows: 0,
+    partnerLogoSize: 48,
+    partnerTileW: 64,
+    partnerTileH: 64,
+    partnerGapX: 12,
+    partnerRowGap: 10,
+    hasPartnerNames: false
   };
 }
 
 async function drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, opts) {
+  return;
+}
+
+async function _unusedDrawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, opts) {
   const mainList = Array.isArray(sponsors) ? sponsors : [];
   const partners = getActivePartners();
   if (mainList.length === 0 && partners.length === 0) return;
@@ -1064,7 +1014,7 @@ async function renderPitchOrTotwCanvas(opts = {}) {
   const cardWidth = 540;
   const gap = 28;
   const padding = 32;
-  const headerHeight = 114;
+  const headerHeight = 0;
   const cardHeight = 760;
 
   // Potrait 2 kolom per baris (mis. 4 tim = 2x2 baris potrait, bukan 4 kolom melebar)
@@ -1145,6 +1095,7 @@ async function renderPitchOrTotwCanvas(opts = {}) {
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, totalWidth, totalHeight);
 
+  if (headerHeight > 0) {
   // Header dengan Logo Club KPR + Judul + Badge Orientasi (ukuran besar & jelas)
   const clubLogoImg = store.appState.clubLogo ? await loadImgSafe(store.appState.clubLogo, null) : null;
   const logoSz = 74;
@@ -1211,6 +1162,7 @@ async function renderPitchOrTotwCanvas(opts = {}) {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f9a8d4';
     ctx.fillText(modePillTxt, totalWidth - padding - pillW / 2, logoY + 42);
+  }
   }
 
   let cursorY = padding + headerHeight;
