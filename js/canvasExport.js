@@ -5401,6 +5401,12 @@ export function openInstagramAutoPostModal() {
     capEl.value = `${baseText}\n\n#KuinParkRangers #KPR #Wasaka #MiniSoccer`;
   }
 
+  const statusBox = document.getElementById('ig-autopost-status-box');
+  if (statusBox) {
+    statusBox.className = 'hidden p-3 rounded-xl border text-[11px] leading-relaxed';
+    statusBox.innerHTML = '';
+  }
+
   openModal('modal-ig-autopost');
 }
 
@@ -5538,17 +5544,21 @@ export async function submitInstagramAutoPost(event) {
     });
 
     if (resp && resp.ok) {
-      closeModal('modal-ig-autopost');
       const sentCount = Number(resp.count || slides.length);
       const sentLabels = Array.isArray(resp.images) && resp.images.length
         ? resp.images.map((im) => im.label).join(', ')
         : slides.map((s) => s.label).join(', ');
-      if (skippedSlides.length > 0 || sentCount < slides.length) {
-        showToast(
-          `Terkirim ${sentCount} dari ${checkedKeys.length} slide (${sentLabels}). Dilewati/gagal: ${skippedSlides.join(', ') || 'upload Drive gagal'}.`,
-          'error'
-        );
+      const statusBox = document.getElementById('ig-autopost-status-box');
+      if (skippedSlides.length > 0 || sentCount < checkedKeys.length) {
+        const clientLabels = slides.map((s) => s.label).join(', ');
+        const msg = `Terkirim ${sentCount} dari ${checkedKeys.length} slide ke Make.com.<br>• <b>Siap di browser (${slides.length}):</b> ${escapeHtml(clientLabels)}<br>• <b>Terkirim dari server (${sentCount}):</b> ${escapeHtml(sentLabels)}<br>• <b>Dilewati/Gagal:</b> ${escapeHtml(skippedSlides.join(', ') || 'upload Google Drive di Kode.gs gagal untuk 1 slide')}`;
+        if (statusBox) {
+          statusBox.className = 'p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-[11px] leading-relaxed';
+          statusBox.innerHTML = msg;
+        }
+        showToast(`Terkirim ${sentCount} dari ${checkedKeys.length} slide. Cek detail di kotak status.`, 'error');
       } else {
+        closeModal('modal-ig-autopost');
         showToast(`Berhasil mengirim ${sentCount} slide (${sentLabels}) ke Make.com!`);
       }
     } else {
