@@ -5504,8 +5504,9 @@ export function openInstagramAutoPostModal() {
   const webhookInput = document.getElementById('ig-make-webhook-url');
   if (webhookInput) webhookInput.value = store.appState.makeWebhookUrl || '';
 
+  const canShowChampions = Boolean(week.championsPoster) || isWeekAllMatchesFinished(week);
   const slideOptions = [
-    ...(week.championsPoster ? [{ key: 'champions', label: '🏆 Poster Champions', checked: true }] : []),
+    ...(canShowChampions ? [{ key: 'champions', label: '🏆 Poster Champions', checked: true }] : []),
     ...(week.schedulePoster ? [{ key: 'schedule_poster', label: '📅 Poster Matchday', checked: false }] : []),
     { key: 'schedule_match', label: '🗓️ Schedule Match (Jadwal Pertandingan)', checked: false },
     { key: 'squad_teams', label: '📋 Pembagian Tim / Skuad (1 Foto/Tim)', checked: false },
@@ -5659,6 +5660,14 @@ export async function submitInstagramAutoPost(event) {
         const posterUrl = isChamp ? week.championsPoster : week.schedulePoster;
         const posterLabel = isChamp ? 'Champions' : 'Poster Matchday';
         if (!posterUrl) {
+          if (isChamp && isWeekAllMatchesFinished(week)) {
+            const autoRes = await renderAutoChampionsPosterCanvas(week);
+            if (autoRes && autoRes.canvas) {
+              const fitted = fitCanvasToPresetRatio(autoRes.canvas, ratioKey);
+              slides.push({ label: 'Champions', dataUrl: fitted.toDataURL('image/jpeg', 0.9) });
+              continue;
+            }
+          }
           skippedSlides.push(`${posterLabel} (poster kosong)`);
           continue;
         }
@@ -5817,4 +5826,271 @@ export async function submitInstagramAutoPost(event) {
       btn.innerHTML = orig;
     }
   }
+}
+
+export function isWeekAllMatchesFinished(week) {
+  return Boolean(week && Array.isArray(week.matches) && week.matches.length > 0 && week.matches.every((m) => Boolean(m.isFinished)));
+}
+
+function getChampionSplashPalette(team) {
+  const name = String((team && team.name) || '').toUpperCase();
+  if (name.includes('HIJAU')) return { primary: '#15803d', secondary: '#22c55e', accent: '#facc15', dark: '#052e16' };
+  if (name.includes('BIRU')) return { primary: '#1d4ed8', secondary: '#38bdf8', accent: '#facc15', dark: '#0f172a' };
+  if (name.includes('KUNING')) return { primary: '#eab308', secondary: '#facc15', accent: '#18181b', dark: '#272006' };
+  if (name.includes('PUTIH')) return { primary: '#ec4899', secondary: '#94a3b8', accent: '#facc15', dark: '#18181b' };
+  return { primary: (team && team.color) || '#ec4899', secondary: '#f472b6', accent: '#facc15', dark: '#18181b' };
+}
+
+export async function renderAutoChampionsPosterCanvas(week) {
+  if (!isWeekAllMatchesFinished(week)) return null;
+  const standings = computeStandings([week]);
+  const top = standings && standings[0];
+  if (!top) return null;
+
+  const champTeam = (week.teams || []).find((t) => String(t.id) === String(top.teamId)) || top;
+  const roster = Array.isArray(champTeam.roster) ? champTeam.roster : [];
+  if (roster.length === 0) return null;
+
+  const weekPlayers = computePlayersStats([week]);
+  const statMap = new Map(weekPlayers.map((p) => [String(p.id), p]));
+
+  const gkEntries = roster.filter((r) => String(r.pos || '').toUpperCase() === 'GK');
+  const outfieldEntries = roster.filter((r) => String(r.pos || '').toUpperCase() !== 'GK');
+  outfieldEntries.sort((a, b) => {
+    const sa = statMap.get(String(a.playerId)) || {};
+    const sb = statMap.get(String(b.playerId)) || {};
+    return (sb.avgRating || 0) - (sa.avgRating || 0) || (sb.goals || 0) - (sa.goals || 0);
+  });
+
+  const frontPlayer = gkEntries[0] || outfieldEntries.pop();
+  const sixPlayers = [...outfieldEntries, ...gkEntries.slice(1)].slice(0, 6);
+  const arranged = [];
+  if (sixPlayers[0]) arranged.push({ entry: sixPlayers[0], x: 540, y: 235, r: 168 }); // Atas tengah
+  if (sixPlayers[1]) arranged.push({ entry: sixPlayers[1], x: 265, y: 420, r: 156 }); // Baris 2 kiri
+  if (sixPlayers[2]) arranged.push({ entry: sixPlayers[2], x: 815, y: 420, r: 156 }); // Baris 2 kanan
+  if (sixPlayers[3]) arranged.push({ entry: sixPlayers[3], x: 540, y: 495, r: 162 }); // Tengah
+  if (sixPlayers[4]) arranged.push({ entry: sixPlayers[4], x: 295, y: 725, r: 162 }); // Baris 3 kiri
+  if (sixPlayers[5]) arranged.push({ entry: sixPlayers[5], x: 785, y: 725, r: 162 }); // Baris 3 kanan
+  if (frontPlayer) arranged.push({ entry: frontPlayer, x: 540, y: 840, r: 184 });   // Depan tengah (GK)
+
+  const resolvedSlots = arranged.map((slot) => {
+    const p = getPlayerById(slot.entry.playerId);
+    const photo = p ? getPlayerPhotoForTeam(p, champTeam, week, slot.entry.pos) : '';
+    return {
+      ...slot,
+      name: (p && p.name) || 'Pemain',
+      photo
+    };
+  });
+
+  const urlsToPreload = resolvedSlots.map((s) => s.photo).filter(Boolean);
+  if (champTeam.logo) urlsToPreload.push(champTeam.logo);
+  const [preloadedMap, vectorIcons] = await Promise.all([
+    preloadImagesForCanvas(urlsToPreload),
+    getVectorIconImages()
+  ]);
+
+  const W = 1080;
+  const H = 1350;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const { roundRect, loadImgSafe } = makeCanvasHelpers(ctx, preloadedMap, vectorIcons);
+  const pal = getChampionSplashPalette(champTeam);
+
+  // 1. Latar putih bersih seperti poster Champions
+  const bg = ctx.createRadialGradient(540, 560, 80, 540, 620, 820);
+  bg.addColorStop(0, '#ffffff');
+  bg.addColorStop(0.75, '#fafafa');
+  bg.addColorStop(1, '#e4e4e7');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // 2. Efek percikan cat (paint splash) warna tim & emas
+  const drawSplashBurst = (cx, cy, color, count, maxDist, maxR, seedOffset) => {
+    ctx.save();
+    ctx.fillStyle = color;
+    for (let i = 0; i < count; i++) {
+      const a = ((i * 137.5 + seedOffset) % 360) * (Math.PI / 180);
+      const dist = 120 + ((i * 73 + seedOffset * 11) % maxDist);
+      const px = cx + Math.cos(a) * dist;
+      const py = cy + Math.sin(a) * dist * 1.18;
+      const rad = 6 + ((i * 29) % maxR);
+      ctx.globalAlpha = 0.25 + ((i % 5) * 0.14);
+      ctx.beginPath();
+      ctx.arc(px, py, rad, 0, Math.PI * 2);
+      ctx.fill();
+      if (i % 3 === 0) {
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * 90, cy + Math.sin(a) * 90);
+        ctx.lineTo(px + Math.cos(a + 0.12) * rad * 1.4, py + Math.sin(a + 0.12) * rad * 1.4);
+        ctx.lineTo(px - Math.cos(a - 0.12) * rad * 1.4, py - Math.sin(a - 0.12) * rad * 1.4);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  };
+
+  drawSplashBurst(520, 560, pal.primary, 48, 390, 34, 17);
+  drawSplashBurst(560, 520, pal.accent, 42, 370, 28, 83);
+  drawSplashBurst(540, 590, pal.secondary, 32, 350, 24, 149);
+
+  // 3. Confetti emas berterbangan di sekeliling
+  ctx.save();
+  for (let i = 0; i < 36; i++) {
+    const cx = 45 + ((i * 197) % (W - 90));
+    const cy = 40 + ((i * 163) % (H - 220));
+    if (cx > 230 && cx < 850 && cy > 180 && cy < 920 && i % 4 !== 0) continue;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(((i * 47) % 180) * (Math.PI / 180));
+    const cg = ctx.createLinearGradient(-12, -5, 12, 5);
+    cg.addColorStop(0, '#fef08a');
+    cg.addColorStop(0.5, '#f59e0b');
+    cg.addColorStop(1, '#b45309');
+    ctx.fillStyle = cg;
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(-11, -5, 22, 10);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // 4. Kolase 7 pemain tim juara dalam formasi piramida berlapis
+  for (const slot of resolvedSlots) {
+    const img = slot.photo ? await loadImgSafe(slot.photo, null) : null;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.38)';
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 10;
+    ctx.beginPath();
+    ctx.arc(slot.x, slot.y, slot.r, 0, Math.PI * 2);
+    ctx.fillStyle = pal.dark;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(slot.x, slot.y, slot.r - 5, 0, Math.PI * 2);
+    ctx.clip();
+    if (img) {
+      const sc = Math.max((slot.r * 2) / img.width, (slot.r * 2) / img.height);
+      const dw = img.width * sc;
+      const dh = img.height * sc;
+      ctx.drawImage(img, slot.x - dw / 2, slot.y - dh * 0.42, dw, dh);
+    } else {
+      ctx.fillStyle = '#27272a';
+      ctx.fillRect(slot.x - slot.r, slot.y - slot.r, slot.r * 2, slot.r * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 44px Inter, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(getTeamInitials(slot.name), slot.x, slot.y + 15);
+    }
+    ctx.restore();
+
+    // Ring emas / warna tim
+    ctx.save();
+    const ringGrad = ctx.createLinearGradient(slot.x - slot.r, slot.y - slot.r, slot.x + slot.r, slot.y + slot.r);
+    ringGrad.addColorStop(0, '#fef08a');
+    ringGrad.addColorStop(0.5, pal.primary);
+    ringGrad.addColorStop(1, '#f59e0b');
+    ctx.beginPath();
+    ctx.arc(slot.x, slot.y, slot.r - 2, 0, Math.PI * 2);
+    ctx.strokeStyle = ringGrad;
+    ctx.lineWidth = 7;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 5. Sapuan kuas gelap & emas di bagian bawah untuk teks CHAMPIONS
+  ctx.save();
+  ctx.translate(W / 2, 1145);
+  ctx.rotate(-0.025);
+  const brushGrad = ctx.createLinearGradient(-480, 0, 480, 0);
+  brushGrad.addColorStop(0, 'rgba(24,24,27,0)');
+  brushGrad.addColorStop(0.12, 'rgba(9,9,11,0.92)');
+  brushGrad.addColorStop(0.88, 'rgba(9,9,11,0.92)');
+  brushGrad.addColorStop(1, 'rgba(24,24,27,0)');
+  ctx.fillStyle = brushGrad;
+  ctx.fillRect(-500, -72, 1000, 170);
+  ctx.fillStyle = pal.accent;
+  ctx.globalAlpha = 0.35;
+  ctx.fillRect(-460, 72, 920, 16);
+  ctx.restore();
+
+  // 6. Mahkota Emas di atas teks CHAMPIONS
+  ctx.save();
+  ctx.translate(540, 1002);
+  const crownGrad = ctx.createLinearGradient(0, -34, 0, 26);
+  crownGrad.addColorStop(0, '#fef08a');
+  crownGrad.addColorStop(0.5, '#f59e0b');
+  crownGrad.addColorStop(1, '#92400e');
+  ctx.fillStyle = crownGrad;
+  ctx.strokeStyle = '#18181b';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-58, 22);
+  ctx.lineTo(-68, -22);
+  ctx.lineTo(-28, 2);
+  ctx.lineTo(0, -34);
+  ctx.lineTo(28, 2);
+  ctx.lineTo(68, -22);
+  ctx.lineTo(58, 22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // 7. Teks 3D Emas CHAMPIONS + skrip "of the week"
+  ctx.save();
+  ctx.translate(540, 1142);
+  ctx.rotate(-0.02);
+  ctx.textAlign = 'center';
+  ctx.font = '900 132px Impact, Arial Black, sans-serif';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#18181b';
+  ctx.lineWidth = 18;
+  ctx.strokeText('CHAMPIONS', 0, 0);
+  const goldTxt = ctx.createLinearGradient(0, -96, 0, 12);
+  goldTxt.addColorStop(0, '#fef9c3');
+  goldTxt.addColorStop(0.45, '#facc15');
+  goldTxt.addColorStop(0.75, '#d97706');
+  goldTxt.addColorStop(1, '#78350f');
+  ctx.fillStyle = goldTxt;
+  ctx.fillText('CHAMPIONS', 0, 0);
+
+  ctx.font = 'italic 800 64px Georgia, "Times New Roman", serif';
+  ctx.strokeStyle = '#09090b';
+  ctx.lineWidth = 12;
+  ctx.strokeText('of the week', 0, 68);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('of the week', 0, 68);
+  ctx.restore();
+
+  // 8. Badge Tim Juara & Pekan di bagian paling bawah
+  const footerTxt = `🏆 ${String(champTeam.name || 'CHAMPIONS').toUpperCase()}  •  ${String(week.name || '').toUpperCase()}`;
+  ctx.font = '900 22px Inter, Arial, sans-serif';
+  const fw = Math.min(920, ctx.measureText(footerTxt).width + 64);
+  roundRect(W / 2 - fw / 2, 1272, fw, 46, 23);
+  ctx.fillStyle = '#09090b';
+  ctx.fill();
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fef08a';
+  ctx.fillText(footerTxt, W / 2, 1303);
+
+  return {
+    canvas,
+    filename: `KPR_Champions_${String(champTeam.name || 'Team').replace(/[^a-zA-Z0-9]+/g, '_')}_${week.id}.png`,
+    caption: `🏆 *CHAMPIONS OF THE WEEK — ${champTeam.name}* (${week.name}) #KuinParkRangers #KPR`
+  };
+}
+
+export async function renderAutoChampionsPosterDataUrl(week) {
+  const res = await renderAutoChampionsPosterCanvas(week);
+  if (!res || !res.canvas) return '';
+  return res.canvas.toDataURL('image/jpeg', 0.92);
 }
