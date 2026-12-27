@@ -5849,8 +5849,22 @@ export async function renderAutoChampionsPosterCanvas(week) {
   const top = standings && standings[0];
   if (!top) return null;
 
-  const champTeam = (week.teams || []).find((t) => String(t.id) === String(top.teamId)) || top;
-  const roster = Array.isArray(champTeam.roster) ? champTeam.roster : [];
+  const champTeam = (week.teams || []).find(
+    (t) =>
+      (top.teamId && String(t.id) === String(top.teamId)) ||
+      String(t.name || '').trim().toLowerCase() === String(top.name || '').trim().toLowerCase()
+  ) || top;
+  const roster = Array.isArray(champTeam.roster) && champTeam.roster.length > 0
+    ? champTeam.roster
+    : (Array.isArray(champTeam.playerIds)
+        ? champTeam.playerIds.map((pid) => {
+            const pl = getPlayerById(pid);
+            return {
+              playerId: pid,
+              pos: (champTeam.positions && champTeam.positions[pid]) || (pl && pl.preferredPos) || 'MID'
+            };
+          })
+        : []);
   if (roster.length === 0) return null;
 
   const weekPlayers = computePlayersStats([week]);

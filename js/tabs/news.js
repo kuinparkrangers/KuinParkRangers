@@ -37,7 +37,7 @@ import {
   escapeHtml,
   showToast
 } from '../utils.js';
-import { renderAutoChampionsPosterDataUrl } from '../canvasExport.js';
+import { renderAutoChampionsPosterDataUrl } from '../canvasExport.js?v=3.20';
 
 function pickVariant(seedStr, list) {
   let hash = 0;
