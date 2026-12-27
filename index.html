@@ -718,6 +718,20 @@
               </button>
             </form>
           </div>
+
+          <div id="master-jersey-card" class="bg-kpr-card rounded-2xl border border-kpr-border p-5 space-y-3.5 mt-4">
+            <div>
+              <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                <i class="fa-solid fa-shirt text-cyan-400"></i>
+                <span>Master Jersey Tim</span>
+              </h3>
+              <p class="text-[11px] text-zinc-400 mt-1 leading-relaxed">
+                Upload 1x template jersey per warna (latar belakang putih). Jika pemain hanya punya 1 foto, otomatis dipasangkan ke Master Jersey sesuai warna timnya (kecuali Kiper/GK).
+              </p>
+            </div>
+            <div id="master-jersey-grid" class="grid grid-cols-2 gap-2.5"></div>
+            <input type="file" id="master-jersey-file-input" accept="image/*" class="hidden" onchange="handleMasterJerseyFileSelect(event)" />
+          </div>
         </div>
 
         <div id="master-player-list-col" class="lg:col-span-2 space-y-4">
@@ -1914,6 +1928,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=3.16"></script>
+  <script type="module" src="./js/main.js?v=3.17"></script>
 </body>
 </html>

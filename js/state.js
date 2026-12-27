@@ -443,6 +443,15 @@ export function normalizeState(rawState) {
     st.masterTeams = Array.from(masterMap.values());
   }
 
+  st.masterJerseys = {};
+  if (rawState && rawState.masterJerseys && typeof rawState.masterJerseys === 'object') {
+    Object.entries(rawState.masterJerseys).forEach(([k, v]) => {
+      if (v && typeof v === 'string') {
+        st.masterJerseys[String(k).toLowerCase()] = v;
+      }
+    });
+  }
+
   st.weeks.forEach((w) => {
     w.id = String(w.id);
     w.schedulePoster = w.schedulePoster || '';
@@ -776,6 +785,19 @@ export function getPlayerPosInWeek(week, playerId, teamHint = null) {
       ? m.lineups.away.find((e) => String(e.playerId) === sPid)
       : null;
     if (aEntry && aEntry.pos) return String(aEntry.pos).toUpperCase();
+  }
+  return '';
+}
+
+export function getMasterJerseyForTeam(teamOrColor = null, posOverride = null) {
+  const mj = (store.appState && store.appState.masterJerseys) || {};
+  const pos = posOverride ? String(posOverride).trim().toUpperCase() : '';
+  if (pos === 'GK') {
+    return mj.kiper || '';
+  }
+  if (teamOrColor) {
+    const colorKey = detectJerseyColorKey(teamOrColor);
+    if (colorKey && mj[colorKey]) return mj[colorKey];
   }
   return '';
 }

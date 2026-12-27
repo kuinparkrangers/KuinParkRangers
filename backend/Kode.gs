@@ -197,6 +197,11 @@ function processStateImages_(state) {
       mt.logo = uploadDataUrlIfNeeded_(mt.logo, 'master_team_' + mt.id);
     });
   }
+  if (state.masterJerseys && typeof state.masterJerseys === 'object') {
+    Object.keys(state.masterJerseys).forEach(function (k) {
+      state.masterJerseys[k] = uploadDataUrlIfNeeded_(state.masterJerseys[k], 'master_jersey_' + k);
+    });
+  }
   if (Array.isArray(state.weeks)) {
     state.weeks.forEach(function (w) {
       w.schedulePoster = uploadDataUrlIfNeeded_(w.schedulePoster, 'week_poster_' + w.id);

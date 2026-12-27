@@ -170,7 +170,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=3.16';
+} from './canvasExport.js?v=3.17';
 import {
   renderTransferTab,
   setTransferSubView,
@@ -203,6 +203,9 @@ import {
   renderPlayerJerseyUploadGrid,
   triggerPlayerJerseyUpload,
   handlePlayerJerseyPhotoSelect,
+  triggerMasterJerseyUpload,
+  handleMasterJerseyFileSelect,
+  removeMasterJersey,
   removePlayerJerseyPhoto,
   addCustomJerseySlot,
   handleSavePlayer,
@@ -816,6 +819,9 @@ Object.assign(window, {
   renderPlayerJerseyUploadGrid,
   triggerPlayerJerseyUpload,
   handlePlayerJerseyPhotoSelect,
+  triggerMasterJerseyUpload,
+  handleMasterJerseyFileSelect,
+  removeMasterJersey,
   removePlayerJerseyPhoto,
   addCustomJerseySlot,
   handleSavePlayer,

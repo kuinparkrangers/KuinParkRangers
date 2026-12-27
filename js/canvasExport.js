@@ -7,7 +7,9 @@ import {
   getActiveWeek,
   getPlayerById,
   getTeamById,
-  getPlayerPhotoForTeam
+  getPlayerPhotoForTeam,
+  getMasterJerseyForTeam,
+  detectJerseyColorKey
 } from './state.js';
 import {
   isGoogleAppsScriptEnv,
@@ -5873,25 +5875,37 @@ export async function renderAutoChampionsPosterCanvas(week) {
   if (sixPlayers[5]) arranged.push({ entry: sixPlayers[5], x: 785, y: 725, r: 162 }); // Baris 3 kanan
   if (frontPlayer) arranged.push({ entry: frontPlayer, x: 540, y: 840, r: 184 });   // Depan tengah (GK)
 
+  const champColorKey = detectJerseyColorKey(champTeam);
   const resolvedSlots = arranged.map((slot) => {
     const p = getPlayerById(slot.entry.playerId);
     const pos = String(slot.entry.pos || '').toUpperCase();
     let photo = '';
+    let masterJerseyUrl = '';
     if (p) {
+      const jp = p.jerseyPhotos && typeof p.jerseyPhotos === 'object' ? p.jerseyPhotos : {};
       if (pos === 'GK') {
-        photo = (p.jerseyPhotos && p.jerseyPhotos.kiper) || p.photo || getPlayerPhotoForTeam(p, champTeam, week, 'GK');
+        photo = jp.kiper || p.photo || getPlayerPhotoForTeam(p, champTeam, week, 'GK');
+        if (!jp.kiper) masterJerseyUrl = getMasterJerseyForTeam(champTeam, 'GK');
       } else {
         photo = getPlayerPhotoForTeam(p, champTeam, week, pos);
+        const hasSpecificTeamJersey = Boolean(champColorKey && jp[champColorKey]);
+        if (!hasSpecificTeamJersey) {
+          masterJerseyUrl = getMasterJerseyForTeam(champTeam, pos);
+        }
       }
     }
     return {
       ...slot,
       name: (p && p.name) || 'Pemain',
-      photo
+      photo,
+      masterJerseyUrl
     };
   });
 
-  const urlsToPreload = resolvedSlots.map((s) => s.photo).filter(Boolean);
+  const urlsToPreload = [
+    ...resolvedSlots.map((s) => s.photo),
+    ...resolvedSlots.map((s) => s.masterJerseyUrl)
+  ].filter(Boolean);
   if (champTeam.logo) urlsToPreload.push(champTeam.logo);
   const [preloadedMap, vectorIcons] = await Promise.all([
     preloadImagesForCanvas(urlsToPreload),
@@ -6056,10 +6070,78 @@ export async function renderAutoChampionsPosterCanvas(week) {
     }
   };
 
-  // 4. Kolase 7 pemain tim juara dalam formasi piramida berlapis (full-body cutout tanpa background putih)
+  // Helper cari bounding box area non-transparan setelah cutout
+  const getOpaqueBounds = (canvasEl) => {
+    const cw = canvasEl.width, ch = canvasEl.height;
+    const d = canvasEl.getContext('2d').getImageData(0, 0, cw, ch).data;
+    let minX = cw, minY = ch, maxX = -1, maxY = -1;
+    for (let y = 0; y < ch; y += 2) {
+      for (let x = 0; x < cw; x += 2) {
+        if (d[(y * cw + x) * 4 + 3] > 28) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < minX || maxY < minY) return { x: 0, y: 0, w: cw, h: ch };
+    return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+  };
+
+  // Gabungkan kepala pemain + Master Jersey warna tim
+  const composePlayerWithMasterJersey = (playerCutoutCanvas, jerseyCutoutCanvas) => {
+    const pb = getOpaqueBounds(playerCutoutCanvas);
+    const jb = getOpaqueBounds(jerseyCutoutCanvas);
+    const outW = 460;
+    const outH = 560;
+    const out = document.createElement('canvas');
+    out.width = outW;
+    out.height = outH;
+    const octx = out.getContext('2d');
+
+    // 1. Gambar Master Jersey di bagian bawah-tengah
+    const jTargetW = outW * 0.88;
+    const jTargetH = outH * 0.72;
+    const jScale = Math.min(jTargetW / jb.w, jTargetH / jb.h);
+    const jW = Math.round(jb.w * jScale);
+    const jH = Math.round(jb.h * jScale);
+    const jX = Math.round((outW - jW) / 2);
+    const jY = Math.round(outH - jH);
+    octx.drawImage(jerseyCutoutCanvas, jb.x, jb.y, jb.w, jb.h, jX, jY, jW, jH);
+
+    // 2. Ambil bagian kepala + leher atas pemain (35% atas dari bounding box pemain)
+    const headSrcH = Math.max(40, Math.round(pb.h * 0.35));
+    const headCanvas = document.createElement('canvas');
+    headCanvas.width = pb.w;
+    headCanvas.height = headSrcH;
+    const hctx = headCanvas.getContext('2d');
+    hctx.drawImage(playerCutoutCanvas, pb.x, pb.y, pb.w, headSrcH, 0, 0, pb.w, headSrcH);
+
+    // Fade halus di ujung bawah leher agar menyatu ke kerah Master Jersey
+    hctx.globalCompositeOperation = 'destination-in';
+    const fadeG = hctx.createLinearGradient(0, headSrcH * 0.78, 0, headSrcH);
+    fadeG.addColorStop(0, 'rgba(0,0,0,1)');
+    fadeG.addColorStop(1, 'rgba(0,0,0,0)');
+    hctx.fillStyle = fadeG;
+    hctx.fillRect(0, headSrcH * 0.78, pb.w, headSrcH * 0.22);
+    hctx.globalCompositeOperation = 'source-over';
+
+    const headTargetH = Math.round(jH * 0.44);
+    const headScale = headTargetH / headSrcH;
+    const headW = Math.round(pb.w * headScale);
+    const headX = Math.round((outW - headW) / 2);
+    const headY = Math.max(4, Math.round(jY - headTargetH * 0.72));
+    octx.drawImage(headCanvas, headX, headY, headW, headTargetH);
+
+    return out;
+  };
+
+  // 4. Kolase 7 pemain tim juara dalam formasi piramida berlapis (full-body cutout / Master Jersey)
   for (let sIdx = 0; sIdx < resolvedSlots.length; sIdx++) {
     const slot = resolvedSlots[sIdx];
     const img = slot.photo ? await loadImgSafe(slot.photo, null) : null;
+    const jerseyImg = slot.masterJerseyUrl ? await loadImgSafe(slot.masterJerseyUrl, null) : null;
     const isFrontGK = sIdx === resolvedSlots.length - 1;
     const boxH = isFrontGK ? 450 : 410;
     const drawY = slot.y - boxH * 0.48;
@@ -6067,16 +6149,23 @@ export async function renderAutoChampionsPosterCanvas(week) {
     if (img) {
       const cutout = makeWhiteBgCutout(img);
       if (cutout && cutout.hasCutout) {
-        const sc = boxH / cutout.canvas.height;
-        const dw = Math.round(cutout.canvas.width * sc);
-        const dh = Math.round(cutout.canvas.height * sc);
+        let finalPlayerCanvas = cutout.canvas;
+        if (jerseyImg) {
+          const jCutout = makeWhiteBgCutout(jerseyImg);
+          if (jCutout) {
+            finalPlayerCanvas = composePlayerWithMasterJersey(cutout.canvas, jCutout.canvas);
+          }
+        }
+        const sc = boxH / finalPlayerCanvas.height;
+        const dw = Math.round(finalPlayerCanvas.width * sc);
+        const dh = Math.round(finalPlayerCanvas.height * sc);
         const dx = Math.round(slot.x - dw / 2);
         const dy = Math.round(drawY);
         ctx.save();
         ctx.shadowColor = 'rgba(0,0,0,0.32)';
         ctx.shadowBlur = 18;
         ctx.shadowOffsetY = 6;
-        ctx.drawImage(cutout.canvas, dx, dy, dw, dh);
+        ctx.drawImage(finalPlayerCanvas, dx, dy, dw, dh);
         ctx.restore();
         continue;
       }

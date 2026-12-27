@@ -273,7 +273,82 @@ export function deleteMasterPlayer(playerId) {
   });
 }
 
+let pendingMasterJerseyKey = '';
+
+export function renderMasterJerseyGrid() {
+  const grid = document.getElementById('master-jersey-grid');
+  if (!grid) return;
+  const mj = (store.appState && store.appState.masterJerseys) || {};
+  const slots = getLeagueJerseySlots();
+  grid.innerHTML = slots.map((slot) => {
+    const imgUrl = mj[slot.key] || '';
+    return `
+      <div class="rounded-xl bg-kpr-elevated/90 border border-white/10 p-2.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-white truncate">
+            <span class="w-2.5 h-2.5 rounded-full border border-white/40 shrink-0" style="background-color:${slot.hex};"></span>
+            <span class="truncate">${escapeHtml(slot.label)}</span>
+          </span>
+          ${imgUrl ? `
+            <button type="button" onclick="removeMasterJersey('${slot.key}')" class="text-[10px] text-rose-400 hover:text-rose-300" title="Hapus Master Jersey ${escapeHtml(slot.label)}">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          ` : ''}
+        </div>
+        <div class="h-20 rounded-lg bg-white/95 border border-white/15 overflow-hidden flex items-center justify-center relative">
+          ${imgUrl
+            ? `<img src="${imgUrl}" alt="Master Jersey ${escapeHtml(slot.label)}" class="w-full h-full object-contain" />`
+            : `<span class="text-[10px] font-bold text-zinc-400">Belum ada</span>`
+          }
+        </div>
+        <button type="button" onclick="triggerMasterJerseyUpload('${slot.key}')" class="w-full py-1.5 rounded-lg bg-cyan-600/20 hover:bg-cyan-600/35 border border-cyan-400/40 text-cyan-200 text-[10.5px] font-extrabold transition">
+          ${imgUrl ? 'Ganti Jersey' : 'Upload Jersey'}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+export function triggerMasterJerseyUpload(colorKey) {
+  if (!isSuperAdmin()) return;
+  pendingMasterJerseyKey = String(colorKey || '').toLowerCase();
+  const input = document.getElementById('master-jersey-file-input');
+  if (input) input.click();
+}
+
+export async function handleMasterJerseyFileSelect(event) {
+  const file = event.target && event.target.files && event.target.files[0];
+  if (!file || !pendingMasterJerseyKey) return;
+  try {
+    const dataUrl = await compressImageToDataURL(file, 480, 0.85);
+    if (!store.appState.masterJerseys || typeof store.appState.masterJerseys !== 'object') {
+      store.appState.masterJerseys = {};
+    }
+    store.appState.masterJerseys[pendingMasterJerseyKey] = dataUrl;
+    saveState();
+    renderMasterJerseyGrid();
+    showToast(`Master Jersey ${pendingMasterJerseyKey.toUpperCase()} berhasil disimpan!`);
+  } catch (err) {
+    showToast('Gagal memproses gambar Master Jersey.', 'error');
+  } finally {
+    pendingMasterJerseyKey = '';
+    if (event.target) event.target.value = '';
+  }
+}
+
+export function removeMasterJersey(colorKey) {
+  if (!isSuperAdmin()) return;
+  const key = String(colorKey || '').toLowerCase();
+  if (store.appState.masterJerseys && store.appState.masterJerseys[key]) {
+    delete store.appState.masterJerseys[key];
+    saveState();
+    renderMasterJerseyGrid();
+    showToast(`Master Jersey ${key.toUpperCase()} dihapus.`);
+  }
+}
+
 export function renderMasterPlayers() {
+  renderMasterJerseyGrid();
   renderPlayerJerseyUploadGrid();
 
   const search = (document.getElementById('master-player-search').value || '').toLowerCase();
