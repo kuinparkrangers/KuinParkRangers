@@ -5406,13 +5406,14 @@ export function openInstagramAutoPostModal() {
 
 async function renderUrlImageToRatioDataUrl(imgUrl, ratioKey) {
   const preloaded = await preloadImagesForCanvas([imgUrl]);
-  const img = preloaded.get(imgUrl);
-  if (!img) return null;
   const preset = INSTAGRAM_RATIO_PRESETS[ratioKey] || INSTAGRAM_RATIO_PRESETS.ig_post;
   const c = document.createElement('canvas');
   c.width = preset.width;
   c.height = preset.height;
   const ctx = c.getContext('2d');
+  const { loadImgSafe } = makeCanvasHelpers(ctx, preloaded);
+  const img = await loadImgSafe(imgUrl, null);
+  if (!img) return null;
   ctx.fillStyle = '#09090b';
   ctx.fillRect(0, 0, c.width, c.height);
   const scale = Math.min(c.width / img.width, c.height / img.height);
