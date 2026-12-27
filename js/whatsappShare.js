@@ -8,7 +8,7 @@ import {
   computeStandings,
   computePlayersStats
 } from './rating.js';
-import { calcWeekFinanceSummary, calcTotalClubBalance } from './tabs/finance.js';
+import { calcWeekFinanceSummary, calcTotalClubBalance, getAllWeeklyFinanceRows } from './tabs/finance.js';
 import { canAccessFinance } from './auth.js';
 import {
   formatRatingComma,
@@ -236,15 +236,13 @@ export function buildFinanceWhatsAppText(onlyUnpaid = false) {
     `• Selisih Masuk Kas: *${summary.netBalance >= 0 ? '+' : ''}${formatRupiah(summary.netBalance)}*`
   ];
 
-  const weeklyRows = (store.appState.weeks || [])
-    .map((w) => ({ w, s: calcWeekFinanceSummary(w) }))
-    .filter(({ s }) => s.totalIncome > 0 || s.totalExpense > 0 || s.paidCount > 0);
+  const weeklyRows = getAllWeeklyFinanceRows(3);
 
   if (weeklyRows.length > 0) {
-    lines.push(``, `📅 *Rekap Transaksi Setiap Pekan:*`);
-    weeklyRows.forEach(({ w, s }) => {
-      const sign = s.netBalance >= 0 ? '+' : '';
-      lines.push(`• ${w.name}: Masuk *${formatRupiah(s.totalIncome)}* | Keluar *${formatRupiah(s.totalExpense)}* | Kas *${sign}${formatRupiah(s.netBalance)}*`);
+    lines.push(``, `📅 *Rekap Transaksi Kas (3 Pekan Terakhir):*`);
+    weeklyRows.forEach((wr) => {
+      const sign = wr.netBalance >= 0 ? '+' : '';
+      lines.push(`• ${wr.weekName}: Masuk *${formatRupiah(wr.totalIncome)}* | Keluar *${formatRupiah(wr.totalExpense)}* | Kas *${sign}${formatRupiah(wr.netBalance)}*`);
     });
   }
 

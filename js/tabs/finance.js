@@ -153,7 +153,7 @@ export function calcTotalClubBalance() {
   return clubBalance;
 }
 
-export function getAllWeeklyFinanceRows() {
+export function getAllWeeklyFinanceRows(limit = 3) {
   const rows = [];
   (store.appState.weeks || []).forEach((w) => {
     const s = calcWeekFinanceSummary(w);
@@ -170,7 +170,7 @@ export function getAllWeeklyFinanceRows() {
       });
     }
   });
-  return rows;
+  return limit > 0 ? rows.slice(-limit) : rows;
 }
 
 export function renderFinanceTab() {

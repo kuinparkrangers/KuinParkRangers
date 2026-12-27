@@ -2887,7 +2887,7 @@ async function renderFinancePosterCanvas({ onlyUnpaid = false } = {}) {
   const payRowH = 48;
   const payRowsCount = Math.max(1, Math.ceil(displayRows.length / payCols));
   const payBoxH = 54 + payRowsCount * payRowH + 16;
-  const weeklyFinanceRows = getAllWeeklyFinanceRows();
+  const weeklyFinanceRows = getAllWeeklyFinanceRows(3);
   const clubTxs = store.appState.clubTransactions || [];
   const totalTxRows = weeklyFinanceRows.length + clubTxs.length;
   const txBoxH = totalTxRows > 0 ? 54 + totalTxRows * 38 + 18 : 0;
@@ -3133,7 +3133,7 @@ async function renderFinancePosterCanvas({ onlyUnpaid = false } = {}) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#f472b6';
     ctx.font = '900 13px Inter, Arial, sans-serif';
-    ctx.fillText(`REKAP TRANSAKSI KAS SETIAP PEKAN (${weeklyFinanceRows.length} PEKAN${clubTxs.length > 0 ? ` + ${clubTxs.length} TRANSAKSI KLUB` : ''})`, pad + 20, y + 32);
+    ctx.fillText(`REKAP TRANSAKSI KAS (${weeklyFinanceRows.length} PEKAN TERAKHIR${clubTxs.length > 0 ? ` + ${clubTxs.length} TRANSAKSI KLUB` : ''})`, pad + 20, y + 32);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = clubBalance >= 0 ? '#34d399' : '#fda4af';

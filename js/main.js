@@ -166,7 +166,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=2.94';
+} from './canvasExport.js?v=2.95';
 import {
   renderTransferTab,
   setTransferSubView,
@@ -228,7 +228,7 @@ import {
   shareRecapWhatsApp,
   shareRsvpWhatsApp,
   shareFinanceWhatsApp
-} from './whatsappShare.js?v=2.94';
+} from './whatsappShare.js?v=2.95';
 import {
   escapeHtml,
   renderTeamCrestHTML,
