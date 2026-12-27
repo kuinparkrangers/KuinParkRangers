@@ -31,6 +31,7 @@ import {
   computePlayerCareerStats
 } from './rating.js';
 import { getMatchWeekFilteredStats } from './tabs/match.js';
+import { renderInfografisTab } from './tabs/infografis.js';
 import {
   calcWeekFinanceSummary,
   calcTotalClubBalance,
@@ -5522,9 +5523,11 @@ export function openInstagramAutoPostModal() {
 async function renderUrlImageToRatioDataUrl(imgUrl, ratioKey) {
   if (!imgUrl || typeof imgUrl !== 'string') return null;
   const preset = INSTAGRAM_RATIO_PRESETS[ratioKey] || INSTAGRAM_RATIO_PRESETS.ig_post;
+  const targetW = (preset && (preset.w || preset.width)) || 1080;
+  const targetH = (preset && (preset.h || preset.height)) || 1350;
   const c = document.createElement('canvas');
-  c.width = preset.width;
-  c.height = preset.height;
+  c.width = targetW;
+  c.height = targetH;
   const ctx = c.getContext('2d');
 
   let srcToLoad = imgUrl.startsWith('data:image/') ? imgUrl : null;
@@ -5557,7 +5560,8 @@ async function renderUrlImageToRatioDataUrl(imgUrl, ratioKey) {
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, Math.round((c.width - dw) / 2), Math.round((c.height - dh) / 2), dw, dh);
   try {
-    return c.toDataURL('image/jpeg', 0.9);
+    const out = c.toDataURL('image/jpeg', 0.9);
+    return out && out.startsWith('data:image/') ? out : null;
   } catch (e) {
     return null;
   }
@@ -5623,9 +5627,11 @@ export async function submitInstagramAutoPost(event) {
       if (key === 'totw') {
         store.infografisTemplate = 'totw';
         store.infografisMode = 'week';
+        renderInfografisTab();
         res = await renderPitchOrTotwCanvas();
       } else if (key === 'pitch') {
         store.infografisTemplate = 'pitch';
+        renderInfografisTab();
         res = await renderPitchOrTotwCanvas();
       } else if (key === 'sponsors') {
         res = await renderSponsorsPosterCanvas();
@@ -5683,6 +5689,7 @@ export async function submitInstagramAutoPost(event) {
     store.infografisRatio = prevRatio;
     store.infografisTemplate = prevTemplate;
     store.infografisMode = prevMode;
+    renderInfografisTab();
     if (btn) {
       btn.disabled = false;
       btn.innerHTML = orig;
