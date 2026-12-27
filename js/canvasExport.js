@@ -5470,6 +5470,26 @@ export async function downloadSponsorsPNG(btnEl = null) {
 // =========================================================
 // AUTO POST INSTAGRAM CAROUSEL VIA MAKE.COM WEBHOOK
 // =========================================================
+let igSelectedSlideOrder = [];
+
+function syncIgSlideOrderBadges() {
+  const listEl = document.getElementById('ig-autopost-slides-list');
+  if (!listEl) return;
+  listEl.querySelectorAll('input[name="ig-slide-opt"]').forEach((cb) => {
+    const labelEl = cb.closest('label');
+    const badge = labelEl ? labelEl.querySelector('.ig-slide-order-badge') : null;
+    if (!badge) return;
+    const idx = igSelectedSlideOrder.indexOf(cb.value);
+    if (cb.checked && idx !== -1) {
+      badge.textContent = String(idx + 1);
+      badge.classList.remove('hidden');
+    } else {
+      badge.textContent = '';
+      badge.classList.add('hidden');
+    }
+  });
+}
+
 export function openInstagramAutoPostModal() {
   if (!canAccessFinance()) {
     showToast('Fitur Auto Post IG hanya untuk Dr Doom & Avengers.', 'error');
@@ -5499,14 +5519,33 @@ export function openInstagramAutoPostModal() {
     { key: 'sponsors', label: '🤝 Sponsor & Partner Resmi', checked: false }
   ];
 
+  igSelectedSlideOrder = slideOptions.filter((o) => o.checked).map((o) => o.key);
+
   const listEl = document.getElementById('ig-autopost-slides-list');
   if (listEl) {
     listEl.innerHTML = slideOptions.map((opt) => `
-      <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-kpr-elevated/80 border border-kpr-border hover:border-fuchsia-400/40 cursor-pointer select-none">
-        <input type="checkbox" name="ig-slide-opt" value="${opt.key}" ${opt.checked ? 'checked' : ''} class="accent-fuchsia-500 w-3.5 h-3.5" />
-        <span class="text-[11px] font-bold text-zinc-200 truncate">${opt.label}</span>
+      <label class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-kpr-elevated/80 border border-kpr-border hover:border-fuchsia-400/40 cursor-pointer select-none">
+        <span class="flex items-center gap-2 min-w-0">
+          <input type="checkbox" name="ig-slide-opt" value="${opt.key}" ${opt.checked ? 'checked' : ''} class="accent-fuchsia-500 w-3.5 h-3.5 shrink-0" />
+          <span class="text-[11px] font-bold text-zinc-200 truncate">${opt.label}</span>
+        </span>
+        <span class="ig-slide-order-badge hidden shrink-0 min-w-[18px] h-[18px] px-1 rounded-full bg-fuchsia-600 text-white text-[10px] font-black flex items-center justify-center"></span>
       </label>
     `).join('');
+
+    listEl.querySelectorAll('input[name="ig-slide-opt"]').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        if (cb.checked) {
+          if (!igSelectedSlideOrder.includes(cb.value)) {
+            igSelectedSlideOrder.push(cb.value);
+          }
+        } else {
+          igSelectedSlideOrder = igSelectedSlideOrder.filter((k) => k !== cb.value);
+        }
+        syncIgSlideOrderBadges();
+      });
+    });
+    syncIgSlideOrderBadges();
   }
 
   const capEl = document.getElementById('ig-autopost-caption');
@@ -5580,7 +5619,12 @@ export async function submitInstagramAutoPost(event) {
   const webhookUrl = (document.getElementById('ig-make-webhook-url')?.value || '').trim();
   const ratioKey = document.getElementById('ig-autopost-ratio')?.value || 'ig_post';
   const caption = document.getElementById('ig-autopost-caption')?.value || '';
-  const checkedKeys = Array.from(document.querySelectorAll('input[name="ig-slide-opt"]:checked')).map((el) => el.value);
+  const checkedDom = Array.from(document.querySelectorAll('input[name="ig-slide-opt"]:checked')).map((el) => el.value);
+  const checkedSet = new Set(checkedDom);
+  const checkedKeys = [
+    ...igSelectedSlideOrder.filter((k) => checkedSet.has(k)),
+    ...checkedDom.filter((k) => !igSelectedSlideOrder.includes(k))
+  ];
 
   if (checkedKeys.length === 0) {
     showToast('Pilih minimal 1 slide untuk di-upload ke Instagram.', 'error');
