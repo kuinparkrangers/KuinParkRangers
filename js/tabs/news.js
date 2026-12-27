@@ -37,7 +37,6 @@ import {
   escapeHtml,
   showToast
 } from '../utils.js';
-import { renderAutoChampionsPosterDataUrl } from '../canvasExport.js?v=3.20';
 
 function pickVariant(seedStr, list) {
   let hash = 0;
@@ -672,10 +671,7 @@ export async function downloadNewsPoster(weekId, posterType = 'champions') {
   if (!week) return;
 
   const isSchedule = posterType === 'schedule';
-  let posterSrc = isSchedule ? week.schedulePoster : week.championsPoster;
-  if (!posterSrc && !isSchedule && Array.isArray(week.matches) && week.matches.length > 0 && week.matches.every((m) => Boolean(m && (m.played || m.isFinished)))) {
-    posterSrc = await renderAutoChampionsPosterDataUrl(week);
-  }
+  const posterSrc = isSchedule ? week.schedulePoster : week.championsPoster;
   if (!posterSrc) {
     showToast('Poster belum tersedia untuk diunduh.', 'error');
     return;
@@ -1554,9 +1550,7 @@ export function renderNewsTab() {
   }
 
   const allowEdit = canManageLeague();
-  const hasManualChampPoster = Boolean(displayWeek.championsPoster);
-  const allWeekMatchesFinished = Array.isArray(displayWeek.matches) && displayWeek.matches.length > 0 && displayWeek.matches.every((m) => Boolean(m && (m.played || m.isFinished)));
-  const hasChampionsPoster = hasManualChampPoster || allWeekMatchesFinished;
+  const hasChampionsPoster = Boolean(displayWeek.championsPoster);
   const champTeamObj = digest.champion
     ? (displayWeek.teams || []).find((t) => t.name === digest.champion.name) || { name: digest.champion.name, color: digest.champion.color, logo: digest.champion.logo }
     : null;
@@ -1583,12 +1577,6 @@ export function renderNewsTab() {
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            ${allWeekMatchesFinished ? `
-              <button type="button" onclick="previewAutoChampionsPosterPNG('${escapeHtml(displayWeek.id)}')" class="px-3 py-2 rounded-xl bg-fuchsia-600/20 hover:bg-fuchsia-600/30 border border-fuchsia-400/45 text-fuchsia-200 text-xs font-extrabold flex items-center gap-1.5 transition" title="Review hasil Poster Champions otomatis dari sistem">
-                <i class="fa-solid fa-eye"></i>
-                <span>Review Poster Otomatis</span>
-              </button>
-            ` : ''}
             ${allowEdit ? `
               <button type="button" onclick="triggerWeekChampionsPosterUpload()" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-extrabold flex items-center gap-1.5 transition" title="Upload poster Champions untuk tampil di samping artikel Champions">
                 <i class="fa-solid fa-cloud-arrow-up"></i>
@@ -1612,7 +1600,7 @@ export function renderNewsTab() {
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div class="lg:col-span-5 space-y-2">
               <div class="relative group rounded-2xl overflow-hidden border border-amber-400/40 bg-zinc-950/90 shadow-2xl">
-                <img id="news-champions-poster-img-${escapeHtml(displayWeek.id)}" src="${hasManualChampPoster ? displayWeek.championsPoster : ''}" alt="Poster Champions ${escapeHtml(displayWeek.name)}" class="w-full h-auto max-h-[540px] object-contain mx-auto block" />
+                <img src="${displayWeek.championsPoster}" alt="Poster Champions ${escapeHtml(displayWeek.name)}" class="w-full h-auto max-h-[540px] object-contain mx-auto block" />
                 <button id="btn-download-news-champions-poster" type="button" onclick="downloadNewsPoster('${escapeHtml(displayWeek.id)}', 'champions')" class="absolute top-2.5 right-2.5 w-9 h-9 rounded-xl bg-black/70 hover:bg-emerald-600/90 backdrop-blur-md border border-white/25 text-white flex items-center justify-center shadow-lg transition disabled:opacity-60" title="Unduh Foto Poster Champions" aria-label="Unduh Foto Poster Champions">
                   <i class="fa-solid fa-download text-xs"></i>
                 </button>
@@ -1999,14 +1987,6 @@ export function renderNewsTab() {
         setTimeout(() => targetEl.classList.remove('news-article-highlight'), 3500);
       }
     }, 120);
-  }
-
-  if (!hasManualChampPoster && allWeekMatchesFinished) {
-    renderAutoChampionsPosterDataUrl(displayWeek).then((url) => {
-      if (!url) return;
-      const img = document.getElementById(`news-champions-poster-img-${displayWeek.id}`);
-      if (img) img.src = url;
-    }).catch(() => {});
   }
 }
 

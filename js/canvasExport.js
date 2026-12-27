@@ -5506,9 +5506,8 @@ export function openInstagramAutoPostModal() {
   const webhookInput = document.getElementById('ig-make-webhook-url');
   if (webhookInput) webhookInput.value = store.appState.makeWebhookUrl || '';
 
-  const canShowChampions = Boolean(week.championsPoster) || isWeekAllMatchesFinished(week);
   const slideOptions = [
-    ...(canShowChampions ? [{ key: 'champions', label: '🏆 Poster Champions', checked: true }] : []),
+    ...(week.championsPoster ? [{ key: 'champions', label: '🏆 Poster Champions', checked: true }] : []),
     ...(week.schedulePoster ? [{ key: 'schedule_poster', label: '📅 Poster Matchday', checked: false }] : []),
     { key: 'schedule_match', label: '🗓️ Schedule Match (Jadwal Pertandingan)', checked: false },
     { key: 'squad_teams', label: '📋 Pembagian Tim / Skuad (1 Foto/Tim)', checked: false },
@@ -5662,14 +5661,6 @@ export async function submitInstagramAutoPost(event) {
         const posterUrl = isChamp ? week.championsPoster : week.schedulePoster;
         const posterLabel = isChamp ? 'Champions' : 'Poster Matchday';
         if (!posterUrl) {
-          if (isChamp && isWeekAllMatchesFinished(week)) {
-            const autoRes = await renderAutoChampionsPosterCanvas(week);
-            if (autoRes && autoRes.canvas) {
-              const fitted = fitCanvasToPresetRatio(autoRes.canvas, ratioKey);
-              slides.push({ label: 'Champions', dataUrl: fitted.toDataURL('image/jpeg', 0.9) });
-              continue;
-            }
-          }
           skippedSlides.push(`${posterLabel} (poster kosong)`);
           continue;
         }
