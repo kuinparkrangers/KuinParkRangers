@@ -26,7 +26,7 @@ import {
   switchEnvironmentMode,
   pullProductionSnapshotToStaging,
   clearStagingLocalCache
-} from './backend.js?v=2.87';
+} from './backend.js?v=2.96';
 import {
   initCurrentRole,
   isSuperAdmin,
@@ -148,6 +148,8 @@ import {
   shareFinanceImageToWA,
   downloadFinanceUnpaidPNG,
   shareFinanceUnpaidImageToWA,
+  openInstagramAutoPostModal,
+  submitInstagramAutoPost,
   downloadSingleTeamSquadPNG,
   shareSingleTeamSquadToWA,
   downloadAllTeamsSquadPNG,
@@ -166,7 +168,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=2.95';
+} from './canvasExport.js?v=2.96';
 import {
   renderTransferTab,
   setTransferSubView,
@@ -760,6 +762,8 @@ Object.assign(window, {
   shareFinanceImageToWA,
   downloadFinanceUnpaidPNG,
   shareFinanceUnpaidImageToWA,
+  openInstagramAutoPostModal,
+  submitInstagramAutoPost,
   downloadSingleTeamSquadPNG,
   shareSingleTeamSquadToWA,
   downloadAllTeamsSquadPNG,

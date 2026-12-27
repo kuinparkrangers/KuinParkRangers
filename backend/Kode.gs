@@ -443,6 +443,58 @@ function apiGetImagesBase64Batch(urls) {
   return { ok: true, images: out };
 }
 
+function apiPublishToMakeWebhook(webhookUrl, caption, weekName, slides, authToken) {
+  var session = verifyAuthToken_(authToken);
+  if (!session || (session.role !== 'admin' && session.role !== 'super_admin')) {
+    return { ok: false, error: 'Akses ditolak. Hanya Dr Doom atau Avengers yang dapat auto-post ke Instagram.' };
+  }
+  var cleanUrl = String(webhookUrl || '').trim();
+  if (!/^https:\/\/(hook\.[a-z0-9.-]*make\.com|hooks\.zapier\.com)\//i.test(cleanUrl)) {
+    return { ok: false, error: 'URL Webhook harus berupa URL resmi Make.com (https://hook....make.com/...) atau Zapier.' };
+  }
+  if (!Array.isArray(slides) || slides.length === 0) {
+    return { ok: false, error: 'Pilih minimal 1 gambar/slide untuk dikirim.' };
+  }
+
+  var uploaded = [];
+  var maxSlides = Math.min(10, slides.length);
+  for (var i = 0; i < maxSlides; i++) {
+    var s = slides[i] || {};
+    var pubUrl = uploadDataUrlIfNeeded_(s.dataUrl, 'ig_carousel_' + (i + 1));
+    if (pubUrl && pubUrl.indexOf('https://') === 0) {
+      uploaded.push({
+        index: i + 1,
+        label: String(s.label || ('Slide ' + (i + 1))),
+        url: pubUrl
+      });
+    }
+  }
+
+  if (uploaded.length === 0) {
+    return { ok: false, error: 'Gagal mengunggah gambar ke Google Drive.' };
+  }
+
+  var payload = {
+    weekName: String(weekName || ''),
+    caption: String(caption || ''),
+    count: uploaded.length,
+    images: uploaded,
+    firstImageUrl: uploaded[0].url
+  };
+
+  var res = UrlFetchApp.fetch(cleanUrl, {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+  var code = res.getResponseCode();
+  if (code < 200 || code >= 300) {
+    return { ok: false, error: 'Make.com Webhook merespons HTTP ' + code + ': ' + res.getContentText() };
+  }
+  return { ok: true, count: uploaded.length, images: uploaded, webhookStatus: code };
+}
+
 function jsonResponse_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -465,6 +517,9 @@ function doPost(e) {
     if (action === 'addArticleComment') return jsonResponse_(apiAddArticleComment(body.weekId, body.articleKey, body.author, body.text, body.authToken));
     if (action === 'deleteArticleComment') return jsonResponse_(apiDeleteArticleComment(body.weekId, body.articleKey, body.commentId, body.authToken));
     if (action === 'imagesBase64Batch') return jsonResponse_(apiGetImagesBase64Batch(body.urls));
+    if (action === 'publishToMakeWebhook') {
+      return jsonResponse_(apiPublishToMakeWebhook(body.webhookUrl, body.caption, body.weekName, body.slides, body.authToken));
+    }
     return jsonResponse_({ ok: false, error: 'Action tidak dikenal: ' + action });
   } catch (err) {
     return jsonResponse_({ ok: false, error: String(err) });

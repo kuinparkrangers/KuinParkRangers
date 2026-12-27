@@ -508,6 +508,10 @@
             <button id="btn-share-statistic-wa" onclick="shareStatisticToWA()" class="w-10 h-10 rounded-xl bg-green-500/15 hover:bg-green-500/25 border border-green-400/35 text-green-300 text-base flex items-center justify-center transition disabled:opacity-60 disabled:cursor-wait" title="Kirim Gambar &amp; Keterangan ke WhatsApp" aria-label="Kirim ke WhatsApp">
               <i class="fa-brands fa-whatsapp"></i>
             </button>
+            <button id="btn-ig-autopost" onclick="openInstagramAutoPostModal()" class="admin-or-super-only hidden h-10 px-3 rounded-xl bg-gradient-to-r from-fuchsia-600/25 to-amber-500/25 hover:from-fuchsia-600/40 hover:to-amber-500/40 border border-fuchsia-400/45 text-fuchsia-200 text-xs font-extrabold flex items-center gap-1.5 transition" title="Auto Post Carousel ke Instagram via Make.com">
+              <i class="fa-brands fa-instagram text-sm"></i>
+              <span class="hidden sm:inline">Auto Post IG</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1757,6 +1761,55 @@
     </div>
   </div>
 
+  <!-- Modal: Auto Post Instagram Carousel (Make.com Webhook) -->
+  <div id="modal-ig-autopost" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-lg w-full p-4 sm:p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 border-b border-kpr-border pb-3">
+        <h3 class="text-sm sm:text-base font-black text-white flex items-center gap-2">
+          <i class="fa-brands fa-instagram text-fuchsia-400 text-lg"></i>
+          <span>Auto Post Instagram Carousel (Make.com)</span>
+        </h3>
+        <button type="button" onclick="closeModal('modal-ig-autopost')" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center text-xs transition" aria-label="Tutup">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitInstagramAutoPost(event)" class="space-y-3.5">
+        <div>
+          <label for="ig-make-webhook-url" class="block text-[11px] font-bold text-zinc-300 mb-1">Make.com Webhook URL *</label>
+          <input type="url" id="ig-make-webhook-url" required placeholder="https://hook.eu2.make.com/xxxxxxxx..." class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-400" />
+          <p class="text-[10px] text-zinc-400 mt-1">URL tersimpan otomatis ke Google Sheets agar siap dipakai kapan saja.</p>
+        </div>
+
+        <div>
+          <label for="ig-autopost-ratio" class="block text-[11px] font-bold text-zinc-300 mb-1">Ukuran Slide Instagram</label>
+          <select id="ig-autopost-ratio" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-fuchsia-400">
+            <option value="ig_post" selected>IG Post Portrait (4:5 • 1080×1350) — Direkomendasikan</option>
+            <option value="square">IG Feed Square (1:1 • 1080×1080)</option>
+          </select>
+        </div>
+
+        <div>
+          <div class="text-[11px] font-bold text-zinc-300 mb-1.5">Pilih Slide Carousel (Maks. 10 Slide)</div>
+          <div id="ig-autopost-slides-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+        </div>
+
+        <div>
+          <label for="ig-autopost-caption" class="block text-[11px] font-bold text-zinc-300 mb-1">Caption Instagram</label>
+          <textarea id="ig-autopost-caption" rows="5" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-400"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-kpr-border">
+          <button type="button" onclick="closeModal('modal-ig-autopost')" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold transition">Batal</button>
+          <button type="submit" id="btn-submit-ig-autopost" class="px-4 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 hover:from-fuchsia-500 hover:to-pink-500 text-white text-xs font-extrabold flex items-center gap-2 shadow-lg shadow-fuchsia-600/25 transition disabled:opacity-60">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>Kirim &amp; Auto-Post ke IG</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Preview Poster PNG -->
   <div id="modal-png-preview" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
     <div class="bg-kpr-card border border-kpr-border rounded-2xl max-w-4xl w-full p-4 sm:p-5 space-y-3 shadow-2xl max-h-[94vh] flex flex-col">
@@ -1849,6 +1902,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=2.95"></script>
+  <script type="module" src="./js/main.js?v=2.96"></script>
 </body>
 </html>

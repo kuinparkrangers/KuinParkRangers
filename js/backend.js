@@ -763,3 +763,27 @@ export async function deleteArticleCommentFromBackend(weekId, articleKey, commen
     return { ok: true };
   }
 }
+
+export async function publishSlidesToMakeWebhook({ webhookUrl, caption, weekName, slides }) {
+  if (isGoogleAppsScriptEnv()) {
+    return runGasMethod('apiPublishToMakeWebhook', webhookUrl, caption, weekName, slides, store.authToken || '');
+  }
+  const apiUrl = getBackendApiUrl();
+  if (!apiUrl) {
+    throw new Error('URL Google Apps Script belum terhubung.');
+  }
+  const res = await fetch(apiUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      action: 'publishToMakeWebhook',
+      authToken: store.authToken || '',
+      webhookUrl,
+      caption,
+      weekName,
+      slides
+    })
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}

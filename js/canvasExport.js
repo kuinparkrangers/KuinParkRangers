@@ -13,7 +13,9 @@ import {
   isGoogleAppsScriptEnv,
   runGasMethod,
   getBackendApiUrl,
-  isGasExecUrl
+  isGasExecUrl,
+  saveState,
+  publishSlidesToMakeWebhook
 } from './backend.js';
 import {
   buildRsvpLineupWhatsAppText,
@@ -5354,4 +5356,163 @@ export async function shareStatPartToSocial(part, targetId = '', btnEl = null) {
     if (!res || !res.canvas) return;
     await shareCanvasToSocialMedia(res.canvas, res.filename, res.caption);
   });
+}
+
+// =========================================================
+// AUTO POST INSTAGRAM CAROUSEL VIA MAKE.COM WEBHOOK
+// =========================================================
+export function openInstagramAutoPostModal() {
+  if (!canAccessFinance()) {
+    showToast('Fitur Auto Post IG hanya untuk Dr Doom & Avengers.', 'error');
+    return;
+  }
+  const week = getActiveWeek();
+  if (!week) {
+    showToast('Pilih pekan terlebih dahulu.', 'error');
+    return;
+  }
+
+  const webhookInput = document.getElementById('ig-make-webhook-url');
+  if (webhookInput) webhookInput.value = store.appState.makeWebhookUrl || '';
+
+  const slideOptions = [
+    ...(week.championsPoster ? [{ key: 'champions', label: '🏆 Poster Champions', checked: true }] : []),
+    { key: 'standings_table', label: '📊 Klasemen Tim', checked: true },
+    { key: 'leaders_only', label: '⭐ Awards & Leaders', checked: true },
+    { key: 'totw', label: '🔥 Team of The Week', checked: true },
+    { key: 'motm', label: '👑 MOTM Spotlight', checked: true },
+    { key: 'matchday', label: '⚽ Full-Time Card (Match Aktif)', checked: false },
+    { key: 'pitch', label: '👕 Formasi Per Tim', checked: false }
+  ];
+
+  const listEl = document.getElementById('ig-autopost-slides-list');
+  if (listEl) {
+    listEl.innerHTML = slideOptions.map((opt) => `
+      <label class="flex items-center gap-2 px-2.5 py-2 rounded-xl bg-kpr-elevated/80 border border-kpr-border hover:border-fuchsia-400/40 cursor-pointer select-none">
+        <input type="checkbox" name="ig-slide-opt" value="${opt.key}" ${opt.checked ? 'checked' : ''} class="accent-fuchsia-500 w-3.5 h-3.5" />
+        <span class="text-[11px] font-bold text-zinc-200 truncate">${opt.label}</span>
+      </label>
+    `).join('');
+  }
+
+  const capEl = document.getElementById('ig-autopost-caption');
+  if (capEl) {
+    const baseText = buildRecapWhatsAppText(week.id) || `🏆 ${week.name}`;
+    capEl.value = `${baseText}\n\n#KuinParkRangers #KPR #Wasaka #MiniSoccer`;
+  }
+
+  openModal('modal-ig-autopost');
+}
+
+async function renderUrlImageToRatioDataUrl(imgUrl, ratioKey) {
+  const preloaded = await preloadImagesForCanvas([imgUrl]);
+  const img = preloaded.get(imgUrl);
+  if (!img) return null;
+  const preset = INSTAGRAM_RATIO_PRESETS[ratioKey] || INSTAGRAM_RATIO_PRESETS.ig_post;
+  const c = document.createElement('canvas');
+  c.width = preset.width;
+  c.height = preset.height;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#09090b';
+  ctx.fillRect(0, 0, c.width, c.height);
+  const scale = Math.min(c.width / img.width, c.height / img.height);
+  const dw = img.width * scale;
+  const dh = img.height * scale;
+  ctx.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+  return c.toDataURL('image/jpeg', 0.9);
+}
+
+export async function submitInstagramAutoPost(event) {
+  event.preventDefault();
+  if (!canAccessFinance()) return;
+  const week = getActiveWeek();
+  if (!week) return;
+
+  const webhookUrl = (document.getElementById('ig-make-webhook-url')?.value || '').trim();
+  const ratioKey = document.getElementById('ig-autopost-ratio')?.value || 'ig_post';
+  const caption = document.getElementById('ig-autopost-caption')?.value || '';
+  const checkedKeys = Array.from(document.querySelectorAll('input[name="ig-slide-opt"]:checked')).map((el) => el.value);
+
+  if (checkedKeys.length === 0) {
+    showToast('Pilih minimal 1 slide untuk di-upload ke Instagram.', 'error');
+    return;
+  }
+
+  if (store.appState.makeWebhookUrl !== webhookUrl) {
+    store.appState.makeWebhookUrl = webhookUrl;
+    saveState();
+  }
+
+  const btn = document.getElementById('btn-submit-ig-autopost');
+  const orig = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Menyiapkan ${checkedKeys.length} Slide...</span>`;
+  }
+
+  const prevRatio = store.infografisRatio;
+  const prevTemplate = store.infografisTemplate;
+  const prevMode = store.infografisMode;
+
+  try {
+    store.infografisRatio = ratioKey;
+    const slides = [];
+
+    for (const key of checkedKeys.slice(0, 10)) {
+      if (key === 'champions' && week.championsPoster) {
+        const dataUrl = await renderUrlImageToRatioDataUrl(week.championsPoster, ratioKey);
+        if (dataUrl) slides.push({ label: 'Champions', dataUrl });
+        continue;
+      }
+
+      let res = null;
+      if (key === 'totw') {
+        store.infografisTemplate = 'totw';
+        store.infografisMode = 'week';
+        res = await renderPitchOrTotwCanvas();
+      } else if (key === 'pitch') {
+        store.infografisTemplate = 'pitch';
+        res = await renderPitchOrTotwCanvas();
+      } else {
+        res = await buildStatPartPoster(key);
+      }
+
+      if (res && res.canvas) {
+        const fitted = fitCanvasToPresetRatio(res.canvas, ratioKey);
+        slides.push({ label: key, dataUrl: fitted.toDataURL('image/jpeg', 0.9) });
+      }
+    }
+
+    if (slides.length === 0) {
+      throw new Error('Tidak ada slide yang berhasil dibuat.');
+    }
+
+    if (btn) {
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Mengirim ke Make.com...</span>`;
+    }
+
+    const resp = await publishSlidesToMakeWebhook({
+      webhookUrl,
+      caption,
+      weekName: week.name,
+      slides
+    });
+
+    if (resp && resp.ok) {
+      closeModal('modal-ig-autopost');
+      showToast(`Berhasil mengirim ${resp.count || slides.length} slide ke Make.com untuk diposting ke Instagram!`);
+    } else {
+      throw new Error((resp && resp.error) || 'Gagal mengirim ke Make.com');
+    }
+  } catch (err) {
+    showToast('Gagal Auto Post IG: ' + (err.message || err), 'error');
+  } finally {
+    store.infografisRatio = prevRatio;
+    store.infografisTemplate = prevTemplate;
+    store.infografisMode = prevMode;
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  }
 }
