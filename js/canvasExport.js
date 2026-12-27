@@ -1118,7 +1118,7 @@ async function renderPitchOrTotwCanvas(opts = {}) {
     totalWidth = 604;
     const storySp = getSponsorBarMetrics(sponsors, totalWidth - padding * 2);
     totalHeight = Math.max(1074, padding * 2 + headerHeight + scoreBannerHeight + cardHeight + (storySp.height > 0 ? storySp.height + 22 : 0));
-  } else if (!bannerOnly && activePreset && gridRows > 0) {
+  } else if (activePreset && (bannerOnly || gridRows > 0)) {
     const targetH = Math.round((totalWidth * activePreset.h) / activePreset.w);
     if (targetH > totalHeight) {
       totalHeight = targetH;
@@ -1211,7 +1211,9 @@ async function renderPitchOrTotwCanvas(opts = {}) {
   }
   }
 
-  let cursorY = padding + headerHeight;
+  let cursorY = bannerOnly && activePreset
+    ? Math.max(padding + headerHeight, Math.round((totalHeight - scoreBannerBoxHeight) / 2))
+    : (padding + headerHeight);
   if (showBanner) {
     const bannerW = totalWidth - padding * 2;
     roundRect(padding, cursorY, bannerW, scoreBannerBoxHeight, 16);
@@ -1752,7 +1754,8 @@ async function renderMotmPosterCanvas() {
   const preloaded = await preloadImagesForCanvas([playerPhoto, ...getSponsorLogoUrls()].filter(Boolean));
 
   const W = 1080;
-  const baseH = store.infografisRatio === 'story' ? 1920 : 1080;
+  const activePreset = INSTAGRAM_RATIO_PRESETS[store.infografisRatio];
+  const baseH = activePreset ? activePreset.h : 1080;
   const spMetrics = getSponsorBarMetrics(sponsors, W - 120);
   const spExtra = spMetrics.height > 0 ? spMetrics.height + 36 : 0;
   const H = baseH + spExtra;
@@ -1871,7 +1874,8 @@ async function renderMatchdayPosterCanvas() {
 
   const sponsors = getActiveSponsors();
   const W = 1080;
-  const baseH = store.infografisRatio === 'story' ? 1920 : 1080;
+  const activePreset = INSTAGRAM_RATIO_PRESETS[store.infografisRatio];
+  const baseH = activePreset ? activePreset.h : 1080;
   const spMetrics = getSponsorBarMetrics(sponsors, W - 120);
   const spExtra = spMetrics.height > 0 ? spMetrics.height + 36 : 0;
   const H = baseH + spExtra;
