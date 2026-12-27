@@ -5486,6 +5486,8 @@ export function openInstagramAutoPostModal() {
 
   const slideOptions = [
     ...(week.championsPoster ? [{ key: 'champions', label: '🏆 Poster Champions', checked: true }] : []),
+    ...(week.schedulePoster ? [{ key: 'schedule_poster', label: '📅 Poster Matchday', checked: false }] : []),
+    { key: 'squad_teams', label: '📋 Pembagian Tim / Skuad (1 Foto/Tim)', checked: false },
     { key: 'score_banner', label: '⚽ Skor Akhir Semua Pertandingan', checked: true },
     { key: 'pitch', label: '👕 Rating Setiap Tim (1 Foto/Tim)', checked: true },
     { key: 'totw', label: '🔥 Team Of The Week', checked: true },
@@ -5607,20 +5609,45 @@ export async function submitInstagramAutoPost(event) {
 
     for (const key of checkedKeys) {
       if (slides.length >= 10) break;
-      if (key === 'champions') {
-        if (!week.championsPoster) {
-          skippedSlides.push('Champions (poster kosong)');
+      if (key === 'champions' || key === 'schedule_poster') {
+        const isChamp = key === 'champions';
+        const posterUrl = isChamp ? week.championsPoster : week.schedulePoster;
+        const posterLabel = isChamp ? 'Champions' : 'Poster Matchday';
+        if (!posterUrl) {
+          skippedSlides.push(`${posterLabel} (poster kosong)`);
           continue;
         }
-        let dataUrl = await renderUrlImageToRatioDataUrl(week.championsPoster, ratioKey);
-        if (!dataUrl && String(week.championsPoster).startsWith('data:image/')) {
-          dataUrl = week.championsPoster;
+        let dataUrl = await renderUrlImageToRatioDataUrl(posterUrl, ratioKey);
+        if (!dataUrl && String(posterUrl).startsWith('data:image/')) {
+          dataUrl = posterUrl;
         }
         if (dataUrl) {
-          slides.push({ label: 'Champions', dataUrl });
+          slides.push({ label: posterLabel, dataUrl });
         } else {
-          skippedSlides.push('Champions');
-          showToast('Poster Champions gagal dimuat, slide Champions dilewati.', 'error');
+          skippedSlides.push(posterLabel);
+          showToast(`${posterLabel} gagal dimuat, slide dilewati.`, 'error');
+        }
+        continue;
+      }
+
+      if (key === 'squad_teams') {
+        const weekTeams = week.teams || [];
+        if (weekTeams.length === 0) {
+          skippedSlides.push('Skuad Tim (kosong)');
+        } else {
+          for (const t of weekTeams) {
+            if (slides.length >= 10) break;
+            const sRes = await renderTeamsSquadPESCanvas(t.id);
+            if (sRes && sRes.canvas) {
+              const fitted = fitCanvasToPresetRatio(sRes.canvas, ratioKey);
+              slides.push({
+                label: `Skuad ${t.name || t.id}`,
+                dataUrl: fitted.toDataURL('image/jpeg', 0.9)
+              });
+            } else {
+              skippedSlides.push(`Skuad ${t.name || t.id}`);
+            }
+          }
         }
         continue;
       }
