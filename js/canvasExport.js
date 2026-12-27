@@ -5487,6 +5487,7 @@ export function openInstagramAutoPostModal() {
   const slideOptions = [
     ...(week.championsPoster ? [{ key: 'champions', label: '🏆 Poster Champions', checked: true }] : []),
     ...(week.schedulePoster ? [{ key: 'schedule_poster', label: '📅 Poster Matchday', checked: false }] : []),
+    { key: 'schedule_match', label: '🗓️ Schedule Match (Jadwal Pertandingan)', checked: false },
     { key: 'squad_teams', label: '📋 Pembagian Tim / Skuad (1 Foto/Tim)', checked: false },
     { key: 'score_banner', label: '⚽ Skor Akhir Semua Pertandingan', checked: true },
     { key: 'pitch', label: '👕 Rating Setiap Tim (1 Foto/Tim)', checked: true },
@@ -5708,6 +5709,8 @@ export async function submitInstagramAutoPost(event) {
           `${week.id}_gk`,
           false
         );
+      } else if (key === 'schedule_match') {
+        res = await renderNewsSchedulePosterCanvas(week.id);
       } else if (key === 'sponsors') {
         res = await renderSponsorsPosterCanvas();
       } else {
