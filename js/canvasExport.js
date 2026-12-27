@@ -336,10 +336,18 @@ function fitCanvasToPresetRatio(rawCanvas, ratioKey) {
   ctx.fillStyle = glowTop;
   ctx.fillRect(0, 0, preset.w, preset.h);
 
+  const pad = 0;
+  const availW = preset.w - pad * 2;
+  const availH = preset.h - pad * 2;
+  const scale = Math.min(availW / rawCanvas.width, availH / rawCanvas.height);
+  const drawW = Math.round(rawCanvas.width * scale);
+  const drawH = Math.round(rawCanvas.height * scale);
+  const dx = Math.round((preset.w - drawW) / 2);
+  const dy = Math.round((preset.h - drawH) / 2);
+
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  // Full size mengisi seluruh dimensi resolusi target yang dipilih (tanpa ruang kosong di tepi)
-  ctx.drawImage(rawCanvas, 0, 0, preset.w, preset.h);
+  ctx.drawImage(rawCanvas, dx, dy, drawW, drawH);
   return out;
 }
 
@@ -5433,9 +5441,12 @@ async function renderUrlImageToRatioDataUrl(imgUrl, ratioKey) {
 
   ctx.fillStyle = '#09090b';
   ctx.fillRect(0, 0, c.width, c.height);
+  const scale = Math.min(c.width / img.width, c.height / img.height);
+  const dw = Math.round(img.width * scale);
+  const dh = Math.round(img.height * scale);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, 0, 0, c.width, c.height);
+  ctx.drawImage(img, Math.round((c.width - dw) / 2), Math.round((c.height - dh) / 2), dw, dh);
   try {
     return c.toDataURL('image/jpeg', 0.9);
   } catch (e) {
