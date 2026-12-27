@@ -691,8 +691,54 @@ function getSponsorLogoUrls() {
   ].filter(Boolean);
 }
 
+function computeSponsorBarMetrics(sponsors, canvasW) {
+  const mainList = Array.isArray(sponsors) ? sponsors : [];
+  const partners = getActivePartners();
+  if (mainList.length === 0 && partners.length === 0) {
+    return {
+      height: 0, rows: 0, cols: 0, itemH: 0, rowGap: 12, sponsorsBlockH: 0,
+      partnersCount: 0, partnerCols: 0, partnerRows: 0, partnerLogoSize: 48,
+      partnerTileW: 64, partnerTileH: 64, partnerGapX: 12, partnerRowGap: 10, hasPartnerNames: false
+    };
+  }
+  let cols = 0;
+  let rows = 0;
+  const itemH = canvasW < 760 ? 84 : 94;
+  const rowGap = 12;
+  let sponsorsBlockH = 0;
+  if (mainList.length > 0) {
+    const maxPerRow = canvasW < 620 ? 1 : (canvasW < 920 || mainList.length === 4 ? 2 : 3);
+    cols = Math.min(maxPerRow, mainList.length);
+    rows = Math.ceil(mainList.length / cols);
+    sponsorsBlockH = 42 + rows * itemH + (rows - 1) * rowGap;
+  }
+  let partnerCols = 0;
+  let partnerRows = 0;
+  const partnerLogoSize = canvasW < 700 ? 44 : 52;
+  const hasPartnerNames = partners.some((p) => Boolean(p && String(p.name || '').trim()));
+  const partnerTileW = hasPartnerNames ? (canvasW < 700 ? 78 : 92) : (partnerLogoSize + 14);
+  const partnerTileH = hasPartnerNames ? (partnerLogoSize + 28) : (partnerLogoSize + 14);
+  const partnerGapX = 12;
+  const partnerRowGap = 10;
+  let partnersBlockH = 0;
+  if (partners.length > 0) {
+    const availW = Math.max(200, canvasW - 32);
+    const maxPCols = Math.max(2, Math.floor((availW + partnerGapX) / (partnerTileW + partnerGapX)));
+    partnerCols = Math.min(maxPCols, partners.length);
+    partnerRows = Math.ceil(partners.length / partnerCols);
+    const headerGap = mainList.length > 0 ? 38 : 36;
+    partnersBlockH = headerGap + partnerRows * partnerTileH + (partnerRows - 1) * partnerRowGap;
+  }
+  return {
+    height: sponsorsBlockH + partnersBlockH + 16,
+    rows, cols, itemH, rowGap, sponsorsBlockH,
+    partnersCount: partners.length, partnerCols, partnerRows,
+    partnerLogoSize, partnerTileW, partnerTileH, partnerGapX, partnerRowGap, hasPartnerNames
+  };
+}
+
 function getSponsorBarMetrics(sponsors, canvasW) {
-  // Hilangkan sponsor pada bagian bawah saat unduh / export gambar
+  // Hilangkan sponsor pada bagian bawah saat unduh / export gambar poster lain
   return {
     height: 0,
     rows: 0,
@@ -716,13 +762,13 @@ async function drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, opts
   return;
 }
 
-async function _unusedDrawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, opts) {
+async function renderSponsorsFooterBlock(ctx, roundRect, loadImgSafe, sponsors, opts) {
   const mainList = Array.isArray(sponsors) ? sponsors : [];
   const partners = getActivePartners();
   if (mainList.length === 0 && partners.length === 0) return;
 
   const { x, y, width } = opts;
-  const metrics = getSponsorBarMetrics(mainList, width);
+  const metrics = computeSponsorBarMetrics(mainList, width);
   const {
     height,
     cols,
@@ -5310,6 +5356,108 @@ export async function shareStatPartToSocial(part, targetId = '', btnEl = null) {
   });
 }
 
+async function renderSponsorsPosterCanvas() {
+  const sponsors = getActiveSponsors();
+  const partners = getActivePartners();
+  if (sponsors.length === 0 && partners.length === 0) {
+    showToast('Belum ada data Sponsor atau Partner untuk diunduh.', 'error');
+    return null;
+  }
+
+  const urlsToPreload = [...getSponsorLogoUrls()];
+  if (store.appState.clubLogo) urlsToPreload.push(store.appState.clubLogo);
+  const [preloadedMap, vectorIcons] = await Promise.all([
+    preloadImagesForCanvas(urlsToPreload),
+    getVectorIconImages()
+  ]);
+
+  const W = 1080;
+  const pad = 44;
+  const headerH = 128;
+  const metrics = computeSponsorBarMetrics(sponsors, W - pad * 2);
+  const H = Math.max(760, pad * 2 + headerH + metrics.height + 20);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W * 2;
+  canvas.height = H * 2;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
+
+  const { roundRect, loadImgSafe } = makeCanvasHelpers(ctx, preloadedMap, vectorIcons);
+
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#160d18');
+  bg.addColorStop(0.45, '#0b0b0f');
+  bg.addColorStop(1, '#09090b');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const clubLogo = store.appState.clubLogo ? await loadImgSafe(store.appState.clubLogo, null) : null;
+  const logoSz = 78;
+  const logoY = pad + 4;
+  if (clubLogo) {
+    ctx.save();
+    roundRect(pad, logoY, logoSz, logoSz, 18);
+    ctx.clip();
+    ctx.drawImage(clubLogo, pad, logoY, logoSz, logoSz);
+    ctx.restore();
+    roundRect(pad, logoY, logoSz, logoSz, 18);
+    ctx.strokeStyle = 'rgba(236,72,153,0.75)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  const tx = clubLogo ? pad + logoSz + 20 : pad;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f472b6';
+  ctx.font = '900 14px Inter, Arial, sans-serif';
+  ctx.fillText('OFFICIAL CLUB PARTNERS & SPONSORS', tx, logoY + 22);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 34px Inter, Arial, sans-serif';
+  ctx.fillText('KUIN PARK RANGERS', tx, logoY + 58);
+  const week = getActiveWeek();
+  ctx.fillStyle = '#a1a1aa';
+  ctx.font = '600 15px Inter, Arial, sans-serif';
+  ctx.fillText(week ? `Terima kasih atas dukungannya • ${week.name}` : 'Terima kasih atas dukungannya untuk KPR', tx, logoY + 82);
+
+  await renderSponsorsFooterBlock(ctx, roundRect, loadImgSafe, sponsors, {
+    x: pad,
+    y: pad + headerH,
+    width: W - pad * 2
+  });
+
+  let finalCanvas = canvas;
+  let filename = 'KPR_Official_Sponsors_Partners.png';
+  const preset = INSTAGRAM_RATIO_PRESETS[store.infografisRatio];
+  if (preset) {
+    finalCanvas = fitCanvasToPresetRatio(canvas, store.infografisRatio);
+    filename = filename.replace(/\.png$/i, `_${preset.slug}.png`);
+  }
+
+  return {
+    canvas: finalCanvas,
+    filename,
+    title: 'Sponsor & Partner Resmi KPR',
+    caption: '🤝 Official Sponsors & Partners KUIN PARK RANGERS #KuinParkRangers #KPR'
+  };
+}
+
+export async function previewSponsorsPNG(btnEl = null) {
+  await runElementExportButton(btnEl, async () => {
+    const res = await renderSponsorsPosterCanvas();
+    showCanvasInPreviewModal(res);
+  });
+}
+
+export async function downloadSponsorsPNG(btnEl = null) {
+  await runElementExportButton(btnEl, async () => {
+    const res = await renderSponsorsPosterCanvas();
+    if (!res || !res.canvas) return;
+    triggerDownloadCanvas(res.canvas, res.filename);
+    showToast('Poster Sponsor & Partner berhasil diunduh!');
+  });
+}
+
 // =========================================================
 // AUTO POST INSTAGRAM CAROUSEL VIA MAKE.COM WEBHOOK
 // =========================================================
@@ -5334,7 +5482,8 @@ export function openInstagramAutoPostModal() {
     { key: 'totw', label: '🔥 Team of The Week', checked: true },
     { key: 'motm', label: '👑 MOTM Spotlight', checked: true },
     { key: 'matchday', label: '⚽ Full-Time Card (Match Aktif)', checked: false },
-    { key: 'pitch', label: '👕 Formasi Per Tim', checked: false }
+    { key: 'pitch', label: '👕 Formasi Per Tim', checked: false },
+    { key: 'sponsors', label: '🤝 Sponsor & Partner Resmi', checked: false }
   ];
 
   const listEl = document.getElementById('ig-autopost-slides-list');
@@ -5470,6 +5619,8 @@ export async function submitInstagramAutoPost(event) {
       } else if (key === 'pitch') {
         store.infografisTemplate = 'pitch';
         res = await renderPitchOrTotwCanvas();
+      } else if (key === 'sponsors') {
+        res = await renderSponsorsPosterCanvas();
       } else {
         res = await buildStatPartPoster(key);
       }

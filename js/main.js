@@ -140,6 +140,8 @@ import {
   sharePreviewModalToSocial,
   previewStatPartPNG,
   downloadStatPartPNG,
+  previewSponsorsPNG,
+  downloadSponsorsPNG,
   shareStatPartToSocial,
   downloadPlayerCardPNG,
   downloadRecapPNG,
@@ -168,7 +170,7 @@ import {
   previewRecapSectionPNG,
   downloadRecapSectionPNG,
   shareRecapSectionToWA
-} from './canvasExport.js?v=3.04';
+} from './canvasExport.js?v=3.05';
 import {
   renderTransferTab,
   setTransferSubView,
@@ -754,6 +756,8 @@ Object.assign(window, {
   sharePreviewModalToSocial,
   previewStatPartPNG,
   downloadStatPartPNG,
+  previewSponsorsPNG,
+  downloadSponsorsPNG,
   shareStatPartToSocial,
   downloadPlayerCardPNG,
   downloadRecapPNG,

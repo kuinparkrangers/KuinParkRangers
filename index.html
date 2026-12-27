@@ -1152,10 +1152,20 @@
           <span class="text-[10px] font-black uppercase tracking-widest text-pink-500">Official Club Partners</span>
           <h3 class="text-base sm:text-lg font-extrabold text-white">Sponsor Resmi KUIN PARK RANGERS</h3>
         </div>
-        <button onclick="openSponsorModal()" class="super-admin-only hidden px-3.5 py-2 rounded-xl bg-kpr-elevated hover:bg-pink-600/20 border border-pink-500/40 text-pink-400 text-xs font-bold flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-plus"></i>
-          <span>Tambah Sponsor</span>
-        </button>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button type="button" onclick="previewSponsorsPNG(this)" class="px-3 py-2 rounded-xl bg-kpr-elevated hover:bg-zinc-800 border border-white/10 text-zinc-200 text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-eye text-pink-400"></i>
+            <span>Preview Sponsor</span>
+          </button>
+          <button type="button" onclick="downloadSponsorsPNG(this)" class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-download"></i>
+            <span>Unduh Sponsor PNG</span>
+          </button>
+          <button onclick="openSponsorModal()" class="super-admin-only hidden px-3.5 py-2 rounded-xl bg-kpr-elevated hover:bg-pink-600/20 border border-pink-500/40 text-pink-400 text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-plus"></i>
+            <span>Tambah Sponsor</span>
+          </button>
+        </div>
       </div>
 
       <input type="file" id="quick-sponsor-logo-input" accept="image/*" class="hidden" onchange="handleQuickSponsorLogoChange(event)" />
@@ -1904,6 +1914,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=3.04"></script>
+  <script type="module" src="./js/main.js?v=3.05"></script>
 </body>
 </html>
