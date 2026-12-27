@@ -5875,7 +5875,15 @@ export async function renderAutoChampionsPosterCanvas(week) {
 
   const resolvedSlots = arranged.map((slot) => {
     const p = getPlayerById(slot.entry.playerId);
-    const photo = p ? getPlayerPhotoForTeam(p, champTeam, week, slot.entry.pos) : '';
+    const pos = String(slot.entry.pos || '').toUpperCase();
+    let photo = '';
+    if (p) {
+      if (pos === 'GK') {
+        photo = (p.jerseyPhotos && p.jerseyPhotos.kiper) || p.photo || getPlayerPhotoForTeam(p, champTeam, week, 'GK');
+      } else {
+        photo = getPlayerPhotoForTeam(p, champTeam, week, pos);
+      }
+    }
     return {
       ...slot,
       name: (p && p.name) || 'Pemain',
@@ -5957,13 +5965,128 @@ export async function renderAutoChampionsPosterCanvas(week) {
   }
   ctx.restore();
 
-  // 4. Kolase 7 pemain tim juara dalam formasi piramida berlapis
-  for (const slot of resolvedSlots) {
+  // Helper hapus background putih otomatis dari tepi luar (flood-fill agar jersey putih di tengah tetap aman!)
+  const makeWhiteBgCutout = (img) => {
+    try {
+      const maxDim = 680;
+      const sc = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const cw = Math.max(1, Math.round(img.width * sc));
+      const ch = Math.max(1, Math.round(img.height * sc));
+      const c = document.createElement('canvas');
+      c.width = cw;
+      c.height = ch;
+      const cctx = c.getContext('2d');
+      cctx.drawImage(img, 0, 0, cw, ch);
+      const imgData = cctx.getImageData(0, 0, cw, ch);
+      const d = imgData.data;
+
+      const isNearWhite = (idx) => {
+        const r = d[idx], g = d[idx + 1], b = d[idx + 2], a = d[idx + 3];
+        if (a < 20) return true;
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        // Putih/abu-abu sangat terang & rendah saturasi (background studio putih)
+        return minC >= 205 && (maxC - minC) <= 32;
+      };
+
+      // Cek apakah tepi atas/samping memang background putih
+      let whiteCornerHits = 0;
+      const corners = [0, (cw - 1) * 4, (ch - 1) * cw * 4, ((ch - 1) * cw + (cw - 1)) * 4];
+      corners.forEach((ci) => { if (isNearWhite(ci)) whiteCornerHits++; });
+      if (whiteCornerHits < 2) {
+        return { canvas: c, hasCutout: false };
+      }
+
+      const visited = new Uint8Array(cw * ch);
+      const queue = new Int32Array(cw * ch);
+      let head = 0, tail = 0;
+
+      const trySeed = (px, py) => {
+        const pIdx = py * cw + px;
+        if (visited[pIdx]) return;
+        const dIdx = pIdx * 4;
+        if (isNearWhite(dIdx)) {
+          visited[pIdx] = 1;
+          queue[tail++] = pIdx;
+        }
+      };
+
+      for (let x = 0; x < cw; x++) {
+        trySeed(x, 0);
+        trySeed(x, ch - 1);
+      }
+      for (let y = 0; y < ch; y++) {
+        trySeed(0, y);
+        trySeed(cw - 1, y);
+      }
+
+      while (head < tail) {
+        const cur = queue[head++];
+        const cx = cur % cw;
+        const cy = (cur - cx) / cw;
+        d[cur * 4 + 3] = 0; // Hapus background putih menjadi transparan
+
+        if (cx > 0) trySeed(cx - 1, cy);
+        if (cx < cw - 1) trySeed(cx + 1, cy);
+        if (cy > 0) trySeed(cx, cy - 1);
+        if (cy < ch - 1) trySeed(cx, cy + 1);
+      }
+
+      // Soft edge 1px agar tepi potongan badan & rambut halus
+      for (let y = 1; y < ch - 1; y++) {
+        for (let x = 1; x < cw - 1; x++) {
+          const p = y * cw + x;
+          if (visited[p]) continue;
+          const idx = p * 4;
+          const hasTransparentNeighbor =
+            visited[p - 1] || visited[p + 1] || visited[p - cw] || visited[p + cw];
+          if (hasTransparentNeighbor) {
+            const minC = Math.min(d[idx], d[idx + 1], d[idx + 2]);
+            if (minC > 180) {
+              d[idx + 3] = Math.round(d[idx + 3] * 0.45);
+            }
+          }
+        }
+      }
+
+      cctx.putImageData(imgData, 0, 0);
+      return { canvas: c, hasCutout: true };
+    } catch (e) {
+      return null;
+    }
+  };
+
+  // 4. Kolase 7 pemain tim juara dalam formasi piramida berlapis (full-body cutout tanpa background putih)
+  for (let sIdx = 0; sIdx < resolvedSlots.length; sIdx++) {
+    const slot = resolvedSlots[sIdx];
     const img = slot.photo ? await loadImgSafe(slot.photo, null) : null;
+    const isFrontGK = sIdx === resolvedSlots.length - 1;
+    const boxH = isFrontGK ? 450 : 410;
+    const drawY = slot.y - boxH * 0.48;
+
+    if (img) {
+      const cutout = makeWhiteBgCutout(img);
+      if (cutout && cutout.hasCutout) {
+        const sc = boxH / cutout.canvas.height;
+        const dw = Math.round(cutout.canvas.width * sc);
+        const dh = Math.round(cutout.canvas.height * sc);
+        const dx = Math.round(slot.x - dw / 2);
+        const dy = Math.round(drawY);
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.32)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 6;
+        ctx.drawImage(cutout.canvas, dx, dy, dw, dh);
+        ctx.restore();
+        continue;
+      }
+    }
+
+    // Fallback jika foto bukan background putih (atau belum ada foto): potret lingkaran rapi
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.38)';
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 10;
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 8;
     ctx.beginPath();
     ctx.arc(slot.x, slot.y, slot.r, 0, Math.PI * 2);
     ctx.fillStyle = pal.dark;
@@ -5989,7 +6112,6 @@ export async function renderAutoChampionsPosterCanvas(week) {
     }
     ctx.restore();
 
-    // Ring emas / warna tim
     ctx.save();
     const ringGrad = ctx.createLinearGradient(slot.x - slot.r, slot.y - slot.r, slot.x + slot.r, slot.y + slot.r);
     ringGrad.addColorStop(0, '#fef08a');
