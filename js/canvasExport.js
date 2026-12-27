@@ -1107,7 +1107,9 @@ async function renderPitchOrTotwCanvas(opts = {}) {
   }
 
   const cardsBlockHeight = bannerOnly ? 0 : (gridRows * cardHeight + (gridRows - 1) * gap);
-  const sponsorMetrics = getSponsorBarMetrics(sponsors, totalWidth - padding * 2);
+  const sponsorMetrics = bannerOnly
+    ? computeSponsorBarMetrics(sponsors, totalWidth - padding * 2)
+    : getSponsorBarMetrics(sponsors, totalWidth - padding * 2);
   const sponsorSpace = sponsorMetrics.height > 0 ? sponsorMetrics.height + 22 : 0;
 
   let totalHeight = padding * 2 + headerHeight + scoreBannerHeight + cardsBlockHeight + sponsorSpace;
@@ -1212,8 +1214,9 @@ async function renderPitchOrTotwCanvas(opts = {}) {
   }
   }
 
+  const bannerContentH = scoreBannerBoxHeight + sponsorSpace;
   let cursorY = bannerOnly && activePreset
-    ? Math.max(padding + headerHeight, Math.round(padding + headerHeight + (totalHeight - padding * 2 - headerHeight - scoreBannerBoxHeight) / 2))
+    ? Math.max(padding + headerHeight, Math.round(padding + headerHeight + (totalHeight - padding * 2 - headerHeight - bannerContentH) / 2))
     : (padding + headerHeight);
   if (showBanner) {
     const bannerW = totalWidth - padding * 2;
@@ -1393,7 +1396,9 @@ async function renderPitchOrTotwCanvas(opts = {}) {
     cursorY += scoreBannerHeight;
   }
 
-  const finalSponsorMetrics = getSponsorBarMetrics(sponsors, totalWidth - padding * 2);
+  const finalSponsorMetrics = bannerOnly
+    ? computeSponsorBarMetrics(sponsors, totalWidth - padding * 2)
+    : getSponsorBarMetrics(sponsors, totalWidth - padding * 2);
   const finalSponsorSpace = finalSponsorMetrics.height > 0 ? finalSponsorMetrics.height + 22 : 0;
   const effectiveCardHeight = (isStorySingle || (!bannerOnly && activePreset && gridRows > 0))
     ? Math.max(cardHeight, Math.floor((totalHeight - cursorY - padding - finalSponsorSpace - (gridRows - 1) * gap) / Math.max(1, gridRows)))
@@ -1703,12 +1708,10 @@ async function renderPitchOrTotwCanvas(opts = {}) {
     }
   }
 
-  // Bar Official Sponsors & Partners di bagian bawah poster
-  if (hasFooterBrandItems(sponsors)) {
-    const spY = bannerOnly
-      ? cursorY
-      : cursorY + gridRows * effectiveCardHeight + (gridRows - 1) * gap + 22;
-    await drawSponsorsFooterBar(ctx, roundRect, loadImgSafe, sponsors, {
+  // Bar Official Sponsors & Partners di bagian bawah poster (hanya untuk bannerOnly / Skor Akhir Pertandingan)
+  if (bannerOnly && hasFooterBrandItems(sponsors)) {
+    const spY = cursorY;
+    await renderSponsorsFooterBlock(ctx, roundRect, loadImgSafe, sponsors, {
       x: padding,
       y: spY,
       width: totalWidth - padding * 2
