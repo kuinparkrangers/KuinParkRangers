@@ -464,7 +464,7 @@ function apiGetImagesBase64Batch(urls) {
 }
 
 function apiPublishToMakeWebhook(webhookUrl, caption, weekName, slides, authToken) {
-  var session = verifyAuthToken_(authToken);
+  var session = verifyToken_(authToken);
   if (!session || (session.role !== 'admin' && session.role !== 'super_admin')) {
     return { ok: false, error: 'Akses ditolak. Hanya Dr Doom atau Avengers yang dapat auto-post ke Instagram.' };
   }
