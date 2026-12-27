@@ -5484,8 +5484,15 @@ export async function submitInstagramAutoPost(event) {
 
     for (const key of checkedKeys.slice(0, 10)) {
       if (key === 'champions' && week.championsPoster) {
-        const dataUrl = await renderUrlImageToRatioDataUrl(week.championsPoster, ratioKey);
-        if (dataUrl) slides.push({ label: 'Champions', dataUrl });
+        let dataUrl = await renderUrlImageToRatioDataUrl(week.championsPoster, ratioKey);
+        if (!dataUrl && String(week.championsPoster).startsWith('data:image/')) {
+          dataUrl = week.championsPoster;
+        }
+        if (dataUrl) {
+          slides.push({ label: 'Champions', dataUrl });
+        } else {
+          showToast('Poster Champions gagal dimuat, slide Champions dilewati.', 'error');
+        }
         continue;
       }
 
