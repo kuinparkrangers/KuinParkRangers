@@ -5487,7 +5487,7 @@ export function openInstagramAutoPostModal() {
   const slideOptions = [
     ...(week.championsPoster ? [{ key: 'champions', label: '🏆 Poster Champions', checked: true }] : []),
     { key: 'score_banner', label: '⚽ Skor Akhir Semua Pertandingan', checked: true },
-    { key: 'pitch', label: '👕 Rating Setiap Tim di Akhir Laga', checked: true },
+    { key: 'pitch', label: '👕 Rating Setiap Tim (1 Foto/Tim)', checked: true },
     { key: 'totw', label: '🔥 Team Of The Week', checked: true },
     { key: 'standings', label: '📊 Klasemen & Leader', checked: true },
     { key: 'match_top7_goals', label: '🥇 Top 7 Pemain (Top Skor)', checked: true },
@@ -5605,7 +5605,8 @@ export async function submitInstagramAutoPost(event) {
     const slides = [];
     const skippedSlides = [];
 
-    for (const key of checkedKeys.slice(0, 10)) {
+    for (const key of checkedKeys) {
+      if (slides.length >= 10) break;
       if (key === 'champions') {
         if (!week.championsPoster) {
           skippedSlides.push('Champions (poster kosong)');
@@ -5639,7 +5640,25 @@ export async function submitInstagramAutoPost(event) {
         store.infografisTemplate = 'pitch';
         store.infografisMode = 'week';
         renderInfografisTab();
-        res = await renderPitchOrTotwCanvas();
+        const teamCards = store.currentRenderedTeamCards || [];
+        if (teamCards.length === 0) {
+          skippedSlides.push('Rating Setiap Tim (kosong)');
+        } else {
+          for (const card of teamCards) {
+            if (slides.length >= 10) break;
+            const tRes = await renderPitchOrTotwCanvas({ onlyTeamId: card.teamId, hideScoreBanner: true });
+            if (tRes && tRes.canvas) {
+              const fitted = fitCanvasToPresetRatio(tRes.canvas, ratioKey);
+              slides.push({
+                label: card.teamName || `Tim_${card.teamId}`,
+                dataUrl: fitted.toDataURL('image/jpeg', 0.9)
+              });
+            } else {
+              skippedSlides.push(card.teamName || `Tim_${card.teamId}`);
+            }
+          }
+        }
+        continue;
       } else if (key === 'standings') {
         res = await renderStandingsPosterCanvas();
       } else if (key === 'match_top7_goals') {
@@ -5697,14 +5716,14 @@ export async function submitInstagramAutoPost(event) {
         ? resp.images.map((im) => im.label).join(', ')
         : slides.map((s) => s.label).join(', ');
       const statusBox = document.getElementById('ig-autopost-status-box');
-      if (skippedSlides.length > 0 || sentCount < checkedKeys.length) {
+      if (skippedSlides.length > 0 || sentCount < slides.length) {
         const clientLabels = slides.map((s) => s.label).join(', ');
-        const msg = `Terkirim ${sentCount} dari ${checkedKeys.length} slide ke Make.com.<br>• <b>Siap di browser (${slides.length}):</b> ${escapeHtml(clientLabels)}<br>• <b>Terkirim dari server (${sentCount}):</b> ${escapeHtml(sentLabels)}<br>• <b>Dilewati/Gagal:</b> ${escapeHtml(skippedSlides.join(', ') || 'upload Google Drive di Kode.gs gagal untuk 1 slide')}`;
+        const msg = `Terkirim ${sentCount} dari ${slides.length} slide ke Make.com.<br>• <b>Siap di browser (${slides.length}):</b> ${escapeHtml(clientLabels)}<br>• <b>Terkirim dari server (${sentCount}):</b> ${escapeHtml(sentLabels)}<br>• <b>Dilewati/Gagal:</b> ${escapeHtml(skippedSlides.join(', ') || 'upload Google Drive di Kode.gs gagal untuk 1 slide')}`;
         if (statusBox) {
           statusBox.className = 'p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-[11px] leading-relaxed';
           statusBox.innerHTML = msg;
         }
-        showToast(`Terkirim ${sentCount} dari ${checkedKeys.length} slide. Cek detail di kotak status.`, 'error');
+        showToast(`Terkirim ${sentCount} dari ${slides.length} slide. Cek detail di kotak status.`, 'error');
       } else {
         closeModal('modal-ig-autopost');
         showToast(`Berhasil mengirim ${sentCount} slide (${sentLabels}) ke Make.com!`);
