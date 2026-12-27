@@ -5486,12 +5486,13 @@ export function openInstagramAutoPostModal() {
 
   const slideOptions = [
     ...(week.championsPoster ? [{ key: 'champions', label: '🏆 Poster Champions', checked: true }] : []),
-    { key: 'standings_table', label: '📊 Klasemen Tim', checked: true },
-    { key: 'leaders_only', label: '⭐ Awards & Leaders', checked: true },
-    { key: 'totw', label: '🔥 Team of The Week', checked: true },
-    { key: 'motm', label: '👑 MOTM Spotlight', checked: true },
-    { key: 'matchday', label: '⚽ Full-Time Card (Match Aktif)', checked: false },
-    { key: 'pitch', label: '👕 Formasi Per Tim', checked: false },
+    { key: 'score_banner', label: '⚽ Skor Akhir Semua Pertandingan', checked: true },
+    { key: 'pitch', label: '👕 Rating Setiap Tim di Akhir Laga', checked: true },
+    { key: 'totw', label: '🔥 Team Of The Week', checked: true },
+    { key: 'standings', label: '📊 Klasemen & Leader', checked: true },
+    { key: 'match_top7_goals', label: '🥇 Top 7 Pemain (Top Skor)', checked: true },
+    { key: 'match_gk', label: '🧤 Tabel Kebobolan Kiper', checked: true },
+    { key: 'motm', label: '👑 MOTM Spotlight', checked: false },
     { key: 'sponsors', label: '🤝 Sponsor & Partner Resmi', checked: false }
   ];
 
@@ -5624,15 +5625,43 @@ export async function submitInstagramAutoPost(event) {
       }
 
       let res = null;
-      if (key === 'totw') {
+      if (key === 'score_banner') {
+        store.infografisTemplate = 'pitch';
+        store.infografisMode = 'week';
+        renderInfografisTab();
+        res = await renderPitchOrTotwCanvas({ bannerOnly: true });
+      } else if (key === 'totw') {
         store.infografisTemplate = 'totw';
         store.infografisMode = 'week';
         renderInfografisTab();
         res = await renderPitchOrTotwCanvas();
       } else if (key === 'pitch') {
         store.infografisTemplate = 'pitch';
+        store.infografisMode = 'week';
         renderInfografisTab();
         res = await renderPitchOrTotwCanvas();
+      } else if (key === 'standings') {
+        res = await renderStandingsPosterCanvas();
+      } else if (key === 'match_top7_goals') {
+        const weekPlayers = computePlayersStats([week])
+          .filter((p) => p.matches > 0)
+          .sort((a, b) => b.goals - a.goals || b.assists - a.assists || b.avgRating - a.avgRating || b.points - a.points)
+          .slice(0, 7);
+        res = await renderPlayersTablePosterCanvas(
+          weekPlayers,
+          `Top 7 Pemain (Top Skor) — ${week.name}`,
+          `Filter: Top Skor (Goal) • ${week.name}`,
+          `${week.id}_top7_goals`
+        );
+      } else if (key === 'match_gk') {
+        const weekGks = computeGoalkeeperStats([week]);
+        res = await renderGoalkeepersTablePosterCanvas(
+          weekGks,
+          `Tabel Kebobolan Kiper`,
+          `${week.name} • Khusus posisi GK sesuai formasi pekan ini`,
+          `${week.id}_gk`,
+          false
+        );
       } else if (key === 'sponsors') {
         res = await renderSponsorsPosterCanvas();
       } else {
