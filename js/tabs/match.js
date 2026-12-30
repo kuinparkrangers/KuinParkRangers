@@ -589,8 +589,15 @@ function renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedA
 
       <!-- Baris 2: Pilih Pemain (+ Opsional Assist saat pilih Gol) & Tombol Catat -->
       ${sortedSidePlayers.length === 0 ? `
-        <div class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2">
-          Belum ada pemain di lineup <strong>${escapeHtml(activeSide === 'home' ? homeTeam.name : awayTeam.name)}</strong>. Masukkan pemain ke tim terlebih dahulu.
+        <div class="rounded-xl bg-cyan-500/10 border border-cyan-400/30 p-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-cyan-100">
+            <span class="font-extrabold">${escapeHtml(activeSide === 'home' ? homeTeam.name : awayTeam.name)}</span> belum memiliki pemain (0 Pemain). Anda tetap bisa langsung update skornya di sini:
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="adjustManualMatchScore('${match.id}', '${activeSide}', -1)" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-white text-xs font-black transition">- 1</button>
+            <span class="min-w-[36px] text-center text-base font-black text-white tabular-nums">${activeSide === 'home' ? scores.homeScore : scores.awayScore}</span>
+            <button type="button" onclick="adjustManualMatchScore('${match.id}', '${activeSide}', 1)" class="px-3.5 py-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 text-white text-xs font-black shadow-md shadow-pink-600/25 transition">+ 1 Gol</button>
+          </div>
         </div>
       ` : `
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
