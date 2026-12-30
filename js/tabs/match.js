@@ -1500,15 +1500,34 @@ export function openAddMatchModal() {
     showToast('Semua match pekan ini sudah di-Lock oleh Dr Doom.', 'error');
     return;
   }
-  if (!week || week.teams.length < 2) {
-    showToast('Minimal harus ada 2 tim di pekan ini untuk membuat match.', 'error');
+  if (!week || week.teams.length < 1) {
+    showToast('Minimal harus ada 1 tim di pekan ini untuk membuat match.', 'error');
     return;
   }
   const optionsHtml = week.teams.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
   document.getElementById('match-home-team-select').innerHTML = optionsHtml;
-  document.getElementById('match-away-team-select').innerHTML = optionsHtml;
-  if (week.teams.length >= 2) document.getElementById('match-away-team-select').selectedIndex = 1;
+  const awaySel = document.getElementById('match-away-team-select');
+  awaySel.innerHTML = optionsHtml + `<option value="__SPARING_CUSTOM__">➕ Ketik Nama Tim Lawan (Sparing)...</option>`;
+  if (week.teams.length >= 2) {
+    awaySel.selectedIndex = 1;
+  } else {
+    awaySel.value = '__SPARING_CUSTOM__';
+  }
+  const customInput = document.getElementById('match-away-custom-name');
+  if (customInput) customInput.value = '';
+  toggleCustomAwayTeamInput();
   openModal('modal-add-match');
+}
+
+export function toggleCustomAwayTeamInput() {
+  const awaySel = document.getElementById('match-away-team-select');
+  const wrap = document.getElementById('match-away-custom-wrap');
+  if (!awaySel || !wrap) return;
+  if (awaySel.value === '__SPARING_CUSTOM__') {
+    wrap.classList.remove('hidden');
+  } else {
+    wrap.classList.add('hidden');
+  }
 }
 
 export function handleCreateMatch(e) {
@@ -1516,7 +1535,29 @@ export function handleCreateMatch(e) {
   if (!canManageLeague()) return;
   const week = getActiveWeek();
   const homeTeamId = document.getElementById('match-home-team-select').value;
-  const awayTeamId = document.getElementById('match-away-team-select').value;
+  let awayTeamId = document.getElementById('match-away-team-select').value;
+  if (awayTeamId === '__SPARING_CUSTOM__') {
+    const customName = (document.getElementById('match-away-custom-name')?.value || '').trim();
+    if (!customName) {
+      showToast('Masukkan nama Tim Lawan (Sparing).', 'error');
+      return;
+    }
+    const existing = (week.teams || []).find((t) => String(t.name || '').trim().toLowerCase() === customName.toLowerCase());
+    if (existing) {
+      awayTeamId = existing.id;
+    } else {
+      const newTeamId = `${week.id}_sp_${Date.now()}`;
+      week.teams.push({
+        id: newTeamId,
+        name: customName,
+        color: '#64748b',
+        logo: '',
+        playerIds: [],
+        playerPositions: {}
+      });
+      awayTeamId = newTeamId;
+    }
+  }
   if (homeTeamId === awayTeamId) {
     showToast('Tim Home dan Tim Away tidak boleh sama!', 'error');
     return;

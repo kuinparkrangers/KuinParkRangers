@@ -1342,8 +1342,13 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-zinc-300 mb-1">Tim Away *</label>
-            <select id="match-away-team-select" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-pink-500"></select>
+            <select id="match-away-team-select" onchange="toggleCustomAwayTeamInput()" class="w-full bg-kpr-elevated border border-kpr-border rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-pink-500"></select>
           </div>
+        </div>
+        <div id="match-away-custom-wrap" class="hidden">
+          <label for="match-away-custom-name" class="block text-xs font-bold text-cyan-300 mb-1">Nama Tim Lawan (Sparing) *</label>
+          <input type="text" id="match-away-custom-name" placeholder="Contoh: Tim Lawan Sparing FC" class="w-full bg-kpr-elevated border border-cyan-500/40 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none focus:border-cyan-400" />
+          <p class="text-[10px] text-zinc-400 mt-1">Tim lawan otomatis dibuat tanpa perlu daftar pemain — skornya bisa langsung diatur lewat tombol + / -.</p>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('modal-add-match')" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-bold text-zinc-300">Batal</button>
@@ -1928,6 +1933,6 @@
   </div>
 
   <!-- Modular ES Entry Point -->
-  <script type="module" src="./js/main.js?v=3.22"></script>
+  <script type="module" src="./js/main.js?v=3.23"></script>
 </body>
 </html>
