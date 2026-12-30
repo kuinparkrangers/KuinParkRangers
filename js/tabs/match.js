@@ -1436,12 +1436,12 @@ export function addPlayerToMatchLineup(matchId, side) {
 }
 
 export function adjustManualMatchScore(matchId, side, delta) {
-  if (!canManageMatch()) return;
   const week = getActiveWeek();
-  const match = week && week.matches.find((m) => m.id === matchId);
-  if (!match) return;
-  if (week.matchesLocked) {
-    showToast('Pekan ini sedang dikunci. Buka kunci terlebih dahulu untuk mengubah skor.', 'error');
+  const match = week && week.matches ? week.matches.find((m) => m.id === matchId) : null;
+  if (!canManageMatch(match, week)) {
+    if (match && (match.locked || (week && week.locked)) && !isSuperAdmin()) {
+      showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    }
     return;
   }
   const scores = getMatchEffectiveScores(match);
@@ -1457,12 +1457,12 @@ export function adjustManualMatchScore(matchId, side, delta) {
 }
 
 export function resetManualMatchScore(matchId) {
-  if (!canManageMatch()) return;
   const week = getActiveWeek();
-  const match = week && week.matches.find((m) => m.id === matchId);
-  if (!match) return;
-  if (week.matchesLocked) {
-    showToast('Pekan ini sedang dikunci.', 'error');
+  const match = week && week.matches ? week.matches.find((m) => m.id === matchId) : null;
+  if (!canManageMatch(match, week)) {
+    if (match && (match.locked || (week && week.locked)) && !isSuperAdmin()) {
+      showToast('Match ini sudah di-Lock oleh Dr Doom.', 'error');
+    }
     return;
   }
   match.manualHomeScore = null;
