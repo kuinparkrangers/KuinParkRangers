@@ -491,6 +491,7 @@ function renderQuickEventInputPanel(match, homeTeam, awayTeam, ratedHome, ratedA
   }
   const activeSide = quickEventState.side === 'away' ? 'away' : 'home';
   const activeType = quickEventState.type || 'goals';
+  const scores = getMatchEffectiveScores(match);
   const sidePlayers = activeSide === 'home' ? ratedHome : ratedAway;
 
   const posRank = { FWD: 0, MID: 1, DEF: 2, GK: 3 };
